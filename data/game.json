@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "world": { "gravity": 900, "fallMul": 1.5, "maxFall": 380, "dt": 0.016666667 },
+  "player": {
+    "w": 10, "h": 24, "maxHp": 100,
+    "runSpeed": 98, "accel": 1000, "decel": 1300, "airAccel": 760, "airDecel": 420,
+    "jumpVel": 312, "jumpCut": 0.45, "coyote": 0.1, "buffer": 0.12,
+    "dash": { "speed": 275, "time": 0.16, "cooldown": 0.5, "iframes": 0.14, "airDashes": 1 },
+    "hurtStun": 0.3, "iframes": 0.9, "knockSpeed": 150,
+    "parry": { "perfect": 0.15, "block": 0.34, "recovery": 0.3, "cooldown": 0.4, "blockReduce": 0.65, "counterWindow": 0.8 },
+    "oath": { "max": 100, "perParry": 26, "perCounter": 18, "perHeavyBreak": 10, "duration": 13, "dmgMul": 1.5, "speedMul": 1.2, "parryExtend": 1.5, "healOnActivate": 15 },
+    "soul": { "max": 3, "regen": 0.36, "bolt": { "speed": 240, "dmg": 9, "life": 1.1, "cooldown": 0.32, "poise": 8 } },
+    "special": { "cooldown": 6 },
+    "swapCooldown": 0.4,
+    "counter": { "dmgMul": 2.0 },
+    "airAttackBounce": 0
+  },
+  "weapons": {
+    "gravekeeper": {
+      "name": "GRAVEKEEPER",
+      "blurb": "BALANCED. RELIABLE PARRY.",
+      "light": [
+        { "startup": 0.07, "active": 0.07, "recover": 0.17, "dmg": 10, "reach": 28, "h": 22, "offY": -4,  "lunge": 55, "knock": 60,  "poise": 10, "hitstop": 0.04,  "shake": 0.12, "fx": "slash1" },
+        { "startup": 0.06, "active": 0.07, "recover": 0.17, "dmg": 11, "reach": 30, "h": 22, "offY": -6,  "lunge": 55, "knock": 70,  "poise": 10, "hitstop": 0.045, "shake": 0.12, "fx": "slash2" },
+        { "startup": 0.10, "active": 0.09, "recover": 0.30, "dmg": 18, "reach": 36, "h": 26, "offY": -8,  "lunge": 95, "knock": 150, "poise": 22, "hitstop": 0.085, "shake": 0.30, "fx": "slash3" }
+      ],
+      "chainWindow": 0.22,
+      "endCooldown": 0.12,
+      "heavy": { "chargeMin": 0.2, "chargeMax": 0.75, "startup": 0.07, "active": 0.10, "recover": 0.42, "dmgMin": 22, "dmgMax": 42, "reach": 40, "h": 28, "offY": -8, "lunge": 110, "knock": 230, "poise": 40, "hitstop": 0.11, "shake": 0.45, "armorBreak": false, "fx": "slashHeavy" },
+      "air": { "startup": 0.05, "active": 0.11, "recover": 0.14, "dmg": 12, "reach": 28, "h": 30, "offY": -2, "knock": 70, "poise": 12, "hitstop": 0.05, "shake": 0.14, "fx": "slashAir", "cooldown": 0.18 },
+      "dashAttack": { "startup": 0.04, "active": 0.11, "recover": 0.26, "dmg": 15, "reach": 34, "h": 18, "offY": -2, "lunge": 230, "knock": 150, "poise": 18, "hitstop": 0.06, "shake": 0.2, "fx": "thrust" },
+      "special": { "name": "GRAVE SWEEP", "startup": 0.14, "active": 0.14, "recover": 0.3, "dmg": 17, "radius": 40, "h": 32, "knock": 210, "poise": 28, "hitstop": 0.09, "shake": 0.4, "fx": "slashSpin", "armorBreak": false },
+      "parry": { "perfect": 0.15, "recovery": 0.28, "cooldown": 0.38 },
+      "speed": 1.0
+    },
+    "kings_ruin": {
+      "name": "KING'S RUIN",
+      "blurb": "SLOW. CRUSHING. BREAKS ARMOR.",
+      "light": [
+        { "startup": 0.20, "active": 0.10, "recover": 0.32, "dmg": 24, "reach": 36, "h": 28, "offY": -6, "lunge": 45, "knock": 130, "poise": 24, "hitstop": 0.10, "shake": 0.35, "fx": "kslash1", "armorBreak": true },
+        { "startup": 0.26, "active": 0.11, "recover": 0.50, "dmg": 34, "reach": 42, "h": 32, "offY": -10, "lunge": 70, "knock": 230, "poise": 34, "hitstop": 0.14, "shake": 0.55, "fx": "kslash2", "armorBreak": true }
+      ],
+      "chainWindow": 0.2,
+      "endCooldown": 0.3,
+      "heavy": { "chargeMin": 0.3, "chargeMax": 0.9, "startup": 0.14, "active": 0.12, "recover": 0.6, "dmgMin": 45, "dmgMax": 78, "reach": 44, "h": 34, "offY": -10, "lunge": 60, "knock": 320, "poise": 70, "hitstop": 0.16, "shake": 0.7, "armorBreak": true, "shockwave": true, "fx": "kslashHeavy" },
+      "air": { "startup": 0.10, "active": 0.14, "recover": 0.22, "dmg": 26, "reach": 34, "h": 34, "offY": 0, "knock": 120, "poise": 20, "hitstop": 0.09, "shake": 0.3, "fx": "kslashAir", "cooldown": 0.3, "armorBreak": true },
+      "dashAttack": { "startup": 0.09, "active": 0.12, "recover": 0.4, "dmg": 28, "reach": 40, "h": 22, "offY": -2, "lunge": 200, "knock": 220, "poise": 30, "hitstop": 0.1, "shake": 0.35, "fx": "kthrust", "armorBreak": true },
+      "special": { "name": "RUINING WAVE", "startup": 0.22, "active": 0.1, "recover": 0.4, "dmg": 30, "radius": 0, "h": 14, "knock": 260, "poise": 40, "hitstop": 0.12, "shake": 0.6, "fx": "kslashHeavy", "armorBreak": true, "waveSpeed": 190, "waveRange": 170 },
+      "parry": { "perfect": 0.11, "recovery": 0.42, "cooldown": 0.5 },
+      "speed": 0.8
+    }
+  },
+  "enemies": {
+    "soldier": {
+      "name": "HOLLOW SOLDIER", "w": 10, "h": 24, "hp": 34, "speed": 40, "sight": 140, "hearing": 70, "noticeTime": 0.45,
+      "poise": 28, "poiseRegen": 12, "staggerTime": 1.5, "hitstun": 0.2, "spacing": [20, 34],
+      "drops": { "soul": 0.55, "heal": 0.14 },
+      "attacks": {
+        "stab": { "windup": 0.42, "active": 0.10, "recover": 0.60, "dmg": 10, "reach": 24, "h": 16, "offY": -4, "lunge": 85, "knock": 90, "parryable": true, "range": 28 },
+        "chop": { "windup": 0.62, "active": 0.12, "recover": 0.75, "dmg": 14, "reach": 26, "h": 26, "offY": -8, "lunge": 30, "knock": 130, "parryable": true, "range": 30 }
+      }
+    },
+    "archer": {
+      "name": "GRAVE ARCHER", "w": 10, "h": 24, "hp": 22, "speed": 36, "sight": 210, "hearing": 90, "noticeTime": 0.5,
+      "poise": 20, "poiseRegen": 12, "staggerTime": 1.4, "hitstun": 0.22, "keep": [95, 160], "retreatRange": 56,
+      "drops": { "soul": 0.7, "heal": 0.2 },
+      "shot": { "draw": 0.8, "recover": 0.85, "dmg": 9, "speed": 205, "parryable": true, "gravity": 0 }
+    },
+    "hound": {
+      "name": "PLAGUE HOUND", "w": 22, "h": 13, "hp": 28, "speed": 58, "sight": 180, "hearing": 90, "noticeTime": 0.3,
+      "poise": 40, "poiseRegen": 14, "staggerTime": 1.2, "hitstun": 0.16, "circle": [46, 95],
+      "drops": { "soul": 0.5, "heal": 0.18 },
+      "charge": { "windup": 0.55, "speed": 255, "time": 0.46, "dmg": 13, "knock": 170, "recover": 0.5, "crash": 1.0, "parryable": false, "cooldown": 2.0 },
+      "bite": { "windup": 0.28, "active": 0.10, "recover": 0.45, "dmg": 8, "reach": 14, "h": 12, "offY": -2, "knock": 80, "parryable": true, "range": 20, "lunge": 90 }
+    },
+    "priest": {
+      "name": "FALLEN PRIEST", "w": 10, "h": 26, "hp": 30, "speed": 32, "sight": 230, "hearing": 90, "noticeTime": 0.5,
+      "poise": 24, "poiseRegen": 12, "staggerTime": 1.4, "hitstun": 0.22, "keep": [85, 140], "hover": 4,
+      "drops": { "soul": 0.8, "heal": 0.25 },
+      "orb": { "cast": 0.7, "recover": 0.9, "dmg": 9, "speed": 92, "homing": 1.1, "life": 3.2, "parryable": true },
+      "pillars": { "cast": 1.0, "count": 3, "spread": 30, "delay": 0.9, "radius": 14, "height": 64, "dmg": 15, "cooldown": 6.5 },
+      "blink": { "cooldown": 5, "dist": 100, "trigger": 44 }
+    },
+    "executioner": {
+      "name": "IRON EXECUTIONER", "w": 16, "h": 32, "hp": 130, "armor": 90, "armorBreakTime": 6, "speed": 26, "sight": 190, "hearing": 80, "noticeTime": 0.7,
+      "poise": 90, "poiseRegen": 10, "staggerTime": 2.0, "hitstun": 0.0, "spacing": [30, 46],
+      "drops": { "soul": 1.0, "heal": 0.9 },
+      "attacks": {
+        "cleave": { "windup": 1.0, "active": 0.14, "recover": 1.0, "dmg": 28, "reach": 42, "h": 36, "offY": -12, "lunge": 20, "knock": 230, "parryable": false, "range": 46 },
+        "sweep": { "windup": 0.72, "active": 0.16, "recover": 0.85, "dmg": 18, "reach": 46, "h": 20, "offY": -4, "lunge": 40, "knock": 170, "parryable": true, "range": 48 }
+      }
+    }
+  },
+  "boss": {
+    "name": "THE BELLKEEPER", "title": "WARDEN OF THE FIRST TOLL", "parryPoise": 55,
+    "w": 28, "h": 52, "hp": 680, "hitMul": 0.7, "poise": 130, "poiseRegen": 9, "staggerTime": 2.8, "phase2At": 0.5,
+    "speed": 34, "speedP2": 52, "tokens": 0,
+    "attacks": {
+      "overhead": { "windup": 0.8, "active": 0.14, "recover": 0.8, "dmg": 26, "reach": 50, "h": 52, "offY": 0, "lunge": 90, "knock": 240, "parryable": true, "range": 56 },
+      "slam": { "windup": 0.65, "air": 0.55, "active": 0.16, "recover": 0.9, "dmg": 24, "radius": 38, "knock": 260, "parryable": false, "jumpSpeed": 175, "waveSpeed": 140, "waveDmg": 14 },
+      "toll": { "windup": 0.85, "active": 0.2, "recover": 0.9, "dmg": 17, "waveSpeed": 132, "waveH": 14, "waveCount": 1, "waveCountP2": 2, "parryable": false },
+      "resonance": { "windup": 1.0, "count": 3, "countP2": 5, "delay": 1.0, "delayP2": 0.8, "radius": 22, "dmg": 20, "recover": 1.1, "spread": 62 }
+    },
+    "p2": { "tollInterval": 7, "tollDmg": 16, "comboChance": 0.55 },
+    "reward": "kings_ruin"
+  },
+  "text": {
+    "intro": [
+      "SEVEN KINGS SWORE AN OATH.",
+      "EVERY LIVING SOUL BECAME THE SEAL.",
+      "THE SEAL NOW CRACKS.",
+      "YOU WAKE WITH A BLACK MARK ON YOUR HAND.",
+      "YOU REMEMBER THE AXE. YOU REMEMBER THE KINGS.",
+      "WALK. THE BELL IS ALREADY TOLLING."
+    ],
+    "bossIntro": ["THE TOLL IS NOT FINISHED, EXECUTIONER."],
+    "bossPhase2": ["THEN LET THE SEAL... RING!"],
+    "bossDeath": ["...THE FIRST TOLL... FADES..."],
+    "victory": [
+      "THE BELL FALLS SILENT.",
+      "ONE KING UNBOUND. THE SEAL WEAKENS.",
+      "SIX GUARDIANS REMAIN."
+    ]
+  }
+}

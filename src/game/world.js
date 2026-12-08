@@ -1,0 +1,276 @@
+// World: owns all gameplay entities and runs one fixed simulation step per update(dt).
+// Pure logic (no DOM): the same class drives the browser game and the Node bots/tests.
+import { makeRng, rectsOverlap, clamp, TILE } from '../core/util.js';
+import { buildLevel, setGate, breakWall } from './level.js';
+import { Camera } from './camera.js';
+import { Player } from './player.js';
+import { createEnemy } from './enemies.js';
+import { Boss } from './boss.js';
+import { Zone } from './projectiles.js';
+
+export const NULL_FX = new Proxy({}, { get: () => () => {} });
+export const NULL_AUDIO = new Proxy({}, { get: () => () => {} });
+
+export class World {
+  constructor({ data, stage, input, audio = NULL_AUDIO, fx = NULL_FX, save = null, seed = 1337, startCheckpoint = 0, progress = null }) {
+    this.data = data; this.stage = stage; this.input = input; this.audio = audio; this.fx = fx;
+    this.save = save || { weapons: {}, relicFound: false };
+    this.rng = makeRng(seed);
+    this.level = buildLevel(stage);
+    this.camera = new Camera(this.level.width, this.level.height);
+    this.player = new Player(this);
+    this.enemies = []; this.boss = null; this.projectiles = []; this.zones = []; this.pickups = [];
+    this.tokens = { max: 3, used: 0 };
+    this.mode = 'play';            // play | dead | victory
+    this.time = 0; this.hitstopT = 0; this.kills = 0; this.deaths = 0;
+    this.checkpoint = startCheckpoint;
+    this.killedAtCheckpoint = new Set(progress?.killed || []);
+    this.takenPickups = new Set(progress?.taken || []);
+    this.hint = null; this.deadT = 0; this.victoryT = -1; this.fightT = 0;
+    this.onEvent = null; this.eventLog = [];
+    this._targets = [];
+    this.frozenInput = false;
+    this.spawnAll();
+    this.placePlayerAtCheckpoint(true);
+  }
+
+  // ------------------------------------------------------------------ setup
+  spawnAll() {
+    this.enemies = this.stage.enemies.map((s, i) => createEnemy(this, s, i));
+    for (const e of this.enemies) if (this.killedAtCheckpoint.has(e.id)) { e.alive = false; e.state = 'dead'; e.deadT = 99; e.hidden = true; }
+    const b = this.stage.boss;
+    if (b) {
+      this.boss = new Boss(this, { x: b.x, y: b.y }, [b.arena[0] * TILE, b.arena[1] * TILE]);
+      if (this.save.bossDefeated) { /* boss can be fought again in a new run */ }
+    }
+    this.pickups = this.level.pickups.map((p, i) => ({
+      id: p.id || `${p.type}${i}`, type: p.type, x: p.px - 5, y: p.py - 12, w: 10, h: 10, vx: 0, vy: 0, t: Math.random() * 6,
+      taken: false, grounded: true, drop: false,
+    }));
+    for (const p of this.pickups) if (this.takenPickups.has(p.id) && p.type !== 'relic') p.taken = true;
+  }
+
+  emit(name, data) {
+    if (this.eventLog.length > 200) this.eventLog.shift();
+    this.eventLog.push({ name, t: this.time });
+    if (this.onEvent) this.onEvent(name, data);
+  }
+
+  hitstop(t) { this.hitstopT = Math.max(this.hitstopT, t); }
+
+  targets() {
+    const arr = this._targets; arr.length = 0;
+    for (const e of this.enemies) if (e.alive && !e.hidden) arr.push(e);
+    if (this.boss && this.boss.alive && this.boss.active) arr.push(this.boss);
+    return arr;
+  }
+
+  // ------------------------------------------------------------------ checkpoints, death, respawn
+  placePlayerAtCheckpoint(first = false) {
+    const cp = this.level.checkpoints[this.checkpoint];
+    const x = cp ? cp.px - this.player.w / 2 : this.level.start.x;
+    const y = cp ? cp.py - this.player.h : this.level.start.y;
+    this.player.reset(x, y, true);
+    this.player.weapons.kings_ruin = this.player.weapons.kings_ruin || !!this.save.weapons?.kings_ruin;
+    if (cp) cp.lit = true;
+    this.camera.snapTo(this.player);
+    if (first) for (let i = 0; i <= this.checkpoint; i++) this.level.checkpoints[i].lit = true;
+  }
+
+  activateCheckpoint(cp) {
+    if (cp.index <= this.checkpoint && cp.lit && this.checkpoint === cp.index) { /* already current: still heal */ }
+    const newly = !(cp.lit && this.checkpoint >= cp.index);
+    cp.lit = true; cp.litT = 0;
+    if (cp.index > this.checkpoint) this.checkpoint = cp.index;
+    else if (cp.index < this.checkpoint) return;
+    this.player.hp = this.player.maxHp; this.player.soul = this.data.player.soul.max;
+    this.killedAtCheckpoint = new Set(this.enemies.filter((e) => !e.alive).map((e) => e.id));
+    for (const p of this.pickups) if (p.taken && p.type !== 'relic') this.takenPickups.add(p.id);
+    if (newly) {
+      this.audio.play('checkpoint'); this.fx.sparkBurst(cp.px, cp.py - 20, 16, '#ffd75a', 70); this.fx.screenFlash('#ffd75a', 0.15, 0.2);
+      this.emit('checkpoint', cp);
+    }
+  }
+
+  respawn() {
+    // Boss fight resets completely; ordinary enemies revive unless killed before the checkpoint.
+    this.deaths++;
+    this.clearHostiles();
+    this.tokens.used = 0;
+    for (const e of this.enemies) {
+      if (this.killedAtCheckpoint.has(e.id)) continue;
+      e.resetState(); e.hidden = false;
+    }
+    if (this.boss && !this.boss.defeated) {
+      this.boss.resetState(); this.camera.lockMin = null; this.camera.lockMax = null; setGate(this.level, false);
+    }
+    for (const p of this.pickups) if (p.drop) p.taken = true;
+    this.pickups = this.pickups.filter((p) => !p.drop);
+    this.mode = 'play'; this.deadT = 0;
+    this.placePlayerAtCheckpoint();
+    this.player.iframes = 1.0;
+    this.emit('respawn');
+  }
+
+  clearHostiles(except) {
+    this.projectiles = this.projectiles.filter((p) => p.team !== 'enemy');
+    this.zones = [];
+    void except;
+  }
+
+  // ------------------------------------------------------------------ drops and pickups
+  spawnDrops(e) {
+    const dr = e.def.drops; if (!dr) return;
+    const r = this.rng;
+    if (r() < dr.soul) this.dropItem('soul', e.cx, e.cy);
+    if (r() < dr.heal) this.dropItem('ember', e.cx + (r() - 0.5) * 8, e.cy);
+  }
+  dropItem(type, x, y) {
+    this.pickups.push({ id: 'drop' + this.pickups.length + '_' + Math.floor(this.time * 10), type, x: x - 4, y: y - 6, w: 8, h: 8, vx: (this.rng() - 0.5) * 70, vy: -120, t: 0, taken: false, grounded: false, drop: true });
+  }
+  hitBreakable(br) {
+    br.hp--; br.shake = 0.25;
+    this.audio.play('wallHit'); this.fx.debris(br.x + br.w / 2, br.y + br.h / 2, 5, '#6e4a38');
+    this.camera.addTrauma(0.15); this.hitstop(0.04);
+    if (br.hp <= 0) {
+      breakWall(this.level, br);
+      this.audio.play('wallBreak'); this.camera.addTrauma(0.4);
+      this.fx.debris(br.x + br.w / 2, br.y + br.h / 2, 24, '#6e4a38'); this.fx.dust(br.x + br.w / 2, br.y + br.h, 12, 0);
+      this.emit('wallBroken', br);
+    }
+  }
+
+  collect(p) {
+    const pl = this.player;
+    switch (p.type) {
+      case 'heal': { const h = pl.heal(35); this.audio.play('heal'); this.fx.sparkBurst(pl.cx, pl.cy, 12, '#d42a3c', 60); this.fx.number(pl.cx, pl.y - 8, '+' + Math.round(h), '#ff7a6a'); break; }
+      case 'ember': { const h = pl.heal(12); this.audio.play('pickup'); this.fx.number(pl.cx, pl.y - 8, '+' + Math.round(h), '#ff7a6a'); break; }
+      case 'soul': pl.soul = Math.min(this.data.player.soul.max, pl.soul + 1); this.audio.play('pickupSoul'); this.fx.sparkBurst(p.x, p.y, 6, '#7ec0e8', 50); break;
+      case 'relic':
+        this.save.relicFound = true; this.audio.play('relic'); this.fx.sparkBurst(p.x, p.y, 28, '#ffd75a', 110); this.fx.screenFlash('#ffd75a', 0.3, 0.3);
+        this.emit('relic'); break;
+      case 'weapon':
+        pl.weapons[p.weapon] = true; this.save.weapons = { ...(this.save.weapons || {}), [p.weapon]: true };
+        pl.weaponId = p.weapon; this.audio.play('relic'); this.fx.sparkBurst(p.x, p.y, 40, '#ffd75a', 140);
+        this.emit('weapon', p.weapon); this.victoryT = 3.2; break;
+    }
+    p.taken = true;
+    this.emit('pickup', p);
+  }
+
+  // ------------------------------------------------------------------ main step
+  update(dt) {
+    const pl = this.player, inp = this.input;
+    if (this.hitstopT > 0) {
+      this.hitstopT -= dt;
+      this.camera.update(dt, pl);
+      return;
+    }
+    if (this.mode === 'victory') return;
+    this.time += dt;
+    if (this.boss && this.boss.active && this.boss.alive) this.fightT += dt;
+
+    // Player (frozen during the boss entrance and after victory is triggered)
+    const lock = this.boss && this.boss.state === 'intro';
+    if (lock) inp.locked = true;
+    pl.update(dt);
+    inp.locked = false;
+
+    for (const e of this.enemies) e.update(dt);
+    if (this.boss) this.boss.update(dt);
+
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      const p = this.projectiles[i];
+      p.update(dt, this);
+      if (p.dead) this.projectiles.splice(i, 1);
+    }
+    for (let i = this.zones.length - 1; i >= 0; i--) {
+      const z = this.zones[i];
+      z.update(dt, this);
+      if (z.done) this.zones.splice(i, 1);
+    }
+    this.updatePickups(dt);
+    this.updateTriggers(dt);
+    this.updateBreakables(dt);
+
+    if (!pl.alive) {
+      this.deadT += dt;
+      if (this.deadT > 1.8 && this.mode === 'play') { this.mode = 'dead'; this.emit('deathScreen'); }
+    }
+    if (this.victoryT > 0) { this.victoryT -= dt; if (this.victoryT <= 0) { this.mode = 'victory'; this.emit('victory'); } }
+    this.camera.update(dt, pl);
+    // hostile tokens must never leak
+    let used = 0; for (const e of this.enemies) if (e.token) used++;
+    this.tokens.used = used;
+  }
+
+  updateBreakables(dt) { for (const b of this.level.breakables) if (b.shake > 0) b.shake -= dt; }
+
+  updatePickups(dt) {
+    const pl = this.player, tm = this.level.tm;
+    for (const p of this.pickups) {
+      if (p.taken) continue;
+      p.t += dt;
+      if (!p.grounded) {
+        p.vy += 700 * dt; p.vx *= Math.exp(-2 * dt);
+        tm.moveX(p, p.vx * dt);
+        if (tm.moveY(p, p.vy * dt) === 1) { p.vy = 0; p.vx = 0; p.grounded = true; }
+        if (p.y > this.level.height + 20) p.taken = true;
+      }
+      // magnet for drops
+      if (p.drop && pl.alive) {
+        const dx = pl.cx - (p.x + p.w / 2), dy = pl.cy - (p.y + p.h / 2), d = Math.hypot(dx, dy);
+        if (d < 40 && p.t > 0.4) { p.grounded = true; p.x += dx / d * 120 * dt; p.y += dy / d * 120 * dt; }
+      }
+      if (pl.alive && rectsOverlap({ x: p.x - 2, y: p.y - 2, w: p.w + 4, h: p.h + 4 }, pl.hurtbox())) {
+        if (p.type === 'weapon' && p.t < 0.8) continue;
+        this.collect(p);
+      }
+    }
+    if (this.pickups.length > 80) this.pickups = this.pickups.filter((p) => !p.taken);
+  }
+
+  updateTriggers(dt) {
+    const pl = this.player, lv = this.level;
+    if (!pl.alive) return;
+    const tx = pl.cx / TILE;
+    // checkpoints
+    for (const cp of lv.checkpoints) {
+      cp.litT += dt;
+      if (Math.abs(pl.cx - cp.px) < 14 && Math.abs(pl.y + pl.h - cp.py) < 20) this.activateCheckpoint(cp);
+    }
+    // prompts and lore
+    this.hint = null;
+    for (const p of lv.prompts) if (tx >= p.x && tx <= p.x + p.w) { this.hint = { kind: 'prompt', text: p.text }; break; }
+    if (!this.hint) for (const l of lv.lore) if (tx >= l.x && tx <= l.x + l.w) { this.hint = { kind: 'lore', lines: l.text }; break; }
+    // boss trigger
+    const b = this.boss, bs = this.stage.boss;
+    if (b && b.state === 'dormant' && !b.defeated && pl.cx > bs.trigger * TILE && pl.grounded) this.startBossFight();
+    if (b && b.state === 'dead' && !b.defeated) this.onBossDefeated();
+  }
+
+  startBossFight() {
+    const b = this.boss, bs = this.stage.boss;
+    this.camera.lockMin = bs.arena[0] * TILE; this.camera.lockMax = bs.arena[1] * TILE;
+    setGate(this.level, true);
+    this.audio.play('gate'); this.camera.addTrauma(0.5);
+    this.activateCheckpoint(this.level.checkpoints.find((c) => c.id === bs.checkpoint));
+    b.startFight();
+    this.fightT = 0;
+  }
+
+  onBossDefeated() {
+    const b = this.boss;
+    b.defeated = true;
+    setGate(this.level, false);
+    this.camera.lockMin = null; this.camera.lockMax = null;
+    this.save.bossDefeated = true;
+    this.pickups.push({ id: 'reward', type: 'weapon', weapon: this.data.boss.reward, x: b.cx - 7, y: b.y + b.h - 22, w: 14, h: 14, vx: 0, vy: 0, t: 0, taken: false, grounded: true, drop: false });
+    this.emit('rewardDropped');
+  }
+
+  // ------------------------------------------------------------------ small helpers for UI
+  get bossActive() { return !!(this.boss && this.boss.active && this.boss.alive); }
+}
+
+export { Zone };

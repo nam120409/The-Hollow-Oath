@@ -1,0 +1,13 @@
+{
+  "name": "the-hollow-oath",
+  "version": "0.1.0",
+  "description": "THE HOLLOW OATH - a 2D dark fantasy pixel-art action platformer (HTML5 Canvas, vanilla JS).",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/verify.mjs",
+    "playtest": "node tests/playtest.mjs"
+  },
+  "license": "MIT"
+}

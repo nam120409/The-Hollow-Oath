@@ -1,0 +1,35 @@
+/* THE HOLLOW OATH - page chrome. All game visuals are drawn on the canvas. */
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%; background: #050407; overflow: hidden;
+  font-family: "Courier New", monospace; color: #cfcbd8;
+}
+#stage {
+  position: fixed; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, #14090d 0%, #050407 70%);
+}
+#game {
+  display: block;
+  image-rendering: pixelated;          /* nearest-neighbor scaling */
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+  background: #000;
+  outline: none;
+  box-shadow: 0 0 40px rgba(120, 10, 30, 0.35);
+  cursor: default;
+}
+#fatal {
+  position: fixed; inset: 0; z-index: 10;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: rgba(5, 4, 7, 0.96); text-align: center; padding: 24px;
+}
+#fatal[hidden] { display: none; }
+#fatal h1 { color: #d42a3c; letter-spacing: 4px; margin: 0 0 12px; }
+#fatal p { max-width: 640px; color: #a19eb0; white-space: pre-wrap; }
+#fatal button {
+  margin-top: 16px; padding: 10px 24px; background: #2a0a10; color: #ffd75a;
+  border: 2px solid #7a0e1e; font: inherit; letter-spacing: 2px; cursor: pointer;
+}
+#fatal button:hover { background: #4a0a14; }

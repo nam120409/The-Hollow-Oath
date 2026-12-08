@@ -1,0 +1,24 @@
+<!DOCTYPE html><html><body style="margin:0;background:#2a2933">
+<canvas id="c"></canvas>
+<script type="module">
+import { buildAllSprites } from '../src/render/sprites.js';
+const t0 = performance.now();
+const bank = buildAllSprites();
+const dt = performance.now() - t0;
+const only = new URLSearchParams(location.search).get('only') || '';
+const scale = +(new URLSearchParams(location.search).get('s') || 3);
+const keys = [...bank.sets.keys()].filter(k => !only || k.startsWith(only));
+let x = 4, y = 4, rowH = 0; const maxW = 1700;
+const items = [];
+for (const k of keys) { const fr = bank.sets.get(k); for (let i = 0; i < fr.length; i++) items.push([k, i, fr[i]]); }
+const c = document.getElementById('c');
+// layout
+let lx = 4, ly = 4, lh = 0; const pos = [];
+for (const [k, i, f] of items) { const w = f.width * scale + 4, h = f.height * scale + 4; if (lx + w > maxW) { lx = 4; ly += lh + 10; lh = 0; } pos.push([lx, ly]); lx += w; lh = Math.max(lh, h); }
+c.width = maxW; c.height = ly + lh + 20;
+const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+g.fillStyle = '#2a2933'; g.fillRect(0, 0, c.width, c.height);
+items.forEach(([k, i, f], n) => { const [px, py] = pos[n]; g.fillStyle = '#3a3945'; g.fillRect(px, py, f.width * scale, f.height * scale); g.drawImage(f, px, py, f.width * scale, f.height * scale); });
+document.title = 'built ' + keys.length + ' sets / ' + items.length + ' frames in ' + dt.toFixed(0) + 'ms';
+window.__done = true;
+</script></body></html>

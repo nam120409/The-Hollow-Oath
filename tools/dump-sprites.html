@@ -1,0 +1,7 @@
+<!DOCTYPE html><html><body><pre id="o"></pre><script type="module">
+import { buildAllSprites } from '../src/render/sprites.js';
+const b = buildAllSprites(); const out = [];
+for (const [k, f] of b.sets) out.push(k + ' ' + f.length + ' ' + f[0].width + 'x' + f[0].height);
+out.push('anchors ' + JSON.stringify(b.fxAnchors));
+document.getElementById('o').textContent = out.join('\n'); window.__done = true;
+</script></body></html>

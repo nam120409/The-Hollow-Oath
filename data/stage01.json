@@ -1,0 +1,113 @@
+{
+  "id": "stage01",
+  "name": "THE FORGOTTEN VILLAGE",
+  "subtitle": "STAGE 01",
+  "width": 252,
+  "height": 16,
+  "groundRow": 12,
+  "playerStart": { "x": 3, "y": 12 },
+  "solids": [
+    { "r": [0, 12, 32, 4], "theme": "earth" },
+    { "r": [35, 12, 24, 4], "theme": "earth" },
+    { "r": [64, 12, 60, 4], "theme": "earth" },
+    { "r": [124, 12, 26, 4], "theme": "earth" },
+    { "r": [153, 12, 31, 4], "theme": "earth" },
+    { "r": [184, 12, 68, 4], "theme": "stone" },
+
+    { "r": [16, 11, 2, 1], "theme": "ruin" },
+    { "r": [98, 11, 2, 1], "theme": "ruin" },
+    { "r": [100, 10, 14, 2], "theme": "ruin" },
+    { "r": [118, 10, 6, 2], "theme": "ruin" },
+    { "r": [124, 11, 2, 1], "theme": "ruin" },
+
+    { "r": [176, 9, 7, 1], "theme": "ruin" },
+    { "r": [182, 10, 1, 2], "theme": "ruin" },
+
+    { "r": [196, 11, 3, 1], "theme": "ruin" },
+    { "r": [236, 11, 3, 1], "theme": "ruin" },
+    { "r": [244, 11, 3, 1], "theme": "ruin" }
+  ],
+  "oneway": [
+    { "r": [192, 9, 5], "theme": "wood" },
+    { "r": [201, 10, 6], "theme": "wood" },
+    { "r": [66, 9, 5], "theme": "wood" },
+    { "r": [132, 9, 5], "theme": "wood" },
+    { "r": [164, 9, 6], "theme": "wood" },
+    { "r": [238, 8, 4], "theme": "wood" }
+  ],
+  "hazards": [
+    { "type": "spikes", "r": [114, 11, 4, 1] },
+    { "type": "fire", "r": [188, 11, 3, 1] }
+  ],
+  "breakables": [
+    { "id": "secretwall", "r": [176, 10, 1, 2], "hp": 3 }
+  ],
+  "gate": { "id": "bossgate", "r": [223, 7, 1, 5] },
+  "checkpoints": [
+    { "id": "cp0", "x": 4, "y": 12, "name": "THE WAKING" },
+    { "id": "cp1", "x": 72, "y": 12, "name": "GRAVE LANTERN" },
+    { "id": "cp2", "x": 156, "y": 12, "name": "VILLAGE WELL" },
+    { "id": "cp3", "x": 190, "y": 12, "name": "CHURCH STEPS" },
+    { "id": "cp4", "x": 218, "y": 12, "name": "THE LAST TOLL" }
+  ],
+  "pickups": [
+    { "type": "heal", "x": 96, "y": 12 },
+    { "type": "heal", "x": 148, "y": 12 },
+    { "type": "heal", "x": 195, "y": 12 },
+    { "type": "heal", "x": 216, "y": 12 },
+    { "type": "relic", "id": "relic1", "x": 179, "y": 12 }
+  ],
+  "enemies": [
+    { "type": "soldier", "x": 84, "y": 12, "patrol": [80, 90] },
+    { "type": "soldier", "x": 108, "y": 10, "patrol": [104, 111] },
+    { "type": "archer", "x": 112, "y": 10 },
+    { "type": "soldier", "x": 128, "y": 12, "patrol": [126, 134] },
+    { "type": "hound", "x": 140, "y": 12 },
+    { "type": "hound", "x": 146, "y": 12 },
+    { "type": "soldier", "x": 160, "y": 12, "patrol": [158, 164] },
+    { "type": "priest", "x": 170, "y": 12 },
+    { "type": "archer", "x": 168, "y": 9 },
+    { "type": "hound", "x": 174, "y": 12 },
+    { "type": "archer", "x": 194, "y": 9 },
+    { "type": "soldier", "x": 200, "y": 12, "patrol": [198, 204] },
+    { "type": "priest", "x": 205, "y": 10 },
+    { "type": "executioner", "x": 211, "y": 12 }
+  ],
+  "boss": { "x": 243, "y": 12, "arena": [224, 252], "trigger": 226, "checkpoint": "cp4" },
+  "prompts": [
+    { "x": 3,   "w": 6, "text": "A / D  MOVE" },
+    { "x": 10,  "w": 8, "text": "SPACE  JUMP  -  HOLD FOR A HIGHER JUMP" },
+    { "x": 24,  "w": 7, "text": "RELEASE EARLY FOR A SHORT HOP" },
+    { "x": 42,  "w": 8, "text": "SHIFT  DASH  -  A BRIEF DODGE.  DASH MID-AIR TO CROSS WIDE GAPS" },
+    { "x": 66,  "w": 8, "text": "J  LIGHT ATTACK  -  TAP THREE TIMES FOR A COMBO" },
+    { "x": 75,  "w": 5, "text": "GOLD FLASH  =  PARRY IT (O) AS THE STRIKE LANDS" },
+    { "x": 94,  "w": 4, "text": "K  HEAVY ATTACK  -  HOLD TO CHARGE, RELEASE TO STRIKE" },
+    { "x": 100, "w": 6, "text": "I  MAGIC BOLT  -  STRIKE FROM A DISTANCE" },
+    { "x": 130, "w": 8, "text": "RED FLASH  =  CANNOT BE PARRIED.  DASH OR JUMP" },
+    { "x": 156, "w": 9, "text": "PERFECT PARRIES FILL THE OATH METER" },
+    { "x": 166, "w": 8, "text": "L  SPECIAL ART  -  Q  SWAP WEAPON (WHEN OWNED)" },
+    { "x": 200, "w": 8, "text": "THE IRON ONE'S ARMOR BREAKS UNDER HEAVY BLOWS AND PARRIES" }
+  ],
+  "lore": [
+    { "x": 20,  "w": 3, "text": ["HOLLOWMERE.  THE LAST VILLAGE BEFORE THE BELL.", "KEEP THE OATH. KEEP THE SEAL."] },
+    { "x": 48,  "w": 3, "text": ["SEVEN KINGS SWORE.", "EVERY SOUL IN THE KINGDOM BECAME THE SEAL."] },
+    { "x": 118, "w": 3, "text": ["THE BELL TOLLS FOR THE DEAD.", "THE DEAD NO LONGER LISTEN."] },
+    { "x": 174, "w": 2, "text": ["WHAT THE KINGS HID, THE WALL REMEMBERS.", "STRIKE THE CRACKED STONE."] },
+    { "x": 214, "w": 3, "text": ["HE WHO HOLDS THE TOLL HOLDS THE GATE.", "YOUR AXE FELL SEVEN TIMES. REMEMBER."] }
+  ],
+  "decor": [
+    { "t": "tree", "x": 6, "v": 0 }, { "t": "house", "x": 12, "w": 9, "v": 0 }, { "t": "grave", "x": 22, "v": 1 },
+    { "t": "tree", "x": 27, "v": 1 }, { "t": "sign", "x": 20, "v": 0 },
+    { "t": "grave", "x": 38, "v": 0 }, { "t": "grave", "x": 40, "v": 2 }, { "t": "tree", "x": 44, "v": 2 },
+    { "t": "sign", "x": 48, "v": 0 }, { "t": "fence", "x": 50, "w": 6 },
+    { "t": "house", "x": 66, "w": 10, "v": 1 }, { "t": "lamp", "x": 72 }, { "t": "cart", "x": 78 },
+    { "t": "tree", "x": 86, "v": 0 }, { "t": "house", "x": 90, "w": 8, "v": 2 },
+    { "t": "tree", "x": 104, "v": 1 }, { "t": "sign", "x": 118, "v": 0 },
+    { "t": "well", "x": 130 }, { "t": "tree", "x": 138, "v": 2 }, { "t": "tree", "x": 144, "v": 1 }, { "t": "grave", "x": 148, "v": 1 },
+    { "t": "house", "x": 154, "w": 9, "v": 0 }, { "t": "well", "x": 158 }, { "t": "tree", "x": 165, "v": 0 },
+    { "t": "sign", "x": 174, "v": 1 }, { "t": "house", "x": 176, "w": 7, "v": 3 },
+    { "t": "chapel", "x": 186, "w": 12 }, { "t": "grave", "x": 193, "v": 0 }, { "t": "brazier", "x": 199 },
+    { "t": "fence", "x": 206, "w": 8 }, { "t": "sign", "x": 214, "v": 0 }, { "t": "brazier", "x": 220 },
+    { "t": "church", "x": 228, "w": 22 }, { "t": "brazier", "x": 227 }, { "t": "brazier", "x": 248 }
+  ]
+}
