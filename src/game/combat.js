@@ -29,9 +29,9 @@ export const Combat = {
     const fx = world.fx, au = world.audio;
     fx.number(e.cx, e.y - 2, String(Math.max(1, Math.round(dmg))), h.counter ? '#ffd75a' : armorHit && !armorBroke ? '#777485' : exposed ? '#ff5a4a' : '#cfcbd8');
     if (armorHit && !armorBroke) { au.play('hitArmor'); fx.hitSpark(h.x, h.y, h.dirX, 0.8, '#ffd75a'); }
-    else { au.play(h.counter ? 'counter' : 'hitFlesh', { vol: 0.6 + (h.hitstop || 0) * 3 }); fx.hitSpark(h.x, h.y, h.dirX, 0.6 + (h.hitstop || 0) * 6, h.counter ? '#ffd75a' : '#ff5a4a'); }
+    else { au.play(h.counter ? 'counter' : 'hitFlesh', { vol: 0.6 + (h.hitstop || 0) * 3 }); if (h.counter) fx.counterBurst(h.x, h.y, h.dirX); else fx.hitSpark(h.x, h.y, h.dirX, 0.6 + (h.hitstop || 0) * 6, '#ff5a4a'); }
     if (armorBroke) { au.play('armorBreak'); fx.sparkBurst(e.cx, e.cy, 18, '#ffd75a', 110); fx.screenFlash('#ffd75a', 0.3, 0.1); p.addOath(od.perHeavyBreak); }
-    if (h.counter) { au.play('counterHit'); fx.ring(h.x, h.y, 24, '#ffd75a'); p.addOath(od.perCounter); world.emit('counter'); }
+    if (h.counter) { au.play('counterHit'); p.addOath(od.perCounter); world.emit('counter'); }
 
     world.hitstop(h.counter ? 0.14 : (h.hitstop || 0.04));
     world.camera.addTrauma(h.shake || 0.1);
@@ -59,7 +59,7 @@ export const Combat = {
     p.onPerfectParry();
     const x = (p.cx + (atk.srcX ?? p.cx + p.facing * 10)) / 2, y = p.cy - 2;
     const fx = world.fx, au = world.audio;
-    fx.parryFlash(x, y, true);
+    fx.parryFlash(x, y, true, p.facing);
     au.play('parryPerfect');
     world.hitstop(0.14);
     world.camera.addTrauma(0.4);
@@ -76,7 +76,7 @@ export const Combat = {
     const dmg = Math.max(1, Math.round(atk.dmg * (1 - world.data.player.parry.blockReduce)));
     p.hp -= dmg;
     const fx = world.fx;
-    fx.parryFlash(p.cx + p.facing * 8, p.cy, false);
+    fx.parryFlash(p.cx + p.facing * 8, p.cy, false, p.facing);
     world.audio.play('block');
     world.camera.addTrauma(0.22);
     world.hitstop(0.05);

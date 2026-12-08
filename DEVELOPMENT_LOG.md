@@ -10,8 +10,10 @@
 7. Rendering, particles, audio, UI, save.
 8. Tests, bug fixing, docs (this milestone).
 
+9. Effects pass (pixelfx): replaced the `fillRect` spark + radial-glow impacts with baked pixelfx clips. New: `src/vendor/pixelfx/`, `src/render/pixelfx_bake.js`, `src/render/pixelfx_bank.js`. `FxSystem` gained `play`, `prewarm`, `counterBurst`, `slamImpact` and a `dirX` argument on `parryFlash`; `hitSpark` maps its legacy colour argument to a recipe and falls back to the old sparks. Call sites touched: `combat.js` (counter, parry, block), `boss.js` (slam), `main.js` (prewarm). Game rules untouched.
+
 ## Test results (latest)
-- `tests/verify.mjs`: 116 / 116 pass.
+- `tests/verify.mjs`: 119 / 119 pass (3 new pixelfx bake checks).
 - `tests/playtest.mjs`: 51 / 51 pass (flow, 4 viewports, corrupt save, blocked storage, missing JSON, injected crash, fps).
 - Boss bot: skilled 8/8 wins (0-3 deaths); button-mashing bot 0/8 wins.
 - Full-stage skilled bot: 4/4 cleared. Runner bot cleared 1/4 (bot limitation: gets stuck in the secret house).

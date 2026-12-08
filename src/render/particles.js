@@ -4,8 +4,11 @@
 import { makeRng } from '../core/util.js';
 import { Font } from './font.js';
 import { glowSprite } from './world_art.js';
+import { PixelFxBank } from './pixelfx_bank.js';
 
 const MAX_PARTS = 420;
+// legacy call colours (set by the game logic) -> pixelfx recipe
+const HIT_RECIPE = { '#ff5a4a': 'hit.flesh', '#ffd75a': 'hit.armor', '#c4ecff': 'hit.frost', '#ff9a3a': 'hit.ember', '#d42a3c': 'hit.hurt' };
 const rgba = (hex, a = 1) => {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
@@ -20,10 +23,26 @@ export class FxSystem {
     this.flash = { color: '#fff', a: 0, dur: 0.1, t: 0 };
     this.tm = null;
     this.glows = new Map();
+    // pixelfx clips (hand-tuned pixel-art impacts). `plays` are the clips currently running.
+    this.pfx = new PixelFxBank();
+    this.plays = [];
+  }
+
+  /** Bake queued pixelfx clips within a small per-frame time budget. Returns true when done. */
+  prewarm(ms = 4) { return this.pfx.prewarm(ms); }
+
+  /** Start a baked pixelfx clip. (x, y) is the point of impact in world space; mirror = face left. */
+  play(name, x, y, mirror = false, opts = {}) {
+    if (!this.pfx.has(name)) return false;
+    const seed = (this.rng() * this.pfx.seedCount(name)) | 0;
+    const clip = this.pfx.clip(name, seed);
+    if (this.plays.length >= 12) this.plays.shift();
+    this.plays.push({ clip, x, y: y + clip.height, mirror, t: 0, scale: opts.scale ?? 1 });
+    return true;
   }
 
   bind(world) { this.tm = world.level.tm; }
-  reset() { this.parts.length = 0; this.numbers.length = 0; this.rings.length = 0; this.slashes.length = 0; this.stars.length = 0; this.marks.length = 0; this.glints.length = 0; this.flash.a = 0; }
+  reset() { this.plays.length = 0; this.parts.length = 0; this.numbers.length = 0; this.rings.length = 0; this.slashes.length = 0; this.stars.length = 0; this.marks.length = 0; this.glints.length = 0; this.flash.a = 0; }
 
   glow(color, r) {
     const k = color + r;
@@ -45,6 +64,8 @@ export class FxSystem {
   }
 
   hitSpark(x, y, dirX, power = 0.6, color = '#ff5a4a') {
+    const name = HIT_RECIPE[color] === 'hit.flesh' && power >= 1 ? 'hit.heavy' : HIT_RECIPE[color];
+    if (name && this.play(name, x, y, dirX < 0)) return;
     const n = 5 + Math.round(power * 8);
     for (let i = 0; i < n; i++) {
       const a = (this.rng() - 0.5) * 2.2 + (dirX >= 0 ? 0 : Math.PI);
@@ -71,7 +92,14 @@ export class FxSystem {
     if (a >= this.flash.a * (1 - this.flash.t / this.flash.dur) || this.flash.a <= 0) this.flash = { color, a, dur, t: 0 };
   }
 
-  parryFlash(x, y, perfect) {
+  /** Counterattack landing: a crit-hit burst in tarnished gold. */
+  counterBurst(x, y, dirX = 1) { if (!this.play('counter', x, y, dirX < 0)) this.ring(x, y, 24, '#ffd75a'); }
+
+  /** Boss ground slam: shock ring, grit and a short column of dust. */
+  slamImpact(x, feetY) { this.play('slam', x, feetY); }
+
+  parryFlash(x, y, perfect, dirX = 1) {
+    if (this.play(perfect ? 'parry' : 'block', x, y, dirX < 0)) return;
     if (perfect) {
       this.glints.push({ x, y, t: 0, life: 0.28, r: 22, color: '#ffd75a', star: true });
       this.ring(x, y, 28, '#fff1b0');
@@ -169,6 +197,7 @@ export class FxSystem {
       }
       p.x = nx; p.y = ny;
     }
+    for (let i = this.plays.length - 1; i >= 0; i--) { const pl = this.plays[i]; pl.t += dt; if (pl.t >= pl.clip.duration + 1 / pl.clip.fps) this.plays.splice(i, 1); }
     for (let i = this.numbers.length - 1; i >= 0; i--) { const n = this.numbers[i]; n.t += dt; if (n.t >= n.life) this.numbers.splice(i, 1); }
     for (let i = this.rings.length - 1; i >= 0; i--) { const r = this.rings[i]; r.t += dt; if (r.t >= r.life) this.rings.splice(i, 1); }
     for (let i = this.slashes.length - 1; i >= 0; i--) { const s = this.slashes[i]; s.t += dt; if (s.t >= s.life) this.slashes.splice(i, 1); }
@@ -207,6 +236,18 @@ export class FxSystem {
       } else ctx.fillRect(x, y, p.size, p.size);
       ctx.globalAlpha = 1;
     }
+    // pixelfx clips: baked right-facing, mirrored at draw time; crisp 1:1 pixels
+    for (const pl of this.plays) {
+      const c = pl.clip, f = c.frames[Math.min(c.frames.length - 1, Math.floor(pl.t * c.fps))];
+      if (!f || !f.canvas) continue;
+      const tail = c.fadeTail ? Math.min(1, (c.duration - pl.t) / c.fadeTail) : 1;
+      if (tail <= 0) continue;
+      ctx.globalAlpha = tail;
+      const sx = Math.round(pl.x - cx), sy = Math.round(pl.y - cy);
+      if (pl.mirror) { ctx.save(); ctx.translate(sx, 0); ctx.scale(-1, 1); ctx.drawImage(f.canvas, f.x, sy + f.y); ctx.restore(); }
+      else ctx.drawImage(f.canvas, sx + f.x, sy + f.y);
+    }
+    ctx.globalAlpha = 1;
     // rings (pixel circles)
     for (const r of this.rings) {
       const k = r.t / r.life, rad = r.r * (0.25 + 0.75 * Math.sqrt(k));

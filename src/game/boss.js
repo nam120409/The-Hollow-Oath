@@ -260,7 +260,7 @@ export class Boss extends Enemy {
 
   impact(a) {
     const w = this.world, feet = this.y + this.h;
-    w.camera.addTrauma(0.9); w.audio.play('bossSlam'); w.fx.dust(this.cx, feet, 14, 0); w.fx.ring(this.cx, feet - 4, 34, '#cfcbd8');
+    w.camera.addTrauma(0.9); w.audio.play('bossSlam'); w.fx.dust(this.cx, feet, 14, 0); w.fx.slamImpact(this.cx, feet);
     w.zones.push(new Zone({ x: this.cx - a.radius, y: feet - 36, w: a.radius * 2, h: 36, delay: 0, active: 0.14, dmg: a.dmg, knock: a.knock, shape: 'impact', owner: this }));
     this.spawnWave(1, a.waveSpeed, a.waveDmg, 10); this.spawnWave(-1, a.waveSpeed, a.waveDmg, 10);
   }

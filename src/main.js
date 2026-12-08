@@ -64,7 +64,7 @@ async function boot() {
   canvas.focus();
   if (qa) window.__hollow = { app, input, audio, save, ui };
 
-  let last = performance.now(), acc = 0, fps = 60;
+  let last = performance.now(), acc = 0, fps = 60, fxReady = false;
   function frame(now) {
     if (stopped) return;
     try {
@@ -74,6 +74,7 @@ async function boot() {
       while (acc >= DT && n < 6) { app.step(); acc -= DT; n++; }
       if (n === 6) acc = 0; // spiral-of-death guard
       fps += ((raw > 0 ? 1 / raw : 60) - fps) * 0.1;
+      if (!fxReady) fxReady = fx.prewarm(3); // bake pixelfx clips a few ms per frame while the title screen is up
       app.render(acc / DT, raw, fps);
     } catch (e) { showFatal(e); return; }
     requestAnimationFrame(frame);

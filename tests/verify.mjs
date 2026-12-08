@@ -6,6 +6,8 @@ import { Combat } from '../src/game/combat.js';
 import { createEnemy } from '../src/game/enemies.js';
 import { sanitize, SaveStore, DEFAULTS } from '../src/save/save.js';
 import { TILE } from '../src/core/util.js';
+import { RECIPES, RAMPS } from '../src/render/pixelfx_bank.js';
+import { bakeEffect, frameBytes } from '../src/render/pixelfx_bake.js';
 
 let pass = 0, fail = 0; const failures = [];
 function check(name, ok, detail = '') {
@@ -416,6 +418,24 @@ section('Simulation stability');
   const r = makeWorld({ seed: 3 }); const w = r.world; let bad = false;
   for (let i = 0; i < 60 * 60; i++) { w.update(DT); r.input.endStep(); const p = w.player; if (!isFinite(p.x) || !isFinite(p.y) || !isFinite(p.vx) || !isFinite(p.vy)) { bad = true; break; } }
   check('60s idle run: no NaN, no exceptions', !bad);
+}
+
+section('pixelfx impact clips (bake in Node, no DOM)');
+{
+  let total = 0, allOk = true, detail = '';
+  for (const [name, r] of Object.entries(RECIPES)) {
+    const o = { seed: r.seeds[0], light: r.light, ...(r.ramp ? { palette: RAMPS[r.ramp] } : {}), ...(r.height !== undefined && name !== 'slam' ? { height: r.height } : {}), ...(r.opts || {}) };
+    const a = bakeEffect(r.mod, o, { fps: r.fps, maxT: r.maxT }), b = bakeEffect(r.mod, o, { fps: r.fps, maxT: r.maxT });
+    const lit = a.frames.filter((f) => f.data).length;
+    const same = a.frames.length === b.frames.length && a.frames.every((f, i) => (f.data ? Buffer.compare(Buffer.from(f.data), Buffer.from(b.frames[i].data)) === 0 : !b.frames[i].data));
+    const ends = !a.frames[a.frames.length - 1].data || a.frames[a.frames.length - 1].w * a.frames[a.frames.length - 1].h < 400 || !!r.maxT;
+    if (!lit || !same || !ends) { allOk = false; detail += ` ${name}(lit=${lit},same=${same},ends=${ends})`; }
+    total += frameBytes(a) * r.seeds.length;
+  }
+  check('every recipe bakes visible, deterministic frames and ends (or is cut) cleanly', allOk, detail);
+  check('all baked clips fit a 8 MB memory budget', total < 8 * 1048576, (total / 1048576).toFixed(1) + ' MB');
+  const names = new Set(Object.keys(RECIPES));
+  check('game call-site recipes exist (hit.*, block, parry, counter, slam)', ['hit.flesh', 'hit.heavy', 'hit.armor', 'hit.frost', 'hit.ember', 'hit.hurt', 'block', 'parry', 'counter', 'slam'].every((n) => names.has(n)));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
