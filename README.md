@@ -33,6 +33,7 @@ Perfect parries and counters fill the **Oath** meter; at 100 you enter Oathbreak
 
 ## What is implemented (verified by tests)
 
+- Input buffer (milestone 3): presses are kept for 0.14-0.22 s of simulated time, including through hit-stop. Combo link points, light-to-heavy cancel, parry out of wind-up, dash-cancelled whiffed parries, instant counters.
 - Movement: acceleration, variable jump, coyote time, jump buffer, dash with i-frames, one-way platforms, drop-through.
 - Combat: 3-hit combo, charged heavy, air attack, dash attack, soul bolt, special, perfect parry / block, counterattack (x2), poise and stagger, armor (Executioner), hit-stop and knockback.
 - Oath meter and Oathbreaker mode.
@@ -53,6 +54,7 @@ Perfect parries and counters fill the **Oath** meter; at 100 you enter Oathbreak
 - All pixelfx effects (milestone 1 and 2) were checked by eye in headless screenshots at 1280x720 only; hit timing, feel and how long they stay readable in real play have not been human-played.
 - The new Oath, death, soul and boss sounds were never listened to (no audio device here); they only run without errors.
 - The boss death clip (`boss.death`) is the largest at about 4 MB; the corpse sprites themselves are unchanged.
+- Milestone 3 combat/feel changes were verified by tests and bots only; no human has played them. Pixel-art refinement and the UI restyle (milestone 3 parts 3 and 5) are NOT done yet.
 - **Only Stage 01 exists.** Stages 2 and 3 are not built.
 - Art is generated procedurally. It is original but not hand-drawn; sprite animation is limited to a modest frame count.
 - Audio is synthesized and has **not been listened to by a human**; it runs without errors but balance and taste are unchecked.
@@ -62,7 +64,7 @@ Perfect parries and counters fill the **Oath** meter; at 100 you enter Oathbreak
 ## Tests
 
 ```
-node tests/verify.mjs         # 144 deterministic rule checks, headless Node, no browser
+node tests/verify.mjs         # 164 deterministic rule checks, headless Node, no browser
 node tests/playtest.mjs [dir] # 51 browser checks with Playwright + Chrome; starts its own server; screenshots to dir
 node tests/bossfight.mjs skilled 8   # bot vs boss
 node tests/playthrough.mjs skilled 4 # bot clears the whole stage

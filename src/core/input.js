@@ -1,6 +1,13 @@
 // Action-based input. Game code asks about ACTIONS, never raw keys.
 // Presses are recorded as they arrive and handed to the next fixed simulation step,
 // so a tap shorter than one step is never lost and never counted twice.
+//
+// Two ways to read a press:
+//  - pressed(a)        edge for ONE step (menus / UI).
+//  - consume(a, win)   INPUT BUFFER for gameplay: a press stays available for `win` seconds of
+//                      *simulated* time (hit-stop does not age it) until an action takes it.
+//                      This is what stops presses made during hit-stop, wind-up or recovery
+//                      from being silently thrown away.
 export const DEFAULT_BINDINGS = {
   left: ['KeyA', 'ArrowLeft'],
   right: ['KeyD', 'ArrowRight'],
@@ -26,6 +33,7 @@ export class Input {
     this.virtual = new Set(); // scripted / test input
     this._pressed = new Set();
     this._released = new Set();
+    this._buf = new Map();   // action -> age (s of simulated time) since the press
     this.lastPressedCode = null;
     this.mode = 'keyboard';
     this.locked = false; // true while a cutscene owns the player
@@ -54,6 +62,23 @@ export class Input {
   pressed(action) { return !this.locked && this._pressed.has(action); }
   released(action) { return !this.locked && this._released.has(action); }
 
+  // ---- input buffer (gameplay) -----------------------------------------
+  _press(action) { this._pressed.add(action); this._buf.set(action, 0); }
+  /** Age the buffer by one simulated step. Not called during hit-stop, so frozen frames keep presses alive. */
+  tick(dt) {
+    if (this.locked) { this._buf.clear(); return; }
+    for (const [a, age] of this._buf) { const n = age + dt; if (n > 0.4) this._buf.delete(a); else this._buf.set(a, n); }
+  }
+  /** True when `action` was pressed within the last `win` seconds and not yet consumed. */
+  buffered(action, win = 0.15) { return !this.locked && this._buf.has(action) && this._buf.get(action) <= win + 1e-6; }
+  /** Age of the buffered press, or null. Consumes it. */
+  consumeAge(action, win = 0.15) {
+    if (!this.buffered(action, win)) return null;
+    const age = this._buf.get(action); this._buf.delete(action); return age;
+  }
+  consume(action, win = 0.15) { return this.consumeAge(action, win) !== null; }
+  clearBuffer(...actions) { if (actions.length) for (const a of actions) this._buf.delete(a); else this._buf.clear(); }
+
   /** Called once after every fixed simulation step. */
   endStep() { this._pressed.clear(); this._released.clear(); }
 
@@ -63,14 +88,15 @@ export class Input {
   // ---- scripted input for bots and tests -------------------------------
   setDown(action, down) {
     const was = this.isDown(action);
-    if (down) { this.virtual.add(action); if (!was) this._pressed.add(action); }
+    if (down) { this.virtual.add(action); if (!was) this._press(action); }
     else { this.virtual.delete(action); if (was && !this.isDown(action)) this._released.add(action); }
   }
-  tap(action) { this._pressed.add(action); this._released.add(action); }
+  tap(action) { this._press(action); this._released.add(action); }
   releaseAll() {
     for (const a of Object.keys(this.bindings)) if (this.isDown(a)) this._released.add(a);
     this.codesDown.clear();
     this.virtual.clear();
+    this._buf.clear();
   }
 
   // ---- DOM wiring -------------------------------------------------------
@@ -82,7 +108,7 @@ export class Input {
       const actions = this._codeMap.get(e.code);
       this.lastPressedCode = e.code;
       if (!actions) return;
-      for (const a of actions) if (!this.isDown(a)) this._pressed.add(a);
+      for (const a of actions) if (!this.isDown(a)) this._press(a);
       this.codesDown.add(e.code);
     };
     this._onUp = (e) => {

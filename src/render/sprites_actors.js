@@ -248,8 +248,8 @@ const hurt = { lean: -3, bob: 1, legs: [[-3, 0], [3, 0]], armB: { a: 125, r: 6 }
 
 export function playerAnims(weaponKings) {
   const k = weaponKings;
-  const L1 = [atkPose(-115, { lean: -2, crouch: 1 }), atkPose(-55), atkPose(5, { lean: 3, crouch: 1, legs: [[-5, 0], [5, 0]] }), atkPose(50, { lean: 2 })];
-  const L2 = [atkPose(70, { lean: -2, crouch: 2 }), atkPose(25), atkPose(-25, { lean: 3, crouch: 1 }), atkPose(-75, { lean: 2 })];
+  const L1 = [atkPose(-115, { lean: -2, crouch: 1 }), atkPose(-55), atkPose(5, { lean: 3, crouch: 1, legs: [[-5, 0], [5, 0]] }), atkPose(50, { lean: 2 }), atkPose(66, { lean: 0 })];
+  const L2 = [atkPose(70, { lean: -2, crouch: 2 }), atkPose(25), atkPose(-25, { lean: 3, crouch: 1 }), atkPose(-75, { lean: 2 }), atkPose(66, { lean: 0 })];
   const L3 = [atkPose(-150, { lean: -3 }), atkPose(-105, { lean: -1 }), atkPose(-35, { lean: 3, crouch: 2, legs: [[-6, 0], [6, 0]] }), atkPose(25, { lean: 4, crouch: 3 }), atkPose(45, { lean: 3, crouch: 2 })];
   return {
     idle: Array.from({ length: 4 }, (_, i) => idle(i, 4)),
@@ -261,7 +261,7 @@ export function playerAnims(weaponKings) {
            { lean: 5, crouch: 4, legs: [[-7, 3], [6, 0]], armB: { a: 175, r: 6 }, armF: { a: 0, r: 8 }, sw: 2, scarf: 0 }],
     light1: L1, light2: L2, light3: L3,
     charge: [atkPose(140, { lean: -3, crouch: 3, legs: [[-5, 0], [5, 0]] }), atkPose(135, { lean: -4, crouch: 4, legs: [[-6, 0], [6, 0]], magic: 0 })],
-    heavy: [atkPose(-170, { lean: -3 }), atkPose(-100, { lean: -1, crouch: 1 }), atkPose(-5, { lean: 4, crouch: 3, legs: [[-6, 0], [6, 0]] }), atkPose(35, { lean: 3, crouch: 3 })],
+    heavy: [atkPose(-170, { lean: -3 }), atkPose(-100, { lean: -1, crouch: 1 }), atkPose(-5, { lean: 4, crouch: 3, legs: [[-6, 0], [6, 0]] }), atkPose(35, { lean: 3, crouch: 3 }), atkPose(60, { lean: 1, crouch: 1 })],
     air: [atkPose(-100, { legs: [[-3, 4], [3, 5]] }), atkPose(-20, { legs: [[-3, 4], [3, 5]], lean: 2 }), atkPose(45, { legs: [[-3, 3], [3, 4]], lean: 2 }), atkPose(75, { legs: [[-3, 2], [3, 3]] })],
     dashatk: [atkPose(0, { r: 3, lean: -1, crouch: 2, legs: [[-6, 0], [5, 0]] }), atkPose(0, { r: 9, lean: 5, crouch: 2, legs: [[-7, 0], [6, 0]] }), atkPose(0, { r: 9, lean: 5, crouch: 2, legs: [[-7, 0], [6, 0]] }), atkPose(0, { r: 8, lean: 4, crouch: 1 })],
     parry: [atkPose(-110, { lean: -1 }), atkPose(-62, { lean: -1, crouch: 1, armB: { a: 20, r: 5 } }), atkPose(-62, { lean: -1, crouch: 1 })],

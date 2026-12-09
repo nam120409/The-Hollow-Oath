@@ -124,7 +124,8 @@ section('Combat: attacks, combo, cooldowns');
   check('three-hit combo advances 0 -> 1 -> 2', seen.slice(0, 3).join() === '0,1,2', 'seen=' + seen.join());
   const r2 = arena(); const p2 = r2.player; let swings = 0, last = null;
   for (let i = 0; i < 120; i++) { r2.input.tap('light'); r2.world.update(DT); r2.input.endStep(); const k = p2.atk ? p2.atk.t < 0.02 && p2.state === 'attack' : false; if (k && last !== p2.atk) { swings++; } last = p2.atk; }
-  check('no attack spam: <= 7 swings in 2s of button mashing', swings <= 7, 'swings=' + swings);
+  // Milestone 3: combos cancel at a link point, so mashing yields a 0.2 s cadence inside the combo; the finisher stays committal.
+  check('no attack spam: <= 9 swings in 2s of button mashing', swings <= 9, 'swings=' + swings);
 }
 {
   const r = arena(); const p = r.player; p.facing = 1;
@@ -489,6 +490,116 @@ section('FxSystem: death / Oath / slash / boss playback (stub canvas)');
   // play cap: never grows without bound
   fx.plays.length = 0; for (let i = 0; i < 60; i++) fx.slash('slashHeavy', 0, 0, 1, false);
   check('simultaneous pixelfx plays are capped', fx.plays.length <= 14, String(fx.plays.length));
+}
+
+// ------------------------------------------------------------------------------------------ Milestone 3: combat feel
+section('Combat feel (milestone 3)');
+{
+  // 1. A press made during hit-stop is not lost.
+  const r = arena(); const p = r.player, w = r.world; p.facing = 1;
+  r.input.tap('light'); run(w, r.input, 1);
+  const first = p.atk; w.hitstop(0.2);
+  r.input.tap('light'); run(w, r.input, 6);          // all frozen
+  const frozen = w.hitstopT > 0 && p.atk === first;
+  check('hit-stop freezes the sim but keeps a press made during it', frozen && r.input.buffered('light', 0.22));
+}
+{
+  // 2. Combo chains at the link point, long before the recovery ends.
+  const r = arena(); const p = r.player, w = r.world; p.facing = 1;
+  r.input.tap('light'); run(w, r.input, 1);
+  r.input.tap('light');
+  const n = until(w, r.input, 60, () => p.atk && p.atk.idx === 1);
+  const d = w.data.weapons.gravekeeper.light[0];
+  const old = (d.startup + d.active + d.recover) * 60;
+  check('light 2 starts at the link point (faster than waiting out light 1 recovery)', n >= 0 && n < old - 3, `steps=${n} oldWait=${old.toFixed(0)}`);
+}
+{
+  // 3. Parry can interrupt an attack wind-up, and a buffered parry fires out of a recovery.
+  const r = arena(); const p = r.player, w = r.world; p.facing = 1;
+  r.input.tap('light'); run(w, r.input, 2);
+  check('attack is in startup', p.state === 'attack' && p.atk.t < p.atk.startup);
+  r.input.tap('parry'); run(w, r.input, 1);
+  check('parry cancels an attack wind-up', p.state === 'parry');
+}
+{
+  // 4. Tapped heavy leaves the blade fast; held heavy charges.
+  const tapR = arena(); tapR.player.facing = 1;
+  tapR.input.setDown('heavy', true); run(tapR.world, tapR.input, 1); tapR.input.setDown('heavy', false);
+  const hit = until(tapR.world, tapR.input, 60, () => tapR.player.atk && tapR.player.attackPhase(tapR.player.atk) === 'active');
+  check('tapped heavy reaches its active frames in <= 14 steps (0.23s)', hit >= 0 && hit <= 14, 'steps=' + hit);
+  const holdR = arena(); holdR.player.facing = 1;
+  holdR.input.setDown('heavy', true); run(holdR.world, holdR.input, 50);
+  check('held heavy keeps charging', holdR.player.state === 'charge' && holdR.player.charge.t > 0.6);
+}
+{
+  // 5. Perfect window is a fixed number of steps.
+  const r = arena(); const p = r.player, w = r.world; p.facing = 1;
+  r.input.tap('parry'); run(w, r.input, 1);
+  const F = p.parry.perfectF; let inside = 0;
+  for (let i = 0; i < 20; i++) { if (p.inPerfectWindow) inside++; run(w, r.input, 1); }
+  check('perfect window lasts exactly perfectF steps (8 for Gravekeeper)', inside === F && F === 8, `inside=${inside} F=${F}`);
+}
+{
+  // 6. Whiffed parry: dash cancels the recovery.
+  const r = arena(); const p = r.player, w = r.world; p.facing = 1;
+  r.input.tap('parry'); run(w, r.input, 1);
+  const blockF = p.parry.blockF; run(w, r.input, blockF + 1);
+  check('after the guard drops the player is still in recovery', p.state === 'parry' && !p.parryActive);
+  r.input.tap('dash'); run(w, r.input, 8);
+  check('whiffed parry recovery can be cancelled by a dash', p.state === 'dash');
+}
+{
+  // 7. Perfect parry flows straight into a fast counter.
+  const r = arena(); const p = r.player, w = r.world; p.facing = 1; p.iframes = 0;
+  r.input.tap('parry'); run(w, r.input, 2);
+  const res = Combat.hurtPlayer(w, { dmg: 20, dirX: -1, knock: 100, parryable: true, srcX: p.cx + 12, kind: 'melee' });
+  check('perfect parry registered', res === 'parried');
+  run(w, r.input, 8);                              // let the freeze pass
+  r.input.tap('light'); run(w, r.input, 1);
+  check('light during a perfect parry starts a counter at once', p.state === 'attack' && p.atk.counter);
+  const g = w.data.weapons.gravekeeper.light[0];
+  check('counter wind-up is shorter than a normal light', p.atk.startup < g.startup * 0.8, `startup=${p.atk.startup.toFixed(3)}`);
+}
+{
+  // 8. Blocked hit shortens the guard recovery.
+  const r = arena(); const p = r.player, w = r.world; p.facing = 1; p.iframes = 0;
+  r.input.tap('parry'); run(w, r.input, 10);        // past the perfect window, still blocking
+  const before = p.parry.endF;
+  const res = Combat.hurtPlayer(w, { dmg: 10, dirX: -1, knock: 100, parryable: true, srcX: p.cx + 12, kind: 'melee' });
+  check('non-perfect block shortens the guard recovery', res === 'blocked' && p.parry.endF < before, `endF ${before}->${p.parry.endF}`);
+}
+{
+  // 9. Enemy reactions differ per type.
+  const w = makeWorld({ seed: 5 }).world; const out = {};
+  for (const type of ['soldier', 'archer', 'hound', 'priest', 'executioner']) {
+    const e = createEnemy(w, { type, x: 20, y: 12 }, 200); e.state = 'engage';
+    Combat.hitEnemy(w, e, { dmg: 5, poise: 10, knock: 100, dirX: 1, x: e.cx, y: e.cy, hitstop: 0 });
+    out[type] = { state: e.state, vx: +e.vx.toFixed(0) };
+  }
+  check('archer is knocked back farther than soldier, hound less', Math.abs(out.archer.vx) > Math.abs(out.soldier.vx) && Math.abs(out.hound.vx) < Math.abs(out.soldier.vx), JSON.stringify(out));
+  check('executioner does not flinch from an ordinary hit', out.executioner.state === 'engage' && Math.abs(out.executioner.vx) < 20, JSON.stringify(out.executioner));
+}
+{
+  // 10. Wind-up interruption thresholds.
+  const w = makeWorld({ seed: 6 }).world; const poseOf = (type, poise) => {
+    const e = createEnemy(w, { type, x: 20, y: 12 }, 210); e.alert = true; e.enterEngage();
+    e.startAttack('x', { windup: 0.6, active: 0.1, recover: 0.5, parryable: true }, () => {});
+    Combat.hitEnemy(w, e, { dmg: 3, poise, knock: 80, dirX: 1, x: e.cx, y: e.cy, hitstop: 0 });
+    return e.state;
+  };
+  check('a light hit (poise 10) does not break a soldier wind-up', poseOf('soldier', 10) === 'windup');
+  check('a finisher (poise 22) breaks a soldier wind-up', poseOf('soldier', 22) === 'hurt');
+  check('any hit breaks an archer draw', poseOf('archer', 10) === 'hurt');
+  check('nothing but armor break interrupts the Executioner', poseOf('executioner', 40) === 'windup');
+}
+{
+  // 11. No floating damage numbers on hits.
+  const r = makeWorld({ seed: 8 }); const w = r.world; const nums = []; const real = w.fx;
+  w.fx = new Proxy({}, { get: (_, k) => (...a) => { if (k === 'number') nums.push(a[2]); } });
+  const e = createEnemy(w, { type: 'soldier', x: 20, y: 12 }, 220); w.enemies = [e];
+  Combat.hitEnemy(w, e, { dmg: 5, poise: 5, knock: 50, dirX: 1, x: e.cx, y: e.cy, hitstop: 0 });
+  check('hitting an enemy spawns no damage number', nums.length === 0, nums.join());
+  w.fx = real;
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

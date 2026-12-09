@@ -157,6 +157,22 @@ export class Player {
     else this.vx = approach(this.vx, 0, dec * dt);
   }
 
+  // ------------------------------------------------------------------ buffered actions
+  /**
+   * Start the next buffered action that is currently allowed (priority: parry, dash, special, light, heavy, bolt).
+   * `only` restricts which actions may start (used by cancel windows). Returns true if the state changed.
+   */
+  tryActions(ax, only = null) {
+    const inp = this.world.input, B = this.d.inputBuffer, ok = (n) => !only || only.has(n);
+    if (ok('parry') && this.parryCd <= 0 && inp.consume('parry', B.parry)) { this.startParry(); return true; }
+    if (ok('dash') && this.dashCd <= 0 && (this.grounded || this.airDashes > 0) && inp.consume('dash', B.dash)) { this.startDash(ax); return true; }
+    if (ok('special') && this.specialCd <= 0 && inp.consume('special', B.special)) { this.startSpecial(); return true; }
+    if (ok('light') && this.attackCd <= 0 && inp.consume('light', B.attack)) { this.startLight(); return true; }
+    if (ok('heavy') && this.attackCd <= 0 && inp.consume('heavy', B.attack)) { this.startHeavy(); return true; }
+    if (ok('ranged') && this.boltCd <= 0 && this.soul >= 1 && inp.consume('ranged', B.ranged)) { this.startCast(); return true; }
+    return false;
+  }
+
   // ------------------------------------------------------------------ NORMAL
   updateNormal(dt) {
     const w = this.world, inp = w.input, d = this.d;
@@ -164,20 +180,17 @@ export class Player {
     const ts = this.timeScale;
     if (ax !== 0) this.facing = ax;
 
-    // --- action intents (priority order)
-    if (inp.pressed('parry') && this.parryCd <= 0) return this.startParry();
-    if (inp.pressed('dash') && this.dashCd <= 0 && (this.grounded || this.airDashes > 0)) return this.startDash(ax);
-    if (inp.pressed('special') && this.specialCd <= 0) return this.startSpecial();
-    if (inp.pressed('light') && this.attackCd <= 0) return this.startLight();
-    if (inp.pressed('heavy') && this.attackCd <= 0) return this.startHeavy();
-    if (inp.pressed('ranged') && this.boltCd <= 0 && this.soul >= 1) return this.startCast();
-    if (inp.pressed('swap')) this.swapWeapon();
+    // --- action intents (priority order); every one reads the input buffer, so a press made
+    //     during hit-stop, a recovery or a cooldown still fires the moment it is allowed.
+    if (this.tryActions(ax)) return;
+    if (inp.consume('swap', 0.1)) this.swapWeapon();
 
     // --- jump
-    if (inp.pressed('jump')) {
+    const jumpAge = inp.consumeAge('jump', d.buffer);
+    if (jumpAge !== null) {
       if (inp.isDown('down') && this.grounded && w.level.tm.get(Math.floor(this.cx / TILE), Math.floor((this.y + this.h + 1) / TILE)) === 2) {
         this.dropT = 0.22; this.y += 1; this.grounded = false; this.jumpBuf = 0;
-      } else this.jumpBuf = d.buffer;
+      } else this.jumpBuf = Math.max(this.jumpBuf, d.buffer - jumpAge);
     }
     this.jumpBuf = Math.max(0, this.jumpBuf - dt);
     if (this.jumpBuf > 0 && this.coyote > 0) this.doJump();
@@ -222,8 +235,8 @@ export class Player {
     this.vx = this.dashDir * dd.speed * (this.oathOn ? 1.1 : 1);
     this.vy = 0;
     if (Math.floor(this.dashT * 60) % 2 === 0) this.ghosts.push({ x: this.x, y: this.y, facing: this.facing, life: 0.22 });
-    if (inp.pressed('light') && this.attackCd <= 0) { this.startDashAttack(); return; }
-    if (inp.pressed('jump')) this.jumpBuf = this.d.buffer;
+    if (this.attackCd <= 0 && inp.consume('light', this.d.inputBuffer.attack)) { this.startDashAttack(); return; }
+    const ja = inp.consumeAge('jump', this.d.buffer); if (ja !== null) this.jumpBuf = Math.max(this.jumpBuf, this.d.buffer - ja);
     this.moveBody(dt);
     if (this.dashT >= dd.time) {
       this.vx = this.dashDir * this.d.runSpeed * 0.85;
@@ -248,7 +261,8 @@ export class Player {
   }
   startHeavy() {
     if (!this.grounded) return this.startAir();
-    this.setState('charge'); this.charge = { t: 0, full: false, released: false };
+    this.setState('charge'); this.charge = { t: 0, full: false, released: !this.world.input.isDown('heavy') };
+    this.atk = null; this.lastActionT = 0;
     this.world.audio.play('chargeStart');
   }
   startSpecial() {
@@ -262,14 +276,16 @@ export class Player {
     const ts = this.timeScale;
     const counter = kind === 'light' && this.counterT > 0;
     if (counter) this.counterT = 0;
+    const snap = counter ? this.d.parry.counterStartMul : 1;   // a counter leaves the blade faster than a normal swing
     this.atk = {
       kind, def, idx, t: 0,
-      startup: def.startup / ts, active: def.active / ts, recover: def.recover / ts,
-      hit: new Set(), queued: false, fired: false, counter, hitAny: false, secondPass: false,
+      startup: def.startup / ts * snap, active: def.active / ts, recover: def.recover / ts,
+      link: (def.link ?? def.recover * 0.4) / ts,              // seconds into recovery when the next action may begin
+      hit: new Set(), fired: false, counter, hitAny: false, secondPass: false,
     };
+    this.parry = null; this.charge = null;
     this.setState('attack');
     this.lastActionT = 0;
-    this.world.audio.play(kind === 'light' ? (this.weaponId === 'kings_ruin' ? 'swingHeavy' : 'swing' + (idx + 1)) : kind === 'heavy' ? 'swingHeavy' : 'swing1');
   }
 
   attackPhase(a) {
@@ -277,11 +293,17 @@ export class Player {
   }
 
   updateAttack(dt) {
-    const w = this.world, inp = w.input, a = this.atk, d = this.d;
+    const w = this.world, inp = w.input, a = this.atk, d = this.d, B = d.inputBuffer;
     a.t += dt;
     const phase = this.attackPhase(a);
     const total = a.startup + a.active + a.recover;
     const air = a.kind === 'air';
+    const recT = a.t - a.startup - a.active;                    // time spent in recovery (negative before it)
+    const frac = recT / a.recover;
+
+    // The blade can still be turned while it is being drawn back: turn-around attacks.
+    if (phase === 'startup' && (a.kind === 'light' || a.kind === 'heavy') && a.t < a.startup * 0.5) { const tx = inp.axisX(); if (tx) this.facing = tx; }
+
     if (phase !== 'recover' && !air) {
       // lunge forward in startup+active
       const lunge = a.def.lunge || 0;
@@ -295,8 +317,6 @@ export class Player {
       this.horizontal(dt, ax, d.runSpeed * 0.7, d.airAccel, d.airAccel, d.airDecel, d.airDecel);
     }
 
-    if (a.kind === 'light' && inp.pressed('light')) a.queued = true;
-
     // active hit window
     if (phase === 'active') {
       if (!a.fired) this.onAttackActive(a);
@@ -304,12 +324,30 @@ export class Player {
       if (a.kind === 'special' && this.oathOn && !a.secondPass && a.t > a.startup + a.active * 0.5) { a.secondPass = true; a.hit.clear(); this.world.audio.play('swing3'); this.world.fx.slash(this.weaponId === 'kings_ruin' ? 'kslashHeavy' : 'slashSpin', this.cx, this.cy, -this.facing, true); }
     }
 
-    // cancels in recovery
+    // ---- cancels and chains. Presses come from the input buffer, so one made earlier still counts.
+    if (a.kind !== 'special') {
+      const early = phase === 'startup' && a.kind !== 'dashAtk';  // blade not committed yet: a guard may still come up
+      if ((early || phase === 'recover') && this.parryCd <= 0 && inp.consume('parry', B.parry)) return this.startParry();
+    }
     if (phase === 'recover') {
-      const frac = (a.t - a.startup - a.active) / a.recover;
-      if (inp.pressed('parry') && this.parryCd <= 0) return this.startParry();
-      if (inp.pressed('dash') && this.dashCd <= 0 && (this.grounded || this.airDashes > 0) && frac > 0.3) return this.startDash(inp.axisX());
-      if (inp.pressed('jump') && this.grounded && frac > 0.5) { this.endAttack(false); this.jumpBuf = d.buffer; this.coyote = d.coyote; this.doJump(); return; }
+      const ax = inp.axisX();
+      if (frac > 0.3 && this.dashCd <= 0 && (this.grounded || this.airDashes > 0) && inp.consume('dash', B.dash)) return this.startDash(ax);
+      if (frac > 0.5 && this.grounded && inp.buffered('jump', d.buffer)) { inp.consume('jump', d.buffer); this.endAttack(false, 0); this.jumpBuf = d.buffer; this.coyote = d.coyote; this.doJump(); return; }
+      // link point: earlier when the swing connected (hit-confirm cancel)
+      if (!air && recT >= a.link * (a.hitAny ? 0.65 : 1)) {
+        const wp = this.weapon;
+        if (a.kind === 'light' && this.attackCd <= 0) {
+          if (inp.consume('light', B.attack)) {
+            const nxt = a.idx + 1 < wp.light.length ? a.idx + 1 : 0;   // after the finisher a fresh combo may start
+            this.comboIdx = nxt; this.comboResetT = 0.9;
+            if (ax) this.facing = ax;
+            this.beginAttack('light', wp.light[nxt], nxt);
+            return;
+          }
+          if (inp.consume('heavy', B.attack)) { this.endAttack(true, 0); return this.startHeavy(); }
+        }
+        if (this.tryActions(ax, CANCEL_SPECIAL)) return;
+      }
     }
 
     if (!air) { this.gravityStep(dt); this.moveBody(dt); }
@@ -319,15 +357,7 @@ export class Player {
       if (this.grounded && a.t > 0.05) { this.endAttack(false, 0.08); return; }
     }
 
-    if (a.t >= total) {
-      const wp = this.weapon;
-      if (a.kind === 'light' && a.queued && a.idx + 1 < wp.light.length) {
-        const nxt = a.idx + 1; this.comboIdx = nxt; this.comboResetT = 0.9;
-        this.beginAttack('light', wp.light[nxt], nxt);
-        return;
-      }
-      this.endAttack(a.kind === 'light');
-    }
+    if (a.t >= total) this.endAttack(a.kind === 'light');
   }
 
   endAttack(isLight, cd) {
@@ -337,7 +367,7 @@ export class Player {
       else { this.comboIdx = a.idx + 1; this.comboResetT = 0.8; }
     }
     this.attackCd = cd ?? (a && a.kind === 'air' ? a.def.cooldown : wp.endCooldown ?? 0.12);
-    if (a && a.kind === 'heavy') this.attackCd = 0.1;
+    if (a && a.kind === 'heavy') this.attackCd = 0.08;
     this.atk = null;
     this.setState('normal');
   }
@@ -345,6 +375,9 @@ export class Player {
   onAttackActive(a) {
     a.fired = true;
     const w = this.world, def = a.def;
+    // the whoosh belongs to the first active frame, not to the start of the wind-up
+    const snd = a.kind === 'light' ? (this.weaponId === 'kings_ruin' ? 'swingHeavy' : 'swing' + (a.idx + 1)) : a.kind === 'heavy' ? 'swingHeavy' : a.kind === 'special' ? null : 'swing1';
+    if (snd) w.audio.play(snd);
     const fxName = def.fx;
     if (fxName) {
       const ox = this.facing * (a.kind === 'special' ? 0 : 6);
@@ -403,6 +436,7 @@ export class Player {
       Combat.hitEnemy(w, e, {
         dmg, poise: def.poise, knock: def.knock, dirX, hitstop: def.hitstop, shake: def.shake,
         armorBreak: !!def.armorBreak, counter: a.counter, kind: a.kind,
+        big: a.kind === 'heavy' || a.kind === 'special' || (a.kind === 'light' && a.idx === this.weapon.light.length - 1),
         x: clamp(this.cx + this.facing * 16, hb.x, hb.x + hb.w), y: clamp(this.cy + (def.offY || 0), hb.y, hb.y + hb.h),
       });
       if (a.counter) a.counter = false;
@@ -426,17 +460,19 @@ export class Player {
 
   // ------------------------------------------------------------------ CHARGE (heavy)
   updateCharge(dt) {
-    const w = this.world, inp = w.input, c = this.charge, hv = this.weapon.heavy, d = this.d;
+    const w = this.world, inp = w.input, c = this.charge, hv = this.weapon.heavy, d = this.d, B = d.inputBuffer;
     c.t += dt * this.timeScale;
     if (!inp.isDown('heavy')) c.released = true;
-    if (inp.pressed('parry') && this.parryCd <= 0) { this.charge = null; return this.startParry(); }
-    if (inp.pressed('dash') && this.dashCd <= 0 && (this.grounded || this.airDashes > 0)) { this.charge = null; return this.startDash(inp.axisX()); }
+    if (this.parryCd <= 0 && inp.consume('parry', B.parry)) { this.charge = null; return this.startParry(); }
+    if (this.dashCd <= 0 && (this.grounded || this.airDashes > 0) && inp.consume('dash', B.dash)) { this.charge = null; return this.startDash(inp.axisX()); }
     const ax = inp.axisX(); if (ax) this.facing = ax;
     this.horizontal(dt, ax, d.runSpeed * 0.3, d.accel, d.airAccel, d.decel, d.airDecel);
     this.gravityStep(dt); this.moveBody(dt);
     if (c.t >= hv.chargeMax && !c.full) { c.full = true; w.audio.play('chargeFull'); w.fx.sparkBurst(this.cx + this.facing * 8, this.cy, 10, this.oathOn ? '#ff5a4a' : '#c4ecff', 60); }
     if (this.charge.t > 0.05 && Math.random() < 0.3) w.fx.chargeMote(this.cx, this.cy, this.oathOn);
-    if (c.released && c.t >= hv.chargeMin || (c.t >= hv.chargeMax + 0.6)) {
+    // A tap swings after `tapTime` (the visible wind-up); holding longer charges extra damage.
+    const tap = hv.tapTime ?? hv.chargeMin;
+    if ((c.released && c.t >= tap) || c.t >= hv.chargeMax + 0.6) {
       const k = clamp((c.t - hv.chargeMin) / (hv.chargeMax - hv.chargeMin), 0, 1);
       const def = { ...hv, dmg: lerp(hv.dmgMin, hv.dmgMax, k), poise: hv.poise * (0.7 + k * 0.5) };
       this.charge = null;
@@ -447,34 +483,56 @@ export class Player {
   // ------------------------------------------------------------------ PARRY
   startParry() {
     const wp = this.weapon.parry, d = this.d.parry;
+    const F = (sec) => Math.max(1, Math.round(sec * 60));       // windows are counted in whole steps: identical every time
     this.setState('parry');
-    this.parry = { t: 0, perfect: wp.perfect, blockEnd: d.block, recovery: wp.recovery, success: false, endAt: d.block + wp.recovery };
+    this.parry = {
+      t: 0, f: 0, perfect: wp.perfect, blockEnd: d.block,
+      perfectF: F(wp.perfect), blockF: F(d.block), recoverF: F(wp.recovery), endF: F(d.block) + F(wp.recovery),
+      success: false, blocked: false,
+    };
     this.parryCd = wp.cooldown + 0.1;
     this.charge = null; this.atk = null;
     this.world.audio.play('parryRaise');
     this.lastActionT = 0;
   }
   updateParry(dt) {
-    const p = this.parry;
-    p.t += dt;
+    const p = this.parry, inp = this.world.input, d = this.d, B = d.inputBuffer;
+    p.t += dt; p.f++;
     this.vx = approach(this.vx, 0, 1400 * dt);
+    if (p.success) {
+      // perfect parry: the very next press is the counter, no waiting for the guard to drop
+      if (this.attackCd <= 0 && inp.consume('light', B.attack)) return this.startLight();
+      if (this.dashCd <= 0 && (this.grounded || this.airDashes > 0) && inp.consume('dash', B.dash)) return this.startDash(inp.axisX());
+    } else if (p.f >= p.blockF && !p.blocked) {
+      // failed / whiffed parry: the recovery can be cancelled once its first part has passed
+      const rf = (p.f - p.blockF) / p.recoverF;
+      if (rf >= d.parry.whiffDashAt && this.dashCd <= 0 && (this.grounded || this.airDashes > 0) && inp.consume('dash', B.dash)) return this.startDash(inp.axisX());
+      if (rf >= d.parry.whiffAttackAt && this.attackCd <= 0 && inp.consume('light', B.attack)) return this.startLight();
+    }
     this.gravityStep(dt); this.moveBody(dt);
-    if (p.t >= p.endAt) { this.parry = null; this.setState('normal'); }
+    if (p.f >= p.endF) { this.parry = null; this.setState('normal'); }
   }
-  get parryActive() { return this.state === 'parry' && this.parry && this.parry.t < this.parry.blockEnd; }
-  get inPerfectWindow() { return this.state === 'parry' && this.parry && this.parry.t <= this.parry.perfect; }
+  get parryActive() { return this.state === 'parry' && !!this.parry && this.parry.f < this.parry.blockF; }
+  get inPerfectWindow() { return this.state === 'parry' && !!this.parry && this.parry.f < this.parry.perfectF; }
   onPerfectParry() {
     const p = this.parry; if (!p) return;
     p.success = true;
-    p.endAt = p.t + 0.14;       // recovery is skipped: a perfect parry flows straight into a counter
+    p.endF = p.f + Math.round(this.d.parry.successRecover * 60);   // a perfect parry skips the guard recovery
     this.counterT = this.d.parry.counterWindow;
     this.parryCd = 0;
     this.addOath(this.d.oath.perParry);
     this.iframes = Math.max(this.iframes, 0.25);
   }
+  /** A non-perfect block landed: the guard did its job, so it is not punished with the full recovery. */
+  onBlockedHit() {
+    const p = this.parry; if (!p) return;
+    p.blocked = true;
+    p.endF = Math.min(p.endF, p.f + Math.round(this.d.parry.blockRecover * 60));
+  }
 
   // ------------------------------------------------------------------ CAST (ranged)
   startCast() {
+    this.atk = null; this.charge = null;
     this.setState('cast'); this.castT = 0; this.castFired = false;
     this.lastActionT = 0;
   }
@@ -495,7 +553,11 @@ export class Player {
       w.fx.muzzle(this.cx + this.facing * 12, this.y + this.h * 0.38, this.facing, oath);
       w.audio.play('bolt');
     }
-    if (inp.pressed('dash') && this.dashCd <= 0 && (this.grounded || this.airDashes > 0) && this.castFired) return this.startDash(ax);
+    if (this.castFired) {
+      const B = this.d.inputBuffer;
+      if (this.parryCd <= 0 && inp.consume('parry', B.parry)) return this.startParry();
+      if (this.dashCd <= 0 && (this.grounded || this.airDashes > 0) && inp.consume('dash', B.dash)) return this.startDash(ax);
+    }
     if (this.castT >= 0.3) this.setState('normal');
   }
 
@@ -600,12 +662,13 @@ export class Player {
         name = k === 'light' ? 'light' + (at.idx + 1) : k === 'heavy' ? 'heavy' : k === 'air' ? 'air' : k === 'dashAtk' ? 'dashatk' : 'special';
         if (this.weaponId === 'kings_ruin' && k === 'light') name = at.idx === 0 ? 'light1' : 'light3';
         const ph = this.attackPhase(at);
-        frame = ph === 'startup' ? (at.t < at.startup * 0.55 ? 0 : 1) : ph === 'active' ? 2 : 3;
-        if (ph === 'recover' && (name === 'light3' || name === 'special') && (at.t - at.startup - at.active) > at.recover * 0.5) frame = 4;
+        const rec = (at.t - at.startup - at.active) / at.recover;
+        // anticipation (0,1) -> contact (2) -> follow-through (3) -> settle back to guard (4)
+        frame = ph === 'startup' ? (at.t < at.startup * 0.55 ? 0 : 1) : ph === 'active' ? 2 : rec < 0.45 ? 3 : 4;
         break;
       }
-      case 'charge': name = 'charge'; frame = this.charge && this.charge.full ? 1 : 0; t = this.charge ? this.charge.t : 0; break;
-      case 'parry': name = this.parry && this.parry.success ? 'parryok' : 'parry'; frame = this.parry ? (this.parry.t < 0.05 ? 0 : this.parry.t < this.parry.blockEnd ? 1 : 2) : 0; break;
+      case 'charge': name = 'charge'; frame = this.charge && (this.charge.full || this.charge.t > 0.1) ? 1 : 0; t = this.charge ? this.charge.t : 0; break;
+      case 'parry': name = this.parry && this.parry.success ? 'parryok' : 'parry'; frame = this.parry ? (this.parry.f < 3 ? 0 : this.parry.f < this.parry.blockF ? 1 : 2) : 0; break;
       case 'cast': name = 'cast'; frame = this.castT < 0.11 ? 0 : this.castT < 0.2 ? 1 : 2; break;
       case 'hurt': name = 'hurt'; break;
       case 'dead': name = 'dead'; frame = this.deadT < 0.15 ? 0 : this.deadT < 0.4 ? 1 : this.deadT < 0.8 ? 2 : 3; break;
@@ -615,4 +678,5 @@ export class Player {
   }
 }
 
+const CANCEL_SPECIAL = new Set(['special', 'ranged']);
 function w_g(world) { return world.data.world; }

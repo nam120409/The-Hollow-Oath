@@ -74,6 +74,8 @@ export class App {
     const cmd = ui.update(DT, input);
     if (cmd) this.handle(cmd);
     const world = this.world; // may have been replaced by handle()
+    // Menu presses (confirm = J / Space) must never leak into gameplay as a buffered attack or jump.
+    if (!wasPlaying) input.clearBuffer();
 
     if (ui.screen === 'play') {
       if (wasPlaying && input.pressed('pause') && world.mode === 'play' && world.player.alive) { ui.go('pause'); this.audio.play('pause'); this.audio.setDuck(0.3); }

@@ -167,6 +167,7 @@ export class World {
       return;
     }
     if (this.mode === 'victory') return;
+    inp.tick(dt);   // input buffer ages in simulated time only: hit-stop keeps presses alive
     this.time += dt;
     if (this.boss && this.boss.active && this.boss.alive) this.fightT += dt;
 

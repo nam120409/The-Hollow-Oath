@@ -2,7 +2,7 @@
 // No samples, no external files. Safe to call before the browser allows audio (everything no-ops until unlock()).
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 const CRITICAL = new Set(['parryPerfect', 'bellToll', 'bossSlam', 'hurt', 'playerDie', 'bossDying', 'victory', 'oathOn', 'checkpoint', 'relic', 'bossRoar', 'bossPhase']);
-const MIN_GAP = { step: 0.16, hitFlesh: 0.035, hitArmor: 0.05, swing1: 0.08, swing2: 0.08, swing3: 0.08, tellParry: 0.1, tellDodge: 0.1, uiMove: 0.04, pickupSoul: 0.05, boltHit: 0.05 };
+const MIN_GAP = { step: 0.16, hitFlesh: 0.035, hitHeavy: 0.05, hitArmor: 0.05, swing1: 0.08, swing2: 0.08, swing3: 0.08, tellParry: 0.1, tellDodge: 0.1, uiMove: 0.04, pickupSoul: 0.05, boltHit: 0.05 };
 
 export class AudioEngine {
   constructor() {
@@ -241,6 +241,7 @@ const SFX = {
   boltHit: (a, v) => { a.noise(0.08, 'highpass', 4000, 2000, 0.1 * v); a.osc('sine', 700, 200, 0.1, 0.08 * v); },
   // --- impacts
   hitFlesh: (a, v) => { a.noise(0.09, 'lowpass', 1800, 300, 0.26 * v); a.osc('sine', 160, 60, 0.1, 0.22 * v); a.noise(0.04, 'highpass', 4000, 4000, 0.08 * v); },
+  hitHeavy: (a, v) => { a.noise(0.14, 'lowpass', 1500, 180, 0.3 * v); a.osc('sine', 120, 42, 0.18, 0.34 * v); a.noise(0.05, 'highpass', 3500, 3500, 0.08 * v); },
   hitArmor: (a, v) => { a.noise(0.06, 'highpass', 3000, 3000, 0.16 * v); a.osc('square', 1500, 1500, 0.05, 0.04 * v); a.bell(1150, 0.35, 0.06 * v); a.osc('sine', 130, 70, 0.1, 0.15 * v); },
   armorBreak: (a, v) => { a.noise(0.35, 'highpass', 2200, 800, 0.24 * v); a.bell(700, 0.9, 0.12 * v); a.bell(1180, 0.7, 0.07 * v, 0.03); a.osc('sine', 110, 40, 0.3, 0.3 * v); },
   counter: (a, v) => { a.noise(0.12, 'lowpass', 2400, 400, 0.3 * v); a.osc('sine', 200, 50, 0.16, 0.3 * v); },

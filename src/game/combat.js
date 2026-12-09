@@ -26,14 +26,16 @@ export const Combat = {
     e.lastHitDir = h.dirX;
     if (e.poiseDamage) e.poiseDamage(poiseDmg);
 
-    const fx = world.fx, au = world.audio;
-    fx.number(e.cx, e.y - 2, String(Math.max(1, Math.round(dmg))), h.counter ? '#ffd75a' : armorHit && !armorBroke ? '#777485' : exposed ? '#ff5a4a' : '#cfcbd8');
+    const fx = world.fx, au = world.audio, F = world.data.player.feel;
+    // No floating damage numbers: the enemy bar (with its trailing ghost), the flinch and the sound carry the hit.
+    e.hpGhostT = 0.35; e.shakeT = Math.min(0.2, (h.hitstop || 0.04) + 0.06);
     if (armorHit && !armorBroke) { au.play('hitArmor'); fx.hitSpark(h.x, h.y, h.dirX, 0.8, '#ffd75a'); }
-    else { au.play(h.counter ? 'counter' : 'hitFlesh', { vol: 0.6 + (h.hitstop || 0) * 3 }); if (h.counter) fx.counterBurst(h.x, h.y, h.dirX); else fx.hitSpark(h.x, h.y, h.dirX, 0.6 + (h.hitstop || 0) * 6, '#ff5a4a'); }
+    else { au.play(h.counter ? 'counter' : h.big ? 'hitHeavy' : 'hitFlesh', { vol: 0.6 + (h.hitstop || 0) * 3 }); if (h.counter) fx.counterBurst(h.x, h.y, h.dirX); else fx.hitSpark(h.x, h.y, h.dirX, 0.6 + (h.hitstop || 0) * 6, '#ff5a4a'); }
     if (armorBroke) { au.play('armorBreak'); fx.sparkBurst(e.cx, e.cy, 18, '#ffd75a', 110); fx.screenFlash('#ffd75a', 0.3, 0.1); p.addOath(od.perHeavyBreak); }
     if (h.counter) { au.play('counterHit'); p.addOath(od.perCounter); world.emit('counter'); }
 
-    world.hitstop(h.counter ? 0.14 : (h.hitstop || 0.04));
+    const killing = e.hp <= 0;
+    world.hitstop((h.counter ? F.counterHitstop : (h.hitstop || 0.04)) + (killing ? (h.big || h.counter ? F.bigKillHitstop : F.killHitstop) : 0));
     world.camera.addTrauma(h.shake || 0.1);
     world.camera.kick(h.dirX * (h.shake || 0.1) * 6, 0);
 
@@ -61,9 +63,9 @@ export const Combat = {
     const fx = world.fx, au = world.audio;
     fx.parryFlash(x, y, true, p.facing);
     au.play('parryPerfect');
-    world.hitstop(0.14);
-    world.camera.addTrauma(0.4);
-    fx.screenFlash('#fff1b0', 0.28, 0.09);
+    world.hitstop(world.data.player.feel.parryHitstop);
+    world.camera.addTrauma(0.3);
+    fx.screenFlash('#fff1b0', 0.2, 0.08);
     fx.number(p.cx, p.y - 6, 'PARRY', '#ffd75a');
     world.emit('parry');
     if (atk.proj) atk.proj.reflect(world);
@@ -78,9 +80,9 @@ export const Combat = {
     const fx = world.fx;
     fx.parryFlash(p.cx + p.facing * 8, p.cy, false, p.facing);
     world.audio.play('block');
-    world.camera.addTrauma(0.22);
-    world.hitstop(0.05);
-    fx.number(p.cx, p.y - 4, String(dmg), '#a19eb0');
+    world.camera.addTrauma(0.2);
+    world.hitstop(world.data.player.feel.blockHitstop);
+    p.onBlockedHit();
     p.vx = -sign(atk.dirX || p.facing) * -60 * (atk.knock ? clamp(atk.knock / 150, 0.5, 1.5) : 1);
     if (atk.proj) atk.proj.destroy(world);
     if (atk.src && atk.src.onBlocked) atk.src.onBlocked(atk);
@@ -98,11 +100,10 @@ export const Combat = {
     p.onDamaged(atk.dirX || -p.facing, atk.knock || 100);
     const fx = world.fx;
     fx.hitSpark(p.cx, p.cy, atk.dirX || 1, 0.8, '#d42a3c');
-    fx.number(p.cx, p.y - 4, String(dmg), '#ff5a4a');
     fx.screenFlash('#a8142a', 0.22, 0.12);
     world.audio.play('hurt');
-    world.hitstop(0.09);
-    world.camera.addTrauma(0.5);
+    world.hitstop(world.data.player.feel.hurtHitstop);
+    world.camera.addTrauma(0.45);
     world.camera.kick((atk.dirX || 1) * 3, 0);
     world.emit('playerHurt', dmg);
     return 'hit';
@@ -115,7 +116,6 @@ export const Combat = {
     p.onDamaged(dirX, 100);
     if (p.alive && kind === 'spikes') { p.vy = -200; p.vx = dirX * 70; }
     world.fx.hitSpark(p.cx, p.cy, dirX, 0.6, kind === 'fire' ? '#ff9a3a' : '#d42a3c');
-    world.fx.number(p.cx, p.y - 4, String(dmg), '#ff5a4a');
     world.audio.play('hurt');
     world.camera.addTrauma(0.35);
   },

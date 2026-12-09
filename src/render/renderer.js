@@ -356,7 +356,8 @@ export class Renderer {
     if (e.flash > 0) flash = '#ffffff';
     else if (e.tellOn) { flash = e.tell === 'parry' ? '#ffd75a' : '#ff3a3a'; fa = Math.floor(this.t * 18) % 2 ? 0.7 : 0.25; }
     if (e.tellOn) this.glow(ctx, e.tell === 'parry' ? '#ffd75a' : '#ff2a2a', 26, x - cx, e.cy - cy, 0.35);
-    this.sprite(ctx, key, Math.min(idx, n - 1), e.facing < 0, x - cx, y - cy + bob, { alpha: dim * (alive || e.deadT < 1.4 ? 1 : Math.max(0, 1 - (e.deadT - 1.4) / 0.8)), flash, flashA: fa });
+    const shk = e.shakeT > 0 && alive ? (Math.floor(this.t * 60) % 2 ? 1 : -1) : 0;   // 1px tremble while the hit-stop holds
+    this.sprite(ctx, key, Math.min(idx, n - 1), e.facing < 0, x - cx + shk, y - cy + bob, { alpha: dim * (alive || e.deadT < 1.4 ? 1 : Math.max(0, 1 - (e.deadT - 1.4) / 0.8)), flash, flashA: fa });
     if (e.exposed && alive) this.glow(ctx, '#ffd75a', 18, x - cx, e.cy - cy, 0.2);
     this.enemyBar(ctx, e, x - cx, e.y - cy);
     void world;
@@ -368,6 +369,7 @@ export class Renderer {
     const w = e.type === 'executioner' ? 30 : 20, x = Math.round(sx - w / 2), y = Math.round(top - 7);
     ctx.fillStyle = '#0b0a10'; ctx.fillRect(x - 1, y - 1, w + 2, e.armor > 0 ? 6 : 4);
     ctx.fillStyle = '#4a0a14'; ctx.fillRect(x, y, w, 2);
+    if (e.hpGhost > e.hp) { ctx.fillStyle = '#d9d2c4'; ctx.fillRect(x, y, Math.round(w * e.hpGhost / e.maxHp), 2); }   // pale trail = what the last hit took
     ctx.fillStyle = '#d42a3c'; ctx.fillRect(x, y, Math.max(0, Math.round(w * e.hp / e.maxHp)), 2);
     if (e.armor > 0) { ctx.fillStyle = '#545262'; ctx.fillRect(x, y + 3, w, 1); ctx.fillStyle = '#ffd75a'; ctx.fillRect(x, y + 3, Math.round(w * e.armor / e.maxArmor), 1); }
   }

@@ -34,6 +34,7 @@ export class Enemy {
     this.atkCd = 0.5; this.hurtT = 0; this.deadT = 0; this.grounded = false;
     this.patrolDir = 1; this.pauseT = 0; this.lastAtk = null; this.hidden = false;
     this.anim = { name: 'idle', t: 0 }; this.bob = Math.random() * 6;
+    this.shakeT = 0; this.hpGhost = d.hp; this.hpGhostT = 0;
   }
 
   get cx() { return this.x + this.w / 2; }
@@ -87,15 +88,26 @@ export class Enemy {
     if (this.poise <= 0) this.poiseBroken = true;
   }
   onHit(h, info) {
+    const r = this.def.reaction || {};
     this.alert = true; this.alertT = 8;
     if (this.state === 'idle' || this.state === 'patrol' || this.state === 'notice') { this.faceTo(this.world.player.cx); this.enterEngage(); }
     if (info.armorBroke || this.poiseBroken) { this.poiseBroken = false; return this.stagger(h.dirX, h.knock); }
-    if (SUPER_ARMOR.has(this.state) || this.armor > 0) { this.vx += h.dirX * h.knock * 0.05; return; }
+    // A wind-up can be broken by a hit hard enough for this enemy type (archers and priests are fragile,
+    // soldiers and hounds need a finisher or a heavy, the Executioner never flinches). Once the blow is
+    // actually swinging (state 'attack') nothing interrupts it.
+    const breakable = this.state === 'windup' && this.armor <= 0 && !(this.atk && this.atk.def.noInterrupt) && (h.poise || 0) >= (r.interrupt ?? 999);
+    if (breakable) {
+      this.cancelAttack();
+      this.state = 'hurt'; this.stateT = 0; this.hurtT = Math.max(0.2, this.def.hitstun);
+      this.vx = h.dirX * h.knock * (r.knock ?? 1.1);
+      return;
+    }
+    if (SUPER_ARMOR.has(this.state) || this.armor > 0) { this.vx += h.dirX * h.knock * 0.05 * (r.recoil ?? 1); return; }
     if (this.def.hitstun > 0 && this.state !== 'stagger' && this.state !== 'crash') {
       this.cancelAttack();
-      this.state = 'hurt'; this.stateT = 0; this.hurtT = this.def.hitstun;
-      this.vx = h.dirX * h.knock * 1.1;
-      if (this.hover === undefined) this.vy = Math.min(this.vy, -30);
+      this.state = 'hurt'; this.stateT = 0; this.hurtT = this.def.hitstun * (h.big ? 1.4 : 1);
+      this.vx = h.dirX * h.knock * (r.knock ?? 1.1) * (h.big ? 1.25 : 1);
+      if (this.hover === undefined) this.vy = Math.min(this.vy, -(r.hop ?? 30));
     }
   }
   stagger(dirX = 0, knock = 100) {
@@ -127,9 +139,10 @@ export class Enemy {
     const w = this.world;
     this.alive = false; this.state = 'dead'; this.stateT = 0; this.deadT = 0; this.hp = 0;
     this.cancelAttack();
-    this.vx = (h?.dirX || 1) * Math.min(h?.knock || 100, 200) * 0.8; this.vy = this.hover === undefined ? -140 : -20;
+    const dk = this.def.reaction?.death ?? 1, big = !!(h?.big || h?.counter);
+    this.vx = (h?.dirX || 1) * Math.min(h?.knock || 100, 240) * 0.8 * dk * (big ? 1.5 : 1); this.vy = this.hover === undefined ? -140 - (big ? 50 : 0) : -20;
     w.audio.play(this.type === 'executioner' ? 'enemyDieArmored' : this.type === 'soldier' || this.type === 'priest' ? 'enemyDieUndead' : 'enemyDie'); w.fx.enemyDeath(this, h?.dirX || 1);
-    w.camera.addTrauma(0.3);
+    w.camera.addTrauma(this.type === 'executioner' ? 0.55 : big ? 0.4 : 0.3);
     w.kills++;
     w.spawnDrops(this);
     w.emit('kill', this);
@@ -138,7 +151,8 @@ export class Enemy {
   // ---------------------------------------------------------------- states
   update(dt) {
     this.px = this.x; this.py = this.y;
-    this.stateT += dt; this.flash = Math.max(0, this.flash - dt);
+    this.stateT += dt; this.flash = Math.max(0, this.flash - dt); this.shakeT = Math.max(0, this.shakeT - dt);
+    if (this.hpGhostT > 0) this.hpGhostT -= dt; else if (this.hpGhost > this.hp) this.hpGhost = Math.max(this.hp, this.hpGhost - this.maxHp * 0.7 * dt);
     if (this.hidden) return;
     if (!this.alive) { this.deadT += dt; this.vx = approach(this.vx, 0, 400 * dt); this.physics(dt); return; }
     if (this.poiseT > 0) this.poiseT -= dt; else if (this.poise < this.maxPoise) this.poise = Math.min(this.maxPoise, this.poise + (this.def.poiseRegen || 10) * dt);
