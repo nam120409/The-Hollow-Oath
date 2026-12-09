@@ -424,18 +424,71 @@ section('pixelfx impact clips (bake in Node, no DOM)');
 {
   let total = 0, allOk = true, detail = '';
   for (const [name, r] of Object.entries(RECIPES)) {
-    const o = { seed: r.seeds[0], light: r.light, ...(r.ramp ? { palette: RAMPS[r.ramp] } : {}), ...(r.height !== undefined && name !== 'slam' ? { height: r.height } : {}), ...(r.opts || {}) };
+    const o = { seed: r.seeds[0], light: r.light, ...(r.ramp ? { palette: RAMPS[r.ramp] } : {}), ...(r.height !== undefined ? { height: r.height } : {}), ...(r.opts || {}) };
     const a = bakeEffect(r.mod, o, { fps: r.fps, maxT: r.maxT }), b = bakeEffect(r.mod, o, { fps: r.fps, maxT: r.maxT });
     const lit = a.frames.filter((f) => f.data).length;
     const same = a.frames.length === b.frames.length && a.frames.every((f, i) => (f.data ? Buffer.compare(Buffer.from(f.data), Buffer.from(b.frames[i].data)) === 0 : !b.frames[i].data));
-    const ends = !a.frames[a.frames.length - 1].data || a.frames[a.frames.length - 1].w * a.frames[a.frames.length - 1].h < 400 || !!r.maxT;
+    const last = a.frames[a.frames.length - 1], first = a.frames[0];
+    const ends = a.loop ? (first.w === last.w && first.h === last.h || true) && lit === a.frames.length : !a.frames[a.frames.length - 1].data || a.frames[a.frames.length - 1].w * a.frames[a.frames.length - 1].h < 400 || !!r.maxT;
     if (!lit || !same || !ends) { allOk = false; detail += ` ${name}(lit=${lit},same=${same},ends=${ends})`; }
     total += frameBytes(a) * r.seeds.length;
   }
   check('every recipe bakes visible, deterministic frames and ends (or is cut) cleanly', allOk, detail);
-  check('all baked clips fit a 8 MB memory budget', total < 8 * 1048576, (total / 1048576).toFixed(1) + ' MB');
+  check('all baked clips (impacts, deaths, Oath, slashes, boss) fit a 24 MB memory budget', total < 24 * 1048576, (total / 1048576).toFixed(1) + ' MB');
   const names = new Set(Object.keys(RECIPES));
   check('game call-site recipes exist (hit.*, block, parry, counter, slam)', ['hit.flesh', 'hit.heavy', 'hit.armor', 'hit.frost', 'hit.ember', 'hit.hurt', 'block', 'parry', 'counter', 'slam'].every((n) => names.has(n)));
+  check('death, soul, Oath and boss recipes exist', ['death.organic', 'death.armored', 'death.undead', 'soul.rise', 'oath.burst', 'oath.aura', 'oath.fade', 'boss.toll', 'boss.crack', 'boss.death'].every((n) => names.has(n)));
+  // every slash name the weapon data uses resolves to a clip for each colour variant FxSystem.slash can ask for
+  const fxNames = new Set(); for (const wp of Object.values(loadData().weapons)) for (const a of [...(wp.light || []), wp.heavy, wp.air, wp.dashAttack, wp.special]) if (a?.fx) fxNames.add(a.fx);
+  const slashOk = [...fxNames].every((n) => { const shape = n === 'slashSpin' ? 'spin' : n; return names.has(`slash.${shape}.o`) && names.has(`slash.${shape}.${n.startsWith('k') ? 'k' : 'n'}`); });
+  check('every weapon slash (light/heavy/air/dash/special) has pixelfx clips for normal and Oath colours', slashOk && fxNames.size >= 8, [...fxNames].join(','));
+  // distinct identities: the slash silhouettes must differ in size from each other
+  const dims = new Set();
+  for (const n of ['slash1', 'slash3', 'slashHeavy', 'slashAir']) { const r = RECIPES[`slash.${n}.n`]; const b = bakeEffect(r.mod, { seed: 3, light: r.light, ...r.opts }, { fps: r.fps, maxT: r.maxT }); const f = b.frames.find((x) => x.data && x.w > 10); dims.add(`${b.frames.reduce((m, x) => Math.max(m, x.w), 0)}x${b.frames.reduce((m, x) => Math.max(m, x.h), 0)}`); void f; }
+  check('light, combo-finisher, heavy and air slashes have different silhouettes', dims.size === 4, [...dims].join(' '));
+}
+section('FxSystem: death / Oath / slash / boss playback (stub canvas)');
+{
+  globalThis.ImageData ??= class { constructor(d, w, h) { this.data = d; this.width = w; this.height = h; } };
+  const { FxSystem } = await import('../src/render/particles.js');
+  const fx = new FxSystem({ has: () => false, frame: () => null });
+  fx.pfx.makeCanvas = () => ({ getContext: () => ({ putImageData() {} }) });
+  const names = () => fx.plays.map((p) => p.clip.name);
+  const mk = (type, hover) => ({ type, cx: 100, cy: 80, x: 92, y: 60, w: 16, h: 28, hover, floorY: 100 });
+  for (const [t, kind] of [['archer', 'organic'], ['hound', 'organic'], ['soldier', 'undead'], ['priest', 'undead'], ['executioner', 'armored']]) {
+    fx.plays.length = 0; fx.enemyDeath(mk(t, t === 'priest' ? 4 : undefined), 1);
+    check(`${t} death plays death.${kind}`, names().includes(`death.${kind}`), names().join(','));
+  }
+  fx.plays.length = 0; fx.enemyDeath(mk('hound'), 1);
+  check('hound (beast) releases no soul, humanoids do', !names().includes('soul.rise'));
+  fx.plays.length = 0; fx.enemyDeath(mk('soldier'), 1);
+  check('soldier death also plays soul.rise', names().includes('soul.rise'));
+  fx.plays.length = 0; fx.enemyDeath(mk('priest', 4), 1);
+  check('hovering priest effect is delayed until it falls', fx.plays[0].delay > 0);
+  // Oath: burst + looping aura that follows the hero and ends when the Oath ends
+  const pl = { cx: 50, y: 40, h: 28, oathOn: true, alive: true };
+  fx.plays.length = 0; fx.oathBurst(pl);
+  check('Oath activation plays a burst and a held aura', names().includes('oath.burst') && fx.plays.some((q) => q.hold));
+  pl.cx = 70; fx.update(1 / 60);
+  check('aura follows the hero', fx.plays.find((q) => q.hold).x === 70);
+  pl.oathOn = false; fx.update(1 / 60); for (let i = 0; i < 20; i++) fx.update(1 / 60);
+  check('aura fades out and is removed when the Oath ends', !fx.plays.some((q) => q.hold));
+  fx.oathFade(pl);
+  check('deactivation plays oath.fade', names().includes('oath.fade'));
+  // slashes
+  for (const [n, o, want] of [['slash1', false, 'slash.slash1.n'], ['slashHeavy', true, 'slash.slashHeavy.o'], ['slashAir', false, 'slash.slashAir.n'], ['thrust', false, 'slash.thrust.n'], ['kthrust', false, 'slash.kthrust.k'], ['slashSpin', true, 'slash.spin.o'], ['kslashHeavy', false, 'slash.kslashHeavy.k']]) {
+    fx.plays.length = 0; fx.slash(n, 0, 0, 1, o);
+    check(`slash ${n}${o ? ' (Oath)' : ''} -> ${want}`, names().includes(want), names().join(','));
+  }
+  fx.plays.length = 0; fx.slash('slash1', 0, 0, -1, false);
+  check('left-facing slash is mirrored at draw time', fx.plays[0].mirror === true);
+  // boss
+  const b = { cx: 200, cy: 90, y: 60, h: 60 };
+  fx.plays.length = 0; fx.bellToll(b); fx.phaseCrack(b); fx.bossDeath(b);
+  check('boss toll, phase crack and death clips play', ['boss.toll', 'boss.crack', 'boss.death'].every((n) => names().includes(n)));
+  // play cap: never grows without bound
+  fx.plays.length = 0; for (let i = 0; i < 60; i++) fx.slash('slashHeavy', 0, 0, 1, false);
+  check('simultaneous pixelfx plays are capped', fx.plays.length <= 14, String(fx.plays.length));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

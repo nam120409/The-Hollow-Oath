@@ -128,7 +128,7 @@ export class Enemy {
     this.alive = false; this.state = 'dead'; this.stateT = 0; this.deadT = 0; this.hp = 0;
     this.cancelAttack();
     this.vx = (h?.dirX || 1) * Math.min(h?.knock || 100, 200) * 0.8; this.vy = this.hover === undefined ? -140 : -20;
-    w.audio.play('enemyDie'); w.fx.ash(this.cx, this.cy, 18);
+    w.audio.play(this.type === 'executioner' ? 'enemyDieArmored' : this.type === 'soldier' || this.type === 'priest' ? 'enemyDieUndead' : 'enemyDie'); w.fx.enemyDeath(this, h?.dirX || 1);
     w.camera.addTrauma(0.3);
     w.kills++;
     w.spawnDrops(this);

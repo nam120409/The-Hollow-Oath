@@ -225,14 +225,20 @@ export class UI {
         this.dim(ctx, Math.min(0.88, this.screenT * 0.5));
         const t = this.screenT;
         if (t > 0.4) { ctx.globalAlpha = Math.min(1, (t - 0.4)); this.big(ctx, 'THE BELLKEEPER FALLS', VIEW_W / 2, 18, 2, GOLD, '#3a2a08'); ctx.globalAlpha = 1; }
+        if (t > 0.7) { // gold rules draw outward from the centre under the title, with a diamond where they meet
+          const k = clamp((t - 0.7) / 0.8, 0, 1), hw = Math.round(120 * (1 - Math.pow(1 - k, 3)));
+          ctx.fillStyle = '#a8741a'; ctx.fillRect(VIEW_W / 2 - hw, 38, hw, 1); ctx.fillRect(VIEW_W / 2, 38, hw, 1);
+          if (k > 0.5) { ctx.fillStyle = GOLD; ctx.fillRect(VIEW_W / 2 - 1, 37, 3, 3); ctx.fillRect(VIEW_W / 2, 36, 1, 5); }
+        }
         if (t > 1.0) this.text(ctx, 'STAGE 01 COMPLETE', VIEW_W / 2, 44, PALE, { align: 'center' });
         const lines = this.data.text.victory;
         lines.forEach((l, i) => { if (t > 1.4 + i * 0.7) this.text(ctx, l, VIEW_W / 2, 62 + i * 11, i === 0 ? GOLD : PALE, { align: 'center' }); });
         if (t > 3.6) {
           this.panel(ctx, 110, 102, VIEW_W - 220, 56);
           const r = (lbl, val, y, c = PALE) => { this.text(ctx, lbl, 124, y, DIM); this.text(ctx, val, VIEW_W - 124, y, c, { align: 'right' }); };
-          r('TIME', fmtTime(world.time), 108); r('DEATHS', String(world.deaths), 119); r('FOES SLAIN', String(world.kills), 130);
-          r('HOLLOW SIGIL', world.save.relicFound ? 'FOUND' : 'NOT FOUND', 141, world.save.relicFound ? GOLD : '#8a2030');
+          const row = (i, fn) => { ctx.globalAlpha = clamp((t - 3.6 - i * 0.18) / 0.3, 0, 1); fn(); ctx.globalAlpha = 1; };
+          row(0, () => r('TIME', fmtTime(world.time), 108)); row(1, () => r('DEATHS', String(world.deaths), 119)); row(2, () => r('FOES SLAIN', String(world.kills), 130));
+          row(3, () => r('HOLLOW SIGIL', world.save.relicFound ? 'FOUND' : 'NOT FOUND', 141, world.save.relicFound ? GOLD : '#8a2030'));
         }
         if (t > 4.0) { this.menu(ctx, 168, this.items()); this.text(ctx, 'NEXT: STAGE 02 THE WEEPING FOREST  (NOT YET BUILT)', VIEW_W / 2, 206, '#545262', { align: 'center', shadow: null }); }
         break;
@@ -311,22 +317,38 @@ export class UI {
     const b = world.boss;
     const show = b && (b.state === 'intro' || world.bossActive || b.state === 'phase' || b.state === 'dying');
     this.bossShown = lerp(this.bossShown, show ? 1 : 0, 1 - Math.exp(-5 * dt));
-    if (this.bossShown < 0.02) return;
-    const w = 250, x = Math.round((VIEW_W - w) / 2), y = Math.round(VIEW_H - 24 + (1 - this.bossShown) * 30) - (this.bars > 2 ? 14 : 0);
+    if (this.bossShown < 0.02) { this.bossIntro = 0; this.bossGhost = undefined; this.bossPhaseT = 0; return; }
+    // presentation timers: the bar and name write themselves in during the intro; a crack flash runs through the bar on the phase change
+    const intro = b.state === 'intro' ? clamp((b.stateT - 0.3) / 1.9, 0, 1) : 1;
+    this.bossIntro = Math.max(this.bossIntro || 0, intro);
+    if (b.state === 'phase') this.bossPhaseT = (this.bossPhaseT || 0) + dt; else if (b.phase === 1) this.bossPhaseT = 0;
+    const flash = b.state === 'phase' ? Math.max(0, 1 - this.bossPhaseT / 0.9) : 0;
+    const dying = b.state === 'dying';
+    const w = 250, x0 = Math.round((VIEW_W - w) / 2), y = Math.round(VIEW_H - 24 + (1 - this.bossShown) * 30) - (this.bars > 2 ? 14 : 0);
+    const shake = flash > 0 ? Math.round(Math.sin(this.t * 90) * 2 * flash) : dying ? Math.round(Math.sin(this.t * 70) * 1) : 0;
+    const x = x0 + shake;
     ctx.globalAlpha = this.bossShown;
-    this.text(ctx, b.def.name, VIEW_W / 2, y - 18, GOLD, { align: 'center' });
+    const ease = 1 - Math.pow(1 - this.bossIntro, 3);
+    ctx.globalAlpha = this.bossShown * clamp(this.bossIntro * 2.2, 0, 1);
+    this.text(ctx, b.def.name, VIEW_W / 2, y - 18, flash > 0.3 ? '#fff1b0' : GOLD, { align: 'center' });
+    ctx.globalAlpha = this.bossShown * clamp((this.bossIntro - 0.35) * 2.2, 0, 1);
     this.text(ctx, b.def.title, VIEW_W / 2, y - 9, '#8a6347', { align: 'center', shadow: null });
+    ctx.globalAlpha = this.bossShown;
     ctx.fillStyle = INK; ctx.fillRect(x - 2, y - 2, w + 4, 9); ctx.fillStyle = '#2a060c'; ctx.fillRect(x, y, w, 5);
-    const k = clamp(b.hp / b.maxHp, 0, 1);
+    // the bar fills left to right at the start of the encounter, then follows the boss's health
+    const k = clamp(b.hp / b.maxHp, 0, 1) * ease;
     this.bossGhost = this.bossGhost === undefined ? k : (k < this.bossGhost ? Math.max(k, this.bossGhost - dt * 0.25) : k);
     ctx.fillStyle = '#e8d0a0'; ctx.fillRect(x, y, Math.round(w * this.bossGhost), 5);
-    ctx.fillStyle = b.phase === 2 ? '#ff5a4a' : '#d4a024'; ctx.fillRect(x, y, Math.round(w * k), 5);
-    ctx.fillStyle = INK; ctx.fillRect(x + Math.round(w * b.def.phase2At), y - 1, 1, 7); // phase marker
+    ctx.fillStyle = flash > 0.5 ? '#fff1b0' : b.phase === 2 ? '#ff5a4a' : '#d4a024'; ctx.fillRect(x, y, Math.round(w * k), 5);
+    // phase marker: a notch while phase 1 runs, a split bell crack once it has broken
+    const mx = x + Math.round(w * b.def.phase2At);
+    if (b.phase === 2) { ctx.fillStyle = INK; ctx.fillRect(mx, y - 1, 1, 3); ctx.fillRect(mx + 1, y + 3, 1, 3); ctx.fillStyle = '#7a0e1e'; ctx.fillRect(mx - 1, y + 1, 1, 1); }
+    else { ctx.fillStyle = INK; ctx.fillRect(mx, y - 1, 1, 7); }
     // poise (builds from parries; full = stagger)
     const pk = clamp(1 - b.poise / b.maxPoise, 0, 1);
     ctx.fillStyle = INK; ctx.fillRect(x, y + 6, w, 3); ctx.fillStyle = '#4a3a10'; ctx.fillRect(x + 1, y + 7, w - 2, 1);
     ctx.fillStyle = pk > 0.7 ? '#fff1b0' : GOLD; ctx.fillRect(x + 1, y + 7, Math.round((w - 2) * pk), 1);
-    ctx.fillStyle = GOLD; ctx.fillRect(x - 4, y, 2, 5); ctx.fillRect(x + w + 2, y, 2, 5);
+    ctx.fillStyle = flash > 0 ? '#fff1b0' : GOLD; ctx.fillRect(x - 4, y, 2, 5); ctx.fillRect(x + w + 2, y, 2, 5);
     ctx.globalAlpha = 1;
   }
 

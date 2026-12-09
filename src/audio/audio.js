@@ -247,6 +247,9 @@ const SFX = {
   counterHit: (a, v) => { a.bell(1320, 0.6, 0.12 * v); a.noise(0.1, 'highpass', 5000, 3000, 0.12 * v); a.osc('sine', 80, 40, 0.3, 0.3 * v); },
   stagger: (a, v) => { a.bell(780, 0.6, 0.1 * v); a.osc('sine', 160, 70, 0.2, 0.2 * v); },
   enemyDie: (a, v) => { a.noise(0.5, 'lowpass', 1500, 100, 0.2 * v, 0, { a: 0.01 }); a.osc('sawtooth', 220, 50, 0.5, 0.08 * v, 0, { lp: 500 }); a.osc('sine', 100, 40, 0.4, 0.18 * v); },
+  enemyDieArmored: (a, v) => { a.noise(0.35, 'highpass', 2000, 700, 0.2 * v); a.bell(520, 0.7, 0.1 * v); a.bell(870, 0.5, 0.06 * v, 0.03); a.osc('sine', 90, 38, 0.45, 0.24 * v); a.noise(0.5, 'lowpass', 1200, 90, 0.16 * v, 0.05); },
+  enemyDieUndead: (a, v) => { a.noise(0.6, 'bandpass', 900, 200, 0.16 * v, 0, { q: 0.8, a: 0.02 }); a.osc('sawtooth', 160, 45, 0.6, 0.07 * v, 0, { lp: 400, wet: 0.5 }); a.osc('sine', 85, 38, 0.4, 0.16 * v); a.noise(0.15, 'highpass', 4500, 2500, 0.05 * v, 0.08); },
+  soulRise: (a, v) => { a.osc('sine', 520, 900, 1.2, 0.05 * v, 0.1, { wet: 0.8, a: 0.2 }); a.osc('sine', 780, 1300, 1.0, 0.03 * v, 0.2, { wet: 0.8, a: 0.2 }); },
   hurt: (a, v) => { a.noise(0.18, 'lowpass', 2600, 200, 0.34 * v); a.osc('sawtooth', 240, 70, 0.22, 0.14 * v, 0, { lp: 800 }); a.osc('sine', 90, 40, 0.25, 0.3 * v); },
   playerDie: (a, v) => { a.osc('sawtooth', 220, 40, 1.6, 0.12 * v, 0, { lp: 600, wet: 0.6, a: 0.02 }); a.noise(1.2, 'lowpass', 1200, 60, 0.14 * v); a.bell(196, 3, 0.1 * v, 0.1); },
   // --- parry
@@ -281,8 +284,8 @@ const SFX = {
   // --- world
   gate: (a, v) => { a.osc('sawtooth', 55, 40, 1, 0.16 * v, 0, { lp: 260 }); a.noise(0.9, 'lowpass', 700, 100, 0.2 * v, 0, { a: 0.1 }); a.noise(0.1, 'highpass', 3000, 2000, 0.1 * v, 0.9); a.osc('sine', 80, 35, 0.4, 0.35 * v, 0.9); },
   checkpoint: (a, v) => { a.bell(523, 2.2, 0.1 * v); a.bell(784, 2, 0.08 * v, 0.12); a.bell(1047, 2.4, 0.06 * v, 0.24); },
-  oathOn: (a, v) => { a.osc('sawtooth', 55, 110, 0.8, 0.2 * v, 0, { lp: 500, a: 0.05, wet: 0.5 }); a.noise(0.7, 'bandpass', 200, 3000, 0.2 * v, 0, { q: 0.6, a: 0.1 }); a.bell(262, 2.5, 0.15 * v, 0.05); a.bell(392, 2.5, 0.1 * v, 0.1); a.osc('sine', 70, 35, 0.5, 0.35 * v); },
-  oathOff: (a, v) => { a.osc('sawtooth', 220, 50, 0.7, 0.1 * v, 0, { lp: 500, wet: 0.4 }); a.noise(0.5, 'lowpass', 2000, 150, 0.1 * v); },
+  oathOn: (a, v) => { a.osc('sine', 60, 38, 0.5, 0.38 * v); a.osc('sawtooth', 55, 165, 0.9, 0.18 * v, 0.02, { lp: 600, a: 0.05, wet: 0.5 }); a.noise(0.5, 'bandpass', 250, 3500, 0.18 * v, 0, { q: 0.7, a: 0.12 }); a.bell(131, 3, 0.16 * v, 0.06); a.bell(196, 3, 0.12 * v, 0.1); a.osc('sine', 392, 784, 0.6, 0.06 * v, 0.25, { wet: 0.7, a: 0.1 }); },
+  oathOff: (a, v) => { a.osc('sawtooth', 165, 40, 0.9, 0.1 * v, 0, { lp: 500, wet: 0.5 }); a.noise(0.6, 'lowpass', 2400, 120, 0.1 * v); a.osc('sine', 130, 50, 0.5, 0.12 * v, 0.05); },
   relic: (a, v) => { [659, 784, 988, 1319].forEach((f, i) => a.bell(f, 2.4, 0.09 * v, i * 0.1)); },
   heal: (a, v) => { a.osc('sine', 392, 784, 0.35, 0.1 * v, 0, { wet: 0.5 }); a.osc('sine', 588, 1176, 0.35, 0.06 * v, 0.06, { wet: 0.5 }); },
   pickup: (a, v) => { a.osc('triangle', 600, 900, 0.1, 0.08 * v); },

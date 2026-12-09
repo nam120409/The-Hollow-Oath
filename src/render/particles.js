@@ -7,6 +7,10 @@ import { glowSprite } from './world_art.js';
 import { PixelFxBank } from './pixelfx_bank.js';
 
 const MAX_PARTS = 420;
+// enemy type -> death effect family (organic flesh, armoured plate, undead dust) and which ones release a soul
+const DEATH_KIND = { soldier: 'undead', archer: 'organic', hound: 'organic', priest: 'undead', executioner: 'armored' };
+const SOUL = new Set(['soldier', 'archer', 'priest', 'executioner']);
+const DEBRIS = { organic: '#5a1018', armored: '#545262', undead: '#8a8794' };
 // legacy call colours (set by the game logic) -> pixelfx recipe
 const HIT_RECIPE = { '#ff5a4a': 'hit.flesh', '#ffd75a': 'hit.armor', '#c4ecff': 'hit.frost', '#ff9a3a': 'hit.ember', '#d42a3c': 'hit.hurt' };
 const rgba = (hex, a = 1) => {
@@ -26,23 +30,33 @@ export class FxSystem {
     // pixelfx clips (hand-tuned pixel-art impacts). `plays` are the clips currently running.
     this.pfx = new PixelFxBank();
     this.plays = [];
+    this.aura = null;
   }
 
   /** Bake queued pixelfx clips within a small per-frame time budget. Returns true when done. */
   prewarm(ms = 4) { return this.pfx.prewarm(ms); }
 
-  /** Start a baked pixelfx clip. (x, y) is the point of impact in world space; mirror = face left. */
+  /**
+   * Start a baked pixelfx clip. (x, y) is the point the effect is anchored to in world space; mirror = face left.
+   * opts: scale, delay (s before it starts), loop (hold until handle.stop()), follow (fn -> {x, y, mirror}, re-anchors every tick).
+   * Returns the play handle (truthy) or false when the recipe is unknown.
+   */
   play(name, x, y, mirror = false, opts = {}) {
     if (!this.pfx.has(name)) return false;
     const seed = (this.rng() * this.pfx.seedCount(name)) | 0;
     const clip = this.pfx.clip(name, seed);
-    if (this.plays.length >= 12) this.plays.shift();
-    this.plays.push({ clip, x, y: y + clip.height, mirror, t: 0, scale: opts.scale ?? 1 });
-    return true;
+    if (this.plays.length >= 14) { const i = this.plays.findIndex((q) => !q.hold); this.plays.splice(i < 0 ? 0 : i, 1); }
+    const pl = {
+      clip, x, y: y + clip.height, mirror, t: 0, delay: opts.delay || 0, follow: opts.follow || null,
+      hold: !!(opts.loop && clip.loop), ending: 0, fadeIn: opts.fadeIn || 0,
+      stop() { if (!this.ending) this.ending = 0.0001; },
+    };
+    this.plays.push(pl);
+    return pl;
   }
 
   bind(world) { this.tm = world.level.tm; }
-  reset() { this.plays.length = 0; this.parts.length = 0; this.numbers.length = 0; this.rings.length = 0; this.slashes.length = 0; this.stars.length = 0; this.marks.length = 0; this.glints.length = 0; this.flash.a = 0; }
+  reset() { this.plays.length = 0; this.aura = null; this.parts.length = 0; this.numbers.length = 0; this.rings.length = 0; this.slashes.length = 0; this.stars.length = 0; this.marks.length = 0; this.glints.length = 0; this.flash.a = 0; }
 
   glow(color, r) {
     const k = color + r;
@@ -120,13 +134,45 @@ export class FxSystem {
     }
   }
 
+  /** Sword slash. Clip name: slash.<shape>.<colour>; falls back to the old procedural sprite if no clip exists. */
   slash(name, x, y, facing, oath) {
+    const shape = name === 'slashSpin' ? 'spin' : name;
+    const v = oath ? 'o' : name.startsWith('k') ? 'k' : 'n';
+    if (this.play(`slash.${shape}.${v}`, x, y, facing < 0)) return;
     const key = `fx.${name}.${oath ? 'o' : 'n'}`;
     const anc = this.bank.fxAnchors?.[`${name}.${oath ? 'o' : 'n'}`];
     if (!this.bank.has(key) || !anc) return;
     if (this.slashes.length > 8) this.slashes.shift();
     this.slashes.push({ key, x, y, facing: facing >= 0 ? 1 : -1, ox: anc.ox, oy: anc.oy, t: 0, life: 0.2 });
   }
+
+  /** Enemy death: distinct burst per body type, a soul for the humanoid ones, and a few heavy bits of debris. */
+  enemyDeath(e, dirX = 1) {
+    const kind = DEATH_KIND[e.type] || 'organic';
+    const floor = e.hover === undefined ? e.y + e.h : e.floorY;
+    const delay = e.hover === undefined ? 0 : 0.22; // the hovering priest falls first
+    const mirror = dirX < 0;
+    if (!this.play(`death.${kind}`, e.cx, floor, mirror, { delay })) { this.ash(e.cx, e.cy, 18); return; }
+    if (SOUL.has(e.type)) this.play('soul.rise', e.cx, floor, false, { delay: delay + 0.12 });
+    const c = DEBRIS[kind];
+    this.debris(e.cx, e.cy, kind === 'armored' ? 7 : 4, c);
+  }
+
+  /** Boss bell toll: expanding gold shock bands and a flare at the bell (falls back to a ring). */
+  bellToll(b, scale = 1) { if (!this.play('boss.toll', b.cx, b.y + 24, false, { scale })) this.ring(b.cx, b.y + 20, 54 * scale, '#ffd75a'); }
+  /** Phase transition: a crack runs through the bell and the boss. */
+  phaseCrack(b) { if (!this.play('boss.crack', b.cx, b.y + b.h * 0.45, false)) this.sparkBurst(b.cx, b.y + 14, 40, '#ffd75a', 160); }
+  /** Death sequence of the Bellkeeper: cracks spread, the bell splits and goes dark. */
+  bossDeath(b) { if (!this.play('boss.death', b.cx, b.y + b.h, false)) this.sparkBurst(b.cx, b.cy, 50, '#ffd75a', 180); }
+
+  /** Oath awakens: a crimson burst at the feet and a looping aura that follows the hero until stopOathAura(). */
+  oathBurst(p) {
+    this.play('oath.burst', p.cx, p.y + p.h, false);
+    this.stopOathAura();
+    this.aura = this.play('oath.aura', p.cx, p.y + p.h, false, { loop: true, fadeIn: 0.25, follow: () => (p.oathOn && p.alive ? { x: p.cx, y: p.y + p.h, mirror: false } : null) });
+  }
+  stopOathAura() { if (this.aura) { this.aura.stop(); this.aura = null; } }
+  oathFade(p) { this.stopOathAura(); this.play('oath.fade', p.cx, p.y + p.h, false); }
 
   muzzle(x, y, facing, oath) {
     const c = oath ? '#ff5a4a' : '#c4ecff';
@@ -197,7 +243,14 @@ export class FxSystem {
       }
       p.x = nx; p.y = ny;
     }
-    for (let i = this.plays.length - 1; i >= 0; i--) { const pl = this.plays[i]; pl.t += dt; if (pl.t >= pl.clip.duration + 1 / pl.clip.fps) this.plays.splice(i, 1); }
+    for (let i = this.plays.length - 1; i >= 0; i--) {
+      const pl = this.plays[i];
+      if (pl.follow) { const f = pl.follow(); if (f) { pl.x = f.x; pl.y = f.y + pl.clip.height; pl.mirror = !!f.mirror; } else pl.stop(); }
+      if (pl.delay > 0) { pl.delay -= dt; continue; }
+      pl.t += dt;
+      if (pl.ending) { pl.ending += dt; if (pl.ending >= 0.18) this.plays.splice(i, 1); continue; }
+      if (!pl.hold && pl.t >= pl.clip.duration + 1 / pl.clip.fps) this.plays.splice(i, 1);
+    }
     for (let i = this.numbers.length - 1; i >= 0; i--) { const n = this.numbers[i]; n.t += dt; if (n.t >= n.life) this.numbers.splice(i, 1); }
     for (let i = this.rings.length - 1; i >= 0; i--) { const r = this.rings[i]; r.t += dt; if (r.t >= r.life) this.rings.splice(i, 1); }
     for (let i = this.slashes.length - 1; i >= 0; i--) { const s = this.slashes[i]; s.t += dt; if (s.t >= s.life) this.slashes.splice(i, 1); }
@@ -238,11 +291,15 @@ export class FxSystem {
     }
     // pixelfx clips: baked right-facing, mirrored at draw time; crisp 1:1 pixels
     for (const pl of this.plays) {
-      const c = pl.clip, f = c.frames[Math.min(c.frames.length - 1, Math.floor(pl.t * c.fps))];
+      if (pl.delay > 0) continue;
+      const c = pl.clip, n = c.frames.length;
+      const f = c.frames[pl.hold || pl.ending ? Math.floor(pl.t * c.fps) % n : Math.min(n - 1, Math.floor(pl.t * c.fps))];
       if (!f || !f.canvas) continue;
-      const tail = c.fadeTail ? Math.min(1, (c.duration - pl.t) / c.fadeTail) : 1;
-      if (tail <= 0) continue;
-      ctx.globalAlpha = tail;
+      let a = c.fadeTail ? Math.min(1, (c.duration - pl.t) / c.fadeTail) : 1;
+      if (pl.fadeIn) a = Math.min(a, pl.t / pl.fadeIn);
+      if (pl.ending) a = Math.min(a, 1 - pl.ending / 0.18);
+      if (a <= 0) continue;
+      ctx.globalAlpha = a;
       const sx = Math.round(pl.x - cx), sy = Math.round(pl.y - cy);
       if (pl.mirror) { ctx.save(); ctx.translate(sx, 0); ctx.scale(-1, 1); ctx.drawImage(f.canvas, f.x, sy + f.y); ctx.restore(); }
       else ctx.drawImage(f.canvas, sx + f.x, sy + f.y);

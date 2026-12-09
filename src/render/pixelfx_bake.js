@@ -12,7 +12,8 @@ export function bakeEffect(mod, o = {}, bake = {}) {
   const meta = mod.meta, [W, H] = meta.size, [OX, OY] = meta.origin;
   const fps = bake.fps ?? meta.fps ?? 30;
   const duration = Math.min(bake.maxT ?? Infinity, meta.duration);
-  const n = Math.max(1, Math.round(duration * fps) + 1);
+  // a loop's last frame would repeat its first, so it gets one frame fewer
+  const n = Math.max(1, Math.round(duration * fps) + (meta.loop ? 0 : 1));
   const frame = createFrame(W, H, 0, 0);
   const inst = createFx(mod, { x: OX, y: OY, ...o });
   const rgba = new Uint8ClampedArray(W * H * 4);
@@ -32,7 +33,7 @@ export function bakeEffect(mod, o = {}, bake = {}) {
     for (let y = 0; y < h; y++) data.set(rgba.subarray(((y + y0) * W + x0) * 4, ((y + y0) * W + x0 + w) * 4), y * w * 4);
     frames.push({ x: x0 - OX, y: y0 - OY, w, h, data });
   }
-  return { fps, duration, frames };
+  return { fps, duration, loop: !!meta.loop, frames };
 }
 
 export const frameBytes = (baked) => baked.frames.reduce((s, f) => s + (f.data ? f.data.length : 0), 0);

@@ -48,7 +48,7 @@ export class Boss extends Enemy {
     this.cancelAttack(); this.move = null; this.queued = [];
     this.state = 'dying'; this.stateT = 0; this.hp = 0; this.dyingT = 0; this.vx = 0;
     w.hitstop(0.5); w.camera.addTrauma(1);
-    w.audio.play('bossDying'); w.fx.screenFlash('#fff1b0', 0.7, 0.4);
+    w.audio.play('bossDying'); w.fx.screenFlash('#fff1b0', 0.5, 0.35); w.fx.bossDeath(this);
     w.clearHostiles(this);
     w.emit('bossDying');
   }
@@ -79,8 +79,8 @@ export class Boss extends Enemy {
     this.state = 'phase'; this.stateT = 0; this.vx = 0;
     this.poise = this.maxPoise; this.tollT = this.def.p2.tollInterval;
     w.clearHostiles(this);
-    w.audio.play('bossPhase'); w.camera.addTrauma(1); w.fx.screenFlash('#ffd75a', 0.6, 0.3);
-    w.fx.sparkBurst(this.cx, this.y + 14, 40, '#ffd75a', 160);
+    w.audio.play('bossPhase'); w.camera.addTrauma(1); w.fx.screenFlash('#ffd75a', 0.4, 0.25); w.hitstop(0.12);
+    w.fx.phaseCrack(this); w.fx.sparkBurst(this.cx, this.y + 14, 14, '#ffd75a', 130);
     w.emit('bossPhase2');
   }
 
@@ -93,7 +93,7 @@ export class Boss extends Enemy {
       case 'dormant': this.vx = 0; return;
       case 'intro':
         this.faceTo(p.cx); this.roar = Math.min(1, this.stateT / 1.0);
-        if (this.stateT > 1.2 && !this._rung) { this._rung = true; w.audio.play('bellToll'); w.camera.addTrauma(0.7); w.fx.ring(this.cx, this.y + 20, 60, '#ffd75a'); }
+        if (this.stateT > 1.2 && !this._rung) { this._rung = true; w.audio.play('bellToll'); w.camera.addTrauma(0.7); w.fx.bellToll(this); w.fx.dust(this.cx, this.y + this.h, 10, 0); }
         if (this.stateT >= 2.6) { this._rung = false; this.active = true; this.enterEngage(); this.atkCd = 0.6; w.emit('bossFight'); }
         return;
       case 'phase':
@@ -226,7 +226,7 @@ export class Boss extends Enemy {
         if (!m.tellDone && m.t >= a.windup * mulW - lead) { m.tellDone = true; this.tellOn = true; w.audio.play('tellDodge'); w.fx.tellFlash(this, false); }
         if (m.t >= a.windup * mulW) {
           m.phase = 'active'; m.t = 0; this.state = 'attack'; this.tellOn = false;
-          w.audio.play('bellToll'); w.camera.addTrauma(0.8); w.fx.ring(this.cx, this.y + 18, 50, '#ffd75a'); this.bellGlow = 1;
+          w.audio.play('bellToll'); w.camera.addTrauma(0.8); w.fx.bellToll(this); this.bellGlow = 1;
           const n = this.phase === 2 ? a.waveCountP2 : a.waveCount;
           const dir = this.facing;
           this.spawnWave(dir, a.waveSpeed, a.dmg, a.waveH);
@@ -289,7 +289,7 @@ export class Boss extends Enemy {
 
   ambientToll() {
     const w = this.world, a = this.def.p2;
-    w.audio.play('bellToll'); w.camera.addTrauma(0.7); w.fx.ring(this.cx, this.y + 18, 54, '#ffd75a'); this.bellGlow = 1;
+    w.audio.play('bellToll'); w.camera.addTrauma(0.7); w.fx.bellToll(this); this.bellGlow = 1;
     this.spawnWave(1, 125, a.tollDmg, 12); this.spawnWave(-1, 125, a.tollDmg, 12);
   }
 
@@ -301,10 +301,10 @@ export class Boss extends Enemy {
       w.fx.sparkBurst(this.cx + (w.rng() - 0.5) * 20, this.y + 10 + w.rng() * 30, 4, '#ffd75a', 120);
       if (w.rng() < 0.4) w.camera.addTrauma(0.35);
     }
-    for (const t of [0.9, 2.0, 3.0]) if (this.dyingT >= t && (this._tolls || 0) < (t === 0.9 ? 1 : t === 2.0 ? 2 : 3)) { this._tolls = (this._tolls || 0) + 1; w.audio.play('bellToll', { vol: 0.9 - this._tolls * 0.15 }); w.fx.ring(this.cx, this.y + 20, 40 + this._tolls * 16, '#ffd75a'); w.camera.addTrauma(0.6); }
+    for (const t of [0.9, 2.0, 3.0]) if (this.dyingT >= t && (this._tolls || 0) < (t === 0.9 ? 1 : t === 2.0 ? 2 : 3)) { this._tolls = (this._tolls || 0) + 1; w.audio.play('bellToll', { vol: 0.9 - this._tolls * 0.15 }); w.fx.bellToll(this, 1); w.camera.addTrauma(0.6); }
     if (this.dyingT >= 3.8) {
       this.alive = false; this.state = 'dead'; this.deadT = 0; this.world.kills++;
-      w.fx.screenFlash('#fff1b0', 0.6, 0.5); w.fx.sparkBurst(this.cx, this.cy, 50, '#ffd75a', 180);
+      w.fx.screenFlash('#fff1b0', 0.5, 0.5); w.fx.sparkBurst(this.cx, this.cy, 24, '#ffd75a', 150);
       w.emit('bossDefeated');
     }
   }

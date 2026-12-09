@@ -62,13 +62,13 @@ export class Player {
     this.oathOn = true; this.oathT = o.duration; this.oath = o.max; this.oathFlash = 0.6;
     this.hp = Math.min(this.maxHp, this.hp + o.healOnActivate);
     const w = this.world;
-    w.audio.play('oathOn'); w.fx.screenFlash('#a8142a', 0.5, 0.35); w.camera.addTrauma(0.6);
-    w.fx.ring(this.cx, this.cy, 46, '#ff5a4a'); w.fx.sparkBurst(this.cx, this.cy, 24, '#ff5a4a', 120);
+    w.audio.play('oathOn'); w.fx.screenFlash('#a8142a', 0.3, 0.22); w.camera.addTrauma(0.5);
+    w.hitstop(0.12); w.fx.oathBurst(this);
     w.emit('oathOn');
   }
   deactivateOath() {
     this.oathOn = false; this.oath = 0; this.oathT = 0;
-    this.world.audio.play('oathOff'); this.world.fx.sparkBurst(this.cx, this.cy, 14, '#7a0e1e', 70);
+    this.world.audio.play('oathOff'); this.world.fx.oathFade(this);
   }
 
   // ------------------------------------------------------------------ main update

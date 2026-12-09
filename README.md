@@ -41,14 +41,18 @@ Perfect parries and counters fill the **Oath** meter; at 100 you enter Oathbreak
 - Stage 01 The Forgotten Village: 14 enemies, hazards (spikes, fire), checkpoints, healing flasks, tutorial prompts, lore, a hidden relic behind a breakable wall, boss arena with gate.
 - Boss THE BELLKEEPER: 2 phases, Bell Shockwave, Iron Slam, Resonance, heavy overhead, poise, death sequence, King's Ruin reward, victory screen.
 - UI: title, settings (volumes, shake), pause, HUD (health, Oath, soul, weapon, boss bar), death screen, victory screen, intro.
-- Impact effects via [pixelfx](https://github.com/patch-gg/pixelfx) (vendored in `src/vendor/pixelfx`, MIT): crimson flesh hits, heavy hits, gold armour hits, pale-blue soul-bolt deflects, steel block sparks, the perfect-parry clash, counterattack burst and the Bellkeeper's ground-slam shockwave. Baked to canvas frames in the background after start-up (about 0.25 s of CPU, 5.7 MB), mirrored at draw time, `light` kept low so glow stays restrained.
+- Impact effects via [pixelfx](https://github.com/patch-gg/pixelfx) (vendored in `src/vendor/pixelfx`, MIT): crimson flesh hits, heavy hits, gold armour hits, pale-blue soul-bolt deflects, steel block sparks, the perfect-parry clash, counterattack burst and the Bellkeeper's ground-slam shockwave. Baked to canvas frames in the background after start-up, mirrored at draw time, `light` kept low so glow stays restrained.
+- Milestone 2 effects, all original pixelfx-style modules in `src/render/gamefx/` baked by the same bank (about 0.7 s of CPU spread over the first seconds, about 21 MB of RGBA frames in total for all effects): **enemy deaths** (organic blood for archer/hound, armoured plate for the Executioner, undead dust for soldier/priest, a rising soul for the humanoids, a few heavy debris bits); **Oath** (crimson burst at the feet, a looping aura that follows the hero and fades out, a fade effect on deactivation, 0.12 s hit-stop, a lighter screen flash, reworked activation/deactivation sounds); **sword slashes** (separate clips for combo 1/2/3, heavy, air, dash thrust and the Grave Sweep spin, each in frost-steel, Oath-crimson and, for King's Ruin, gold); **boss presentation** (bell-toll bands at the intro and every toll, a crack through the bell on phase 2 with hit-stop, a death sequence with cracks and tolls, a boss bar that writes itself in during the intro, shakes and flashes on the phase change and shows a broken marker afterwards, a staggered victory stats panel with gold rules).
+
 - Procedural pixel art (all sprites are generated in code at start-up) and procedural audio (about 70 synthesized sounds and 2 music tracks).
 - LocalStorage save: checkpoints, relic, weapons, settings. Corrupt or blocked storage is handled.
 
 ## Placeholders and gaps (honest list)
 
-- Still on the old procedural effects: dust, debris, ash, ring flashes (oath activation, boss bell tolls), `slash` arcs, muzzle flashes, tell flashes, and the screen flashes. Only impacts moved to pixelfx so far.
-- The pixelfx impacts were checked by eye in headless screenshots at 1280x720 only; hit timing and feel have not been human-played.
+- Still on the old procedural effects: dust puffs, bouncing debris, ring flashes (stage zones, special attacks), muzzle flashes, tell flashes, soul-bolt trails and the screen flashes. The old procedural slash sprites remain only as a fallback.
+- All pixelfx effects (milestone 1 and 2) were checked by eye in headless screenshots at 1280x720 only; hit timing, feel and how long they stay readable in real play have not been human-played.
+- The new Oath, death, soul and boss sounds were never listened to (no audio device here); they only run without errors.
+- The boss death clip (`boss.death`) is the largest at about 4 MB; the corpse sprites themselves are unchanged.
 - **Only Stage 01 exists.** Stages 2 and 3 are not built.
 - Art is generated procedurally. It is original but not hand-drawn; sprite animation is limited to a modest frame count.
 - Audio is synthesized and has **not been listened to by a human**; it runs without errors but balance and taste are unchecked.
@@ -58,7 +62,7 @@ Perfect parries and counters fill the **Oath** meter; at 100 you enter Oathbreak
 ## Tests
 
 ```
-node tests/verify.mjs         # 116 deterministic rule checks, headless Node, no browser
+node tests/verify.mjs         # 144 deterministic rule checks, headless Node, no browser
 node tests/playtest.mjs [dir] # 51 browser checks with Playwright + Chrome; starts its own server; screenshots to dir
 node tests/bossfight.mjs skilled 8   # bot vs boss
 node tests/playthrough.mjs skilled 4 # bot clears the whole stage
