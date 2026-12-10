@@ -2,7 +2,7 @@
 import { TILE } from '../core/util.js';
 
 export const TT = { EMPTY: 0, SOLID: 1, ONEWAY: 2, SPIKES: 3, FIRE: 4, BREAKABLE: 5, GATE: 6 };
-export const THEME = { none: 0, earth: 1, stone: 2, ruin: 3, wood: 4, brick: 5 };
+export const THEME = { none: 0, earth: 1, stone: 2, ruin: 3, wood: 4, brick: 5, hollow: 6, crypt: 7 };
 
 export class TileMap {
   constructor(w, h) {

@@ -8,8 +8,8 @@ import { PixelFxBank } from './pixelfx_bank.js';
 
 const MAX_PARTS = 420;
 // enemy type -> death effect family (organic flesh, armoured plate, undead dust) and which ones release a soul
-const DEATH_KIND = { soldier: 'undead', archer: 'organic', hound: 'organic', priest: 'undead', executioner: 'armored' };
-const SOUL = new Set(['soldier', 'archer', 'priest', 'executioner']);
+const DEATH_KIND = { soldier: 'undead', archer: 'organic', hound: 'organic', priest: 'undead', executioner: 'armored', penitent: 'undead', gargoyle: 'armored', bulwark: 'armored' };
+const SOUL = new Set(['soldier', 'archer', 'priest', 'executioner', 'penitent', 'bulwark']);
 const DEBRIS = { organic: '#5a1018', armored: '#545262', undead: '#8a8794' };
 // legacy call colours (set by the game logic) -> pixelfx recipe
 const HIT_RECIPE = { '#ff5a4a': 'hit.flesh', '#ffd75a': 'hit.armor', '#c4ecff': 'hit.frost', '#ff9a3a': 'hit.ember', '#d42a3c': 'hit.hurt' };
@@ -393,12 +393,13 @@ export class Ambient {
       if (m.y < -4 || m.x < -4 || m.x > this.w + 4) Object.assign(m, this._mote(false));
     }
     this.lightning = Math.max(0, this.lightning - dt * 2.4);
+    if (this.noRain) return;   // underground: no rain, no lightning
     this.nextBolt -= dt * intensity;
     if (this.nextBolt <= 0) { this.lightning = 0.6; this.nextBolt = 9 + this.rng() * 14; this.onBolt?.(); }
   }
   draw(ctx, camX = 0) {
     ctx.fillStyle = 'rgba(150,170,200,0.45)';
-    for (const d of this.rain) {
+    if (!this.noRain) for (const d of this.rain) {
       const x = Math.round(d.x), y = Math.round(d.y), l = Math.round(d.l * d.z);
       ctx.fillRect(x, y, 1, l); if (d.z > 1) ctx.fillRect(x - 1, y + l, 1, 1);
     }

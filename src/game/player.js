@@ -27,8 +27,9 @@ export class Player {
     this.vx = 0; this.vy = 0; this.facing = 1;
     this.alive = true; this.grounded = false;
     this.state = 'normal'; this.stateT = 0;
-    this.hp = full || this.hp <= 0 ? d.maxHp : this.hp;
-    this.maxHp = d.maxHp;
+    const maxHp = d.maxHp + (this.world.save?.hpBonus || 0);   // Stage 02 boss reward is a permanent HP bonus
+    this.hp = full || this.hp <= 0 ? maxHp : this.hp;
+    this.maxHp = maxHp;
     this.coyote = 0; this.jumpBuf = 0; this.jumping = false; this.dropT = 0;
     this.dashCd = 0; this.dashDir = 1; this.dashT = 0; this.dashInvuln = 0; this.airDashes = d.dash.airDashes;
     this.iframes = 0; this.flash = 0;

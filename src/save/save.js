@@ -5,10 +5,15 @@ const VERSION = 1;
 export const DEFAULTS = () => ({
   v: VERSION,
   settings: { master: 0.8, sfx: 0.9, music: 0.6, shake: 1, flashes: true, fullFps: true },
-  run: null, // { checkpoint, killed:[], taken:[], deaths, time } — present while a run is in progress
-  meta: { bossDefeated: false, weapons: { kings_ruin: false }, relicFound: false, bestTime: null, clears: 0, deaths: 0, kills: 0 },
+  run: null, // { stage, checkpoint, killed:[], taken:[], deaths, time } — present while a run is in progress
+  meta: {
+    bossDefeated: false, weapons: { kings_ruin: false }, relicFound: false, bestTime: null, clears: 0, deaths: 0, kills: 0,
+    // Stage 02 progress (additive: older saves simply get these defaults)
+    stage2: { unlocked: false, bossDefeated: false, sigil: false, fragments: [], lore: [], clears: 0, bestTime: null },
+  },
 });
 
+const ids = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === 'string').slice(0, 64) : []);
 const num = (v, lo, hi, d) => (typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 
 /** Merge untrusted JSON onto defaults, field by field, so a damaged save can never crash the game. */
@@ -27,9 +32,16 @@ export function sanitize(raw) {
   d.meta.relicFound = m.relicFound === true;
   d.meta.bestTime = typeof m.bestTime === 'number' && m.bestTime > 0 ? m.bestTime : null;
   d.meta.clears = num(m.clears, 0, 9999, 0) | 0; d.meta.deaths = num(m.deaths, 0, 99999, 0) | 0; d.meta.kills = num(m.kills, 0, 99999, 0) | 0;
+  const s2 = m.stage2 || {};
+  d.meta.stage2 = {
+    unlocked: s2.unlocked === true || d.meta.bossDefeated, bossDefeated: s2.bossDefeated === true, sigil: s2.sigil === true,
+    fragments: ids(s2.fragments), lore: Array.isArray(s2.lore) ? s2.lore.filter((x) => Number.isInteger(x) && x >= 0 && x < 64).slice(0, 64) : [],
+    clears: num(s2.clears, 0, 9999, 0) | 0, bestTime: typeof s2.bestTime === 'number' && s2.bestTime > 0 ? s2.bestTime : null,
+  };
   const r = raw.run;
   if (r && typeof r === 'object') {
     d.run = {
+      stage: r.stage === 2 ? 2 : 1,
       checkpoint: num(r.checkpoint, 0, 20, 0) | 0,
       killed: Array.isArray(r.killed) ? r.killed.filter((x) => typeof x === 'string').slice(0, 200) : [],
       taken: Array.isArray(r.taken) ? r.taken.filter((x) => typeof x === 'string').slice(0, 200) : [],
@@ -62,30 +74,42 @@ export class SaveStore {
   get meta() { return this.data.meta; }
   get run() { return this.data.run; }
   hasRun() { return !!this.data.run; }
-  startRun() { this.data.run = { checkpoint: 0, killed: [], taken: [], deaths: 0, time: 0 }; this.save(); }
+  startRun(stage = 1) { this.data.run = { stage, checkpoint: 0, killed: [], taken: [], deaths: 0, time: 0 }; this.save(); }
   /** Snapshot a world at a checkpoint. */
   checkpointRun(world) {
     this.data.run = {
-      checkpoint: world.checkpoint,
+      stage: world.stageNo || 1, checkpoint: world.checkpoint,
       killed: [...world.killedAtCheckpoint], taken: [...world.takenPickups],
       deaths: world.deaths, time: world.time + (this._timeBase || 0),
     };
     this.data.meta.weapons.kings_ruin = this.data.meta.weapons.kings_ruin || !!world.save.weapons?.kings_ruin;
+    this.mergeStage2(world);
     this.save();
+  }
+  /** Fold Stage 02 discoveries (fragments, lore, sigil, boss) into permanent progress. Stage 01 worlds leave it untouched. */
+  mergeStage2(world) {
+    if ((world.stageNo || 1) !== 2) return;
+    const s2 = this.data.meta.stage2;
+    for (const id of world.save.fragments || []) if (!s2.fragments.includes(id)) s2.fragments.push(id);
+    for (const i of world.loreSeen || []) if (!s2.lore.includes(i)) s2.lore.push(i);
+    if (world.save.sigil) s2.sigil = true;
+    if (world.save.bossDefeated) s2.bossDefeated = true;
   }
   /** Fold the in-world flags (relic, weapon) into permanent progress. */
   commitMeta(world) {
     const m = this.data.meta;
     if (world.save.relicFound) m.relicFound = true;
     if (world.save.weapons?.kings_ruin) m.weapons.kings_ruin = true;
-    if (world.save.bossDefeated) m.bossDefeated = true;
+    if (world.save.bossDefeated && (world.stageNo || 1) === 1) { m.bossDefeated = true; m.stage2.unlocked = true; }   // beating the Bellkeeper opens the way down
+    this.mergeStage2(world);
     this.save();
   }
   completeRun(world) {
     const m = this.data.meta;
     this.commitMeta(world);
-    m.clears++; m.kills += world.kills; m.deaths += world.deaths;
-    if (m.bestTime === null || world.time < m.bestTime) m.bestTime = world.time;
+    m.kills += world.kills; m.deaths += world.deaths;
+    if ((world.stageNo || 1) === 2) { m.stage2.clears++; if (m.stage2.bestTime === null || world.time < m.stage2.bestTime) m.stage2.bestTime = world.time; }
+    else { m.clears++; if (m.bestTime === null || world.time < m.bestTime) m.bestTime = world.time; }
     this.data.run = null;
     this.save();
   }

@@ -46,7 +46,7 @@ async function boot() {
   ctx.fillStyle = '#050407'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   resize(); window.addEventListener('resize', resize);
 
-  const [data, stage] = await Promise.all([loadJSON('data/game.json'), loadJSON('data/stage01.json')]);
+  const [data, stage, stage2] = await Promise.all([loadJSON('data/game.json'), loadJSON('data/stage01.json'), loadJSON('data/stage02.json')]);
   const qa = new URLSearchParams(location.search).has('qa');
   const input = new Input(); input.attach(window);
   const audio = new AudioEngine();
@@ -58,7 +58,7 @@ async function boot() {
   const renderer = new Renderer(bank, fx);
   const save = new SaveStore();
   const ui = new UI({ font: fx.font, bank, save, audio, data });
-  const app = new App({ data, stage, input, audio, fx, renderer, ui, save, ctx, qa });
+  const app = new App({ data, stage, stages: { 1: stage, 2: stage2 }, input, audio, fx, renderer, ui, save, ctx, qa });
   window.addEventListener('keydown', (e) => { if (e.code === 'F3') { ui.debug = !ui.debug; e.preventDefault(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden && ui.screen === 'play' && app.world.mode === 'play') ui.go('pause'); });
   canvas.focus();

@@ -6,6 +6,8 @@ import { Camera } from './camera.js';
 import { Player } from './player.js';
 import { createEnemy } from './enemies.js';
 import { Boss } from './boss.js';
+import { Regent } from './boss_regent.js';
+import { createHollowEnemy, HOLLOW_TYPES } from './enemies_hollow.js';
 import { Zone } from './projectiles.js';
 
 export const NULL_FX = new Proxy({}, { get: () => () => {} });
@@ -13,8 +15,10 @@ export const NULL_AUDIO = new Proxy({}, { get: () => () => {} });
 
 export class World {
   constructor({ data, stage, input, audio = NULL_AUDIO, fx = NULL_FX, save = null, seed = 1337, startCheckpoint = 0, progress = null }) {
-    this.data = data; this.stage = stage; this.input = input; this.audio = audio; this.fx = fx;
+    this.data = data; this.stage = stage; this.stageNo = stage.no || 1; this.input = input; this.audio = audio; this.fx = fx;
     this.save = save || { weapons: {}, relicFound: false };
+    this.save.fragments = this.save.fragments || [];
+    this.loreSeen = new Set(this.save.lore || []);
     this.rng = makeRng(seed);
     this.level = buildLevel(stage);
     this.camera = new Camera(this.level.width, this.level.height);
@@ -36,18 +40,20 @@ export class World {
 
   // ------------------------------------------------------------------ setup
   spawnAll() {
-    this.enemies = this.stage.enemies.map((s, i) => createEnemy(this, s, i));
+    this.enemies = this.stage.enemies.map((s, i) => (HOLLOW_TYPES.has(s.type) ? createHollowEnemy(this, s, i) : createEnemy(this, s, i)));
     for (const e of this.enemies) if (this.killedAtCheckpoint.has(e.id)) { e.alive = false; e.state = 'dead'; e.deadT = 99; e.hidden = true; }
     const b = this.stage.boss;
     if (b) {
-      this.boss = new Boss(this, { x: b.x, y: b.y }, [b.arena[0] * TILE, b.arena[1] * TILE]);
+      const BossClass = b.kind === 'regent' ? Regent : Boss;
+      this.boss = new BossClass(this, { x: b.x, y: b.y }, [b.arena[0] * TILE, b.arena[1] * TILE]);
       if (this.save.bossDefeated) { /* boss can be fought again in a new run */ }
     }
     this.pickups = this.level.pickups.map((p, i) => ({
-      id: p.id || `${p.type}${i}`, type: p.type, x: p.px - 5, y: p.py - 12, w: 10, h: 10, vx: 0, vy: 0, t: Math.random() * 6,
+      id: p.id || `${p.type}${i}`, type: p.type, lines: p.lines, x: p.px - 5, y: p.py - 12, w: 10, h: 10, vx: 0, vy: 0, t: Math.random() * 6,
       taken: false, grounded: true, drop: false,
     }));
     for (const p of this.pickups) if (this.takenPickups.has(p.id) && p.type !== 'relic') p.taken = true;
+    for (const p of this.pickups) if (p.type === 'fragment' && this.save.fragments.includes(p.id)) p.taken = true;   // lore fragments are permanent
   }
 
   emit(name, data) {
@@ -149,6 +155,17 @@ export class World {
       case 'relic':
         this.save.relicFound = true; this.audio.play('relic'); this.fx.sparkBurst(p.x, p.y, 28, '#ffd75a', 110); this.fx.screenFlash('#ffd75a', 0.3, 0.3);
         this.emit('relic'); break;
+      case 'fragment':
+        if (!this.save.fragments.includes(p.id)) this.save.fragments.push(p.id);
+        this.audio.play('relic', { vol: 0.6 }); this.fx.sparkBurst(p.x, p.y, 16, '#ff5a4a', 80);
+        this.emit('fragment', p); break;
+      case 'sigil': {
+        const bonus = this.data.regent.hpBonus;
+        if (!this.save.sigil) { pl.maxHp += bonus; this.save.hpBonus = bonus; }   // the bonus is only ever added once
+        this.save.sigil = true; pl.hp = pl.maxHp;
+        this.audio.play('relic'); this.fx.sparkBurst(p.x, p.y, 40, '#ff5a4a', 150); this.fx.screenFlash('#ff5a4a', 0.3, 0.3);
+        this.emit('sigil', bonus); this.victoryT = 3.2; break;
+      }
       case 'weapon':
         pl.weapons[p.weapon] = true; this.save.weapons = { ...(this.save.weapons || {}), [p.weapon]: true };
         pl.weaponId = p.weapon; this.audio.play('relic'); this.fx.sparkBurst(p.x, p.y, 40, '#ffd75a', 140);
@@ -243,7 +260,11 @@ export class World {
     // prompts and lore
     this.hint = null;
     for (const p of lv.prompts) if (tx >= p.x && tx <= p.x + p.w) { this.hint = { kind: 'prompt', text: p.text }; break; }
-    if (!this.hint) for (const l of lv.lore) if (tx >= l.x && tx <= l.x + l.w) { this.hint = { kind: 'lore', lines: l.text }; break; }
+    if (!this.hint) lv.lore.forEach((l, i) => {
+      if (this.hint || tx < l.x || tx > l.x + l.w) return;
+      this.hint = { kind: 'lore', lines: l.text };
+      if (!this.loreSeen.has(i)) { this.loreSeen.add(i); this.emit('lore', i); }
+    });
     // boss trigger
     const b = this.boss, bs = this.stage.boss;
     if (b && b.state === 'dormant' && !b.defeated && pl.cx > bs.trigger * TILE && pl.grounded) this.startBossFight();
@@ -266,7 +287,8 @@ export class World {
     setGate(this.level, false);
     this.camera.lockMin = null; this.camera.lockMax = null;
     this.save.bossDefeated = true;
-    this.pickups.push({ id: 'reward', type: 'weapon', weapon: this.data.boss.reward, x: b.cx - 7, y: b.y + b.h - 22, w: 14, h: 14, vx: 0, vy: 0, t: 0, taken: false, grounded: true, drop: false });
+    const rt = this.stage.boss.kind === 'regent' ? { type: 'sigil' } : { type: 'weapon', weapon: this.data.boss.reward };
+    this.pickups.push({ id: 'reward', ...rt, x: b.cx - 7, y: b.y + b.h - 22, w: 14, h: 14, vx: 0, vy: 0, t: 0, taken: false, grounded: true, drop: false });
     this.emit('rewardDropped');
   }
 

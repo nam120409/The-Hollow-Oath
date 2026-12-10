@@ -1,45 +1,52 @@
 // Procedural pixel-art rig for humanoid actors (player + enemies) and the Plague Hound.
 // Every frame is drawn pixel by pixel from a pose description, then auto-outlined.
 import { Pix, outline, rot90, padBottom, PAL } from './pix.js';
+import { drawOathbreaker, drawSoldier, drawArcher, drawPriest, drawExecutioner, drawHound as drawHoundRig } from './rigs.js';
+
+const RIGS = { oath: drawOathbreaker, soldier: drawSoldier, archer: drawArcher, priest: drawPriest, executioner: drawExecutioner };
 
 const rad = (d) => (d * Math.PI) / 180;
 const polar = (x, y, deg, r) => [x + Math.cos(rad(deg)) * r, y + Math.sin(rad(deg)) * r];
 const lerp = (a, b, t) => a + (b - a) * t;
 
 // ----------------------------------------------------------------------------------------- styles
+// Milestone 4: one rig per character (see rigs.js). `c` is the palette; `rig` picks the drawing routine.
 const CP = {
-  armor: PAL.g2, hi: PAL.g4, lo: PAL.g0, cloth: PAL.g1, scarf: PAL.r3, scarfLo: PAL.r1, skin: PAL.skin, skinLo: PAL.skinLo,
-  mark: PAL.ink, eye: PAL.r5, glow: null, belt: PAL.b2, boot: PAL.g0, steel: PAL.g6, steelHi: PAL.g7, steelLo: PAL.g4, trim: PAL.y1,
+  armor: '#34323f', hi: '#6a6880', lo: '#17161e', cloth: '#1b1a22', cloak: '#221c2a', cloakHi: '#3c3348', cloakLo: '#120f18',
+  tab: '#5a0e1c', tabHi: '#8a1a2a', scarf: '#a8142a', scarfHi: '#d42a3c', scarfLo: '#5a0a14', skin: PAL.skin, skinLo: PAL.skinLo,
+  mark: '#7a0e1e', eye: PAL.r5, glow: null, belt: PAL.b1, boot: '#121118', steel: '#9a98aa', steelHi: '#dcd8e6', steelLo: '#575568',
+  trim: '#a8761a', trimHi: '#e0a824',
 };
 const CP_OATH = {
-  ...CP, armor: '#34111a', hi: '#7a1a2a', lo: '#1c070c', cloth: '#220a10', scarf: PAL.r5, scarfLo: PAL.r4, mark: PAL.r5, eye: PAL.y4, glow: PAL.r5,
-  steel: PAL.r6, steelHi: PAL.y4, steelLo: PAL.r4, trim: PAL.r5, belt: '#4a0a14',
+  ...CP, armor: '#3a1620', hi: '#8a2236', lo: '#1c0810', cloth: '#220a10', cloak: '#2a0c14', cloakHi: '#5a1a2a', cloakLo: '#14040a',
+  tab: '#7a0e1e', tabHi: '#d42a3c', scarf: PAL.r5, scarfHi: PAL.r6, scarfLo: PAL.r3, mark: PAL.r5, eye: PAL.y4, glow: PAL.r5,
+  steel: PAL.r6, steelHi: PAL.y4, steelLo: PAL.r4, trim: PAL.y3, trimHi: PAL.y4, belt: '#4a0a14',
 };
 const DIM_STD = { W: 44, H: 46, legs: 11, torso: 9, bodyW: 8, headR: 4 };
 
 export const STYLES = {
-  player: { dim: DIM_STD, c: CP, head: 'hood', weapon: 'sword', wLen: 15, wTh: 2, scarf: true, scarfLen: 11 },
-  playerOath: { dim: DIM_STD, c: CP_OATH, head: 'hood', weapon: 'sword', wLen: 16, wTh: 2, scarf: true, scarfLen: 14, oath: true },
-  playerKings: { dim: DIM_STD, c: CP, head: 'hood', weapon: 'greatsword', wLen: 24, wTh: 3, scarf: true, scarfLen: 11 },
-  playerKingsOath: { dim: DIM_STD, c: CP_OATH, head: 'hood', weapon: 'greatsword', wLen: 25, wTh: 3, scarf: true, scarfLen: 14, oath: true },
+  player: { rig: 'oath', dim: DIM_STD, c: CP, head: 'hood', weapon: 'sword', wLen: 15, wTh: 2, scarf: true, scarfLen: 11 },
+  playerOath: { rig: 'oath', dim: DIM_STD, c: CP_OATH, head: 'hood', weapon: 'sword', wLen: 16, wTh: 2, scarf: true, scarfLen: 14, oath: true },
+  playerKings: { rig: 'oath', dim: DIM_STD, c: CP, head: 'hood', weapon: 'greatsword', wLen: 24, wTh: 3, scarf: true, scarfLen: 11 },
+  playerKingsOath: { rig: 'oath', dim: DIM_STD, c: CP_OATH, head: 'hood', weapon: 'greatsword', wLen: 25, wTh: 3, scarf: true, scarfLen: 14, oath: true },
   soldier: {
-    dim: { W: 40, H: 44, legs: 11, torso: 9, bodyW: 8, headR: 4 },
-    c: { armor: '#3a4038', hi: '#6a7462', lo: '#1c201a', cloth: '#5a2c22', scarf: '#5a2c22', scarfLo: '#3a1c16', skin: '#7f8a78', skinLo: '#5c6658', mark: PAL.ink, eye: '#ff9a3a', glow: null, belt: PAL.b1, boot: '#22261f', steel: '#8a7a5a', steelHi: '#b89a68', steelLo: '#5a4a34', trim: '#8a6347' },
+    rig: 'soldier', dim: { W: 40, H: 44, legs: 11, torso: 9, bodyW: 8, headR: 4 },
+    c: { armor: '#3a4038', hi: '#6a7462', lo: '#1c201a', cloth: '#3a3226', scarf: '#5a2c22', scarfLo: '#3a1c16', skin: '#9aa48c', skinLo: '#5c6658', mark: PAL.ink, eye: '#ff9a3a', glow: null, belt: PAL.b1, boot: '#22261f', steel: '#8a7a5a', steelHi: '#b89a68', steelLo: '#5a4a34', trim: '#8a6347' },
     head: 'kettle', weapon: 'sword', wLen: 14, wTh: 2, shield: true, scarf: false,
   },
   archer: {
-    dim: { W: 40, H: 44, legs: 11, torso: 9, bodyW: 7, headR: 4 },
-    c: { armor: '#2a2933', hi: '#545262', lo: '#16151c', cloth: '#3d2a22', scarf: '#6e4a38', scarfLo: '#3d2a22', skin: '#cfcbd8', skinLo: '#a19eb0', mark: PAL.ink, eye: '#7ec0e8', glow: '#7ec0e8', belt: PAL.b2, boot: '#16151c', steel: '#8a6347', steelHi: '#b89a68', steelLo: '#54382b', trim: '#cfcbd8' },
+    rig: 'archer', dim: { W: 40, H: 44, legs: 11, torso: 9, bodyW: 7, headR: 4 },
+    c: { armor: '#2a2d3a', hi: '#4a5068', lo: '#14151c', cloth: '#1c1e28', skin: '#d8d2bc', skinLo: '#a49e88', mark: PAL.ink, eye: '#7ec0e8', glow: '#7ec0e8', belt: PAL.b2, boot: '#14151c', steel: '#8a6347', steelHi: '#c4ecff', steelLo: '#54382b', trim: '#8a6347', scarf: '#2a2d3a', scarfLo: '#14151c' },
     head: 'cowl', weapon: 'bow', scarf: true, scarfLen: 7,
   },
   priest: {
-    dim: { W: 36, H: 46, legs: 0, torso: 10, bodyW: 9, headR: 4, robeH: 15 },
-    c: { armor: '#2e2a52', hi: '#5a5496', lo: '#171530', cloth: '#232044', scarf: '#c4ecff', scarfLo: '#7ec0e8', skin: '#a19eb0', skinLo: '#777485', mark: PAL.ink, eye: '#c4ecff', glow: '#7ec0e8', belt: '#7ec0e8', boot: '#171530', steel: '#8a6347', steelHi: '#ffd75a', steelLo: '#54382b', trim: '#7ec0e8' },
+    rig: 'priest', dim: { W: 36, H: 46, legs: 0, torso: 10, bodyW: 9, headR: 4, robeH: 15 },
+    c: { armor: '#2e2a52', hi: '#5a5496', lo: '#171530', cloth: '#232044', skin: '#a19eb0', skinLo: '#777485', mark: PAL.ink, eye: '#c4ecff', glow: '#7ec0e8', belt: '#7ec0e8', boot: '#171530', steel: '#8a6347', steelHi: '#ffd75a', steelLo: '#54382b', trim: '#c89a2a', trimHi: '#ffd75a', scarf: '#c4ecff', scarfLo: '#7ec0e8' },
     head: 'priest', weapon: 'staff', robe: true, scarf: false,
   },
   executioner: {
-    dim: { W: 64, H: 64, legs: 14, torso: 12, bodyW: 14, headR: 5 },
-    c: { armor: '#545262', hi: '#a19eb0', lo: '#2a2933', cloth: '#7a0e1e', scarf: '#4a0a14', scarfLo: '#2a060c', skin: '#8e8494', skinLo: '#777485', mark: PAL.ink, eye: '#ff5a4a', glow: PAL.r5, belt: '#2a1c18', boot: '#2a2933', steel: '#a19eb0', steelHi: '#cfcbd8', steelLo: '#545262', trim: '#ffd75a' },
+    rig: 'executioner', dim: { W: 64, H: 64, legs: 14, torso: 12, bodyW: 14, headR: 5 },
+    c: { armor: '#4a4858', hi: '#8e8ca0', lo: '#24232d', cloth: '#5a1a14', scarf: '#7a2a20', scarfLo: '#2a0a08', skin: '#8e8494', skinLo: '#777485', mark: PAL.ink, eye: '#ff5a4a', glow: PAL.r5, belt: '#2a1c18', boot: '#24232d', steel: '#a19eb0', steelHi: '#dcd8e6', steelLo: '#545262', trim: '#a8761a' },
     head: 'ironhelm', weapon: 'axe', wLen: 30, wTh: 3, scarf: false, bulky: true,
   },
 };
@@ -170,6 +177,12 @@ function drawShield(p, hx, hy, st) {
 }
 
 export function drawHuman(p, pose, st) {
+  if (st.rig && RIGS[st.rig]) return RIGS[st.rig](p, pose, st);
+  return drawHumanLegacy(p, pose, st);
+}
+
+// legacy generic rig (kept as fallback only)
+function drawHumanLegacy(p, pose, st) {
   const D = st.dim, C = st.c, cx = D.W >> 1, base = D.H - 1;
   const crouch = pose.crouch || 0, lean = pose.lean || 0, bob = pose.bob || 0;
   const hipY = base - D.legs + crouch - (pose.hover || 0);
@@ -236,15 +249,20 @@ const run = (i, n, amp = 5.5, lift = 4) => {
   const ph = (i / n) * Math.PI * 2;
   return {
     legs: [[Math.sin(ph + Math.PI) * amp, Math.max(0, Math.cos(ph + Math.PI)) * lift], [Math.sin(ph) * amp, Math.max(0, Math.cos(ph)) * lift]],
-    bob: Math.abs(Math.sin(ph)) > 0.7 ? 0 : 1, scarf: ph * 1.3, lean: 1,
+    bob: Math.abs(Math.sin(ph)) > 0.7 ? 1 : 0,            // body lowest at contact, highest at the passing pose
+    headDy: Math.abs(Math.sin(ph)) > 0.7 ? 0 : -0, scarf: ph * 1.3, lean: 2, hipShift: 0,
     armB: { a: 90 + Math.sin(ph) * 38, r: 6 }, armF: { a: 90 - Math.sin(ph) * 38, r: 6 }, sw: 40 - Math.sin(ph) * 14,
   };
 };
-const idle = (i, n) => ({ bob: i < n / 2 ? 0 : 1, legs: [[-2, 0], [2, 0]], armB: { a: 100, r: 6 }, armF: { a: 72, r: 6 }, sw: 62, scarf: i * 0.9 });
-const atkPose = (swing, extra = {}) => ({ armF: { a: swing, r: extra.r || 7.5 }, armB: extra.armB || { a: 150, r: 6 }, sw: swing, legs: extra.legs || [[-4, 0], [4, 0]], lean: 0, scarf: 1, ...extra });
+// breathing idle: chest rises, head lags a frame behind, weapon hand drifts, cloak and scarf ripple
+const idle = (i, n) => {
+  const t = (i / n) * Math.PI * 2;
+  return { bob: Math.sin(t - 0.6) > 0.1 ? 1 : 0, headDy: Math.sin(t - 1.4) > 0.3 ? 1 : 0, legs: [[-2, 0], [2, 0]], armB: { a: 100 + Math.round(Math.sin(t) * 4), r: 6 }, armF: { a: 72 + Math.round(Math.sin(t + 0.6) * 4), r: 6 }, sw: 62 + Math.round(Math.sin(t + 0.9) * 5), scarf: t };
+};
+const atkPose = (swing, extra = {}) => ({ armF: { a: swing, r: extra.r || 7.5 }, armB: extra.armB || { a: 150, r: 6 }, sw: swing, legs: extra.legs || [[-4, 0], [4, 0]], lean: 0, scarf: 1 + (extra.lean || 0) * 0.5, hipShift: extra.lean > 2 ? 1 : 0, ...extra });
 
 const kneel = { crouch: 7, lean: 2, legs: [[-6, 0], [4, 3]], armB: { a: 110, r: 5 }, armF: { a: 95, r: 5 }, sw: 100, headDown: 1, headDy: 1 };
-const hurt = { lean: -3, bob: 1, legs: [[-3, 0], [3, 0]], armB: { a: 125, r: 6 }, armF: { a: 135, r: 6 }, sw: 115, headDx: -1, scarf: 2, scarfLift: 1 };
+const hurt = { lean: -4, bob: 1, headDy: -1, crouch: 1, legs: [[-3, 0], [3, 0]], armB: { a: 125, r: 6 }, armF: { a: 135, r: 6 }, sw: 115, headDx: -1, scarf: 2, scarfLift: 1 };
 
 export function playerAnims(weaponKings) {
   const k = weaponKings;
@@ -252,7 +270,7 @@ export function playerAnims(weaponKings) {
   const L2 = [atkPose(70, { lean: -2, crouch: 2 }), atkPose(25), atkPose(-25, { lean: 3, crouch: 1 }), atkPose(-75, { lean: 2 }), atkPose(66, { lean: 0 })];
   const L3 = [atkPose(-150, { lean: -3 }), atkPose(-105, { lean: -1 }), atkPose(-35, { lean: 3, crouch: 2, legs: [[-6, 0], [6, 0]] }), atkPose(25, { lean: 4, crouch: 3 }), atkPose(45, { lean: 3, crouch: 2 })];
   return {
-    idle: Array.from({ length: 4 }, (_, i) => idle(i, 4)),
+    idle: Array.from({ length: 6 }, (_, i) => idle(i, 6)),
     run: Array.from({ length: 6 }, (_, i) => run(i, 6)),
     jump: [{ legs: [[-3, 4], [3, 6]], armB: { a: 150, r: 6 }, armF: { a: -20, r: 7 }, sw: -40, scarf: 3, scarfLift: 1, crouch: 0 }],
     fall: [{ legs: [[-2, 1], [2, 2]], armB: { a: -150, r: 7 }, armF: { a: -45, r: 7 }, sw: -65, scarf: 1, scarfLift: 2.2 }],
@@ -356,34 +374,7 @@ export function priestAnims() {
 }
 
 // ----------------------------------------------------------------------------------------- Plague Hound
-function drawHound(p, pose, W, H) {
-  const base = H - 1, cx = W >> 1;
-  const f = pose.stretch || 0, crouch = pose.crouch || 0;
-  const C = { fur: '#2e3128', furHi: '#545a44', furLo: '#16190f', rib: '#a19eb0', eye: '#9aff5a', maw: '#7a0e1e', plague: '#6a8a3a', bone: '#cfcbd8' };
-  const bodyY = base - 8 + crouch, ph = pose.phase || 0;
-  // legs (4): back pair then front pair
-  const leg = (x, off, front) => {
-    const sw = Math.sin(ph + off) * (pose.legAmp ?? 3), lift = Math.max(0, Math.cos(ph + off)) * (pose.legLift ?? 2);
-    const fx = x + sw + (pose.legSpread || 0) * (front ? 1 : -1), fy = base - lift;
-    p.line(x, bodyY + 2, fx, fy, C.furLo, 2); p.px(fx + 1, fy, C.bone); p.px(fx, fy, C.bone);
-  };
-  leg(cx - 7 - f, 0, false); leg(cx - 4 - f, Math.PI, false); leg(cx + 5 + f, Math.PI, true); leg(cx + 8 + f, 0, true);
-  // body: hunched, ribs exposed
-  p.ellipse(cx - 1, bodyY, 9 + f, 4, C.fur); p.ellipse(cx - 1, bodyY - 1, 8 + f, 3, C.furHi);
-  for (let i = -4; i <= 3; i += 2) p.line(cx + i, bodyY - 1, cx + i - 1, bodyY + 3, C.rib, 1);
-  // spine ridge
-  for (let i = -8; i <= 4; i += 3) p.px(cx + i - f, bodyY - 4 - (i % 2 ? 0 : 1) - (pose.hackles ? 1 : 0), C.bone);
-  // head
-  const hx = cx + 10 + f + (pose.headFwd || 0), hy = bodyY - 3 + (pose.headDy || 0);
-  p.ellipse(hx, hy, 4, 3, C.fur); p.rect(hx + 1, hy, 5, 3, C.fur);
-  if (pose.maw) { p.rect(hx + 2, hy + 1, 5, pose.maw, C.maw); p.px(hx + 6, hy, C.bone); p.px(hx + 4, hy + 1 + pose.maw, C.bone); }
-  else { p.px(hx + 5, hy + 2, C.bone); p.px(hx + 3, hy + 3, C.bone); }
-  p.px(hx + 1, hy - 1, C.eye); p.px(hx + 2, hy - 1, C.eye); p.px(hx, hy - 3, C.fur); p.px(hx - 1, hy - 4, C.fur); // ear
-  // tail
-  p.line(cx - 10 - f, bodyY - 1, cx - 14 - f, bodyY - 3 + (pose.tail || 0), C.furLo, 1);
-  // plague mist dots
-  if (pose.mist) { p.px(cx - 3, bodyY - 6, C.plague); p.px(cx + 3, bodyY - 7, C.plague); p.px(cx - 8, bodyY - 5, C.plague); }
-}
+const drawHound = drawHoundRig;
 
 export function buildHound(bank) {
   const W = 44, H = 26;

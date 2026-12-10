@@ -24,7 +24,14 @@
    - Feel: floating damage numbers removed (brief says avoid); enemy bars get a pale trailing ghost; hit-stop values moved to `player.feel` and trimmed for parry/counter/hurt; 1 px tremble on a struck enemy during hit-stop; camera trauma slightly lower for parry/hurt.
    - Movement: air deceleration 420 -> 540, fall multiplier 1.5 -> 1.6, max fall 380 -> 420, dash cooldown 0.5 -> 0.45 (all buffered).
    - Sprites: 5th "settle" pose for light 1, light 2 and heavy so recovery blends back into guard.
-   Not done in this pass: Parts 3 (pixel-art refinement) and 5 (UI restyle).
+   Pixel-art refinement and the UI restyle were done afterwards in entry 12 (milestone 4).
+12. Milestone 4: pixel-art overhaul (art and UI only; combat, hitboxes, timings, AI and physics untouched). **Written blind: no browser, no tests, no screenshots were run (usage limit). Only `node --check` on each edited file.** Treat every visual below as unseen until a human opens the game.
+   - Audit findings (before the change): all humanoids (hero and 4 enemies) shared ONE `drawHuman` body with different head/colour tables, so enemies read as recolours; arms were 2 straight segments, legs a fixed knee offset (stiff, feet hovered at wide strides); run bob was inverted (body highest at contact); idle was 4 frames of a 1 px bob; tiles were uniform 8 px brick / noise soil; parallax silhouettes had no gothic vocabulary; UI was flat rectangles with `> <` cursors; the Bellkeeper uses its own drawer (not changed this milestone).
+   - New `src/render/rigs.js`: two-bone IK for legs and arms, plus one drawing routine per character, all reading the SAME pose fields so animation tables, frame counts per state and the renderer's frame picking are unchanged. **Oathbreaker**: Hollow Crown (king's crown fused to a cross-visored helm, spikes snapped), burning single eye, spiked pauldron, torn cloak, tapered scarf with a split tail, broken-ring chest sigil, swaying belt chain, tabard; broken blade with fuller and curled quillons, greatsword with inlay and teeth. **Hollow Soldier**: wide-brim kettle hat, hunched, open ribcage with an ember, round shield, rag strips. **Grave Archer**: tall bird-skull mask with a long beak, crow-feather cloak, quiver, bone bow. **Fallen Priest**: twin-peaked mitre, broken halo, bell-shaped robe with gold hem, rosary, reliquary staff. **Iron Executioner**: bucket helm with T-slit, spiked pauldrons, chains, blood apron, notched cleaver. **Plague Hound**: gaunt body with exposed ribs/spine, hinged jaw, pustules, torn ear, vertebrae tail, IK legs.
+   - `sprites_actors.js`: palettes re-tuned (muted), `rig` field per style, `drawHuman` dispatches to the rigs (old rig kept as fallback), hound drawer swapped. Hero idle is now 6 frames (renderer loops by frame count); run bob fixed (low at contact); attack poses add a small forward hip shift and cloak drag; hurt has a harder recoil. Frame counts of every attack/hurt/dead set are unchanged.
+   - `world_art.js`: ashlar masonry tiles (irregular seamless blocks, chips, cracks, moss), soil with strata, buried stones, roots and bones; new decor `statue` (headless, faceless, winged), `cross`, `gibbet`, `shrine` (candle glow), `ruin` (broken arch), `rubble`; church and chapel get banners with the broken-ring sigil and cross finials; new foreground layer (`renderForeground`, brambles, leaning crosses, snapped spears, never in the boss arena); parallax gets a ruined cathedral with flying buttresses (far), gothic facades with lancets (mid), gibbets and leaning crosses (near).
+   - `data/stage01.json`: 16 decor entries added (visual only). `renderer.js`: draws the foreground layer after projectiles.
+   - `ui.js`: gothic panel frame (iron rim, oxblood inner line, gold corner brackets), `diamond`/`gem`/`sigil`/`rule`/`lancet` helpers, title with lancet window and sigil, diamond menu cursors, HUD: framed health bar with ticks and sigil, segmented Oath meter, gem soul bolts, framed weapon slot, boss bar with brass rails and finials, pause/death/victory headings with rules and sigil. No UI logic or commands changed.
 
 ## Test results (latest)
 - Milestone 3a: `tests/verify.mjs` 164/164 (144 old + 20 new combat-feel checks, one old bound changed: mash limit 7 -> 9 swings in 2 s because combos now cancel at the link point). `tests/playtest.mjs` 51/51. Boss bot 5/6 wins (old build: 5/6 on the same seeds, different seed lost). Full-stage skilled bot 3/3.
@@ -47,8 +54,19 @@
 - Browser suite boss-fight perf check (>= 50 fps, no frame > 120 ms) passes.
 
 ## Known issues / remaining
+- Milestone 4 art/UI is UNSEEN and UNTESTED (entry 12): open the game and look at hero, five enemies, village, title and HUD first; expect pixel-coordinate tuning (heads, hands, weapons) and some decor overlaps.
+- Milestone 4 unfinished visuals: Bellkeeper sprite, projectiles, pickups, checkpoint lantern, item icons and sky are old art; no new hurt/death poses beyond a harder recoil; foreground has no wind sway; intro screen text-only; settings only got a rule; sprite-preview tool not updated; `tests/verify.mjs` may assert old frame counts (hero idle was 4, now 6) and was not run.
 - Stage 2 and 3 not started.
 - Stagger label overlaps damage number; boss title text crowds the boss bar slightly.
 - Death screen shows the death count before the new death is added.
 - Audio never human-listened; balance never human-played.
 - No gamepad, mouse, touch, or rebinding.
+
+## 13. Milestone 5 - Stage 02: THE HOLLOW (written blind: NOT run, NOT seen, NOT tested)
+Only `node --check` on edited files and one ASCII dump of the level layout were done. No browser, no tests, no screenshots.
+- **Stage switching**: `data/stage02.json` loaded in `main.js`; `App.stages`, `makeWorld(run, stageNo)`, new command `enterHollow`. Save `run.stage` (default 1) and `meta.stage2` (unlocked, fragments, lore, sigil, bossDefeated, clears, bestTime) are additive and sanitized; old saves load unchanged (a save with the Bellkeeper beaten counts as Stage 02 unlocked).
+- **Level**: 294x34 tiles, six areas (Shaft, Sunken Nave, Chasm of the Fallen King, Crimson Archive, Drowned Vault, Antechamber + arena), 6 checkpoints, 2 hidden chambers (cracked walls), 5 lore fragments, 5 lore zones, spikes, fire, open pits.
+- **Enemies** (`src/game/enemies_hollow.js`, defs in `game.json`): Ashen Penitent (lash/spin), Crypt Gargoyle (ceiling drop, pounce, rake), Hollow Bulwark (guard, slow turn, bash/crush).
+- **Boss** (`src/game/boss_regent.js`, extends `Boss`; `boss.js` only got optional constructor params): The Veiled Regent, two phases, thrust/sweep/veilstep+rend/blood rain, phase 2 adds parryable thorn orbs and chains. Reward: Regent's Seal, +30 max HP, permanent.
+- **Art**: `sprites_hollow.js`, `world_art_hollow.js`; renderer routes by `stage.art`. Audio: `hollow` and `regent` music tracks.
+- **Known**: balance, jump spacing, sprite coordinates and fx colours are untuned guesses; expect fixes after first play.

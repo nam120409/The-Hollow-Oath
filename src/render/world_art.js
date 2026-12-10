@@ -6,57 +6,79 @@ import { TILE, VIEW_W, VIEW_H } from '../core/util.js';
 const clearRect = (p, x, y, w, h) => p.g.clearRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
 
 // ============================================================================ TILES
-const THEMES = {
-  1: { // earth: dead village ground
-    top: '#4a3a30', topHi: '#6a5a46', body: '#2e231d', bodyHi: '#3d2f26', rock: '#54483c', deep: '#1c1511', tuft: '#5a5238',
+export const THEMES = {
+  1: { // earth: dead village ground, ash-grey soil with pale bone-dry grass
+    top: '#463a30', topHi: '#6a5c48', body: '#2c221c', bodyHi: '#3c2f26', rock: '#52483c', deep: '#171210', tuft: '#5e5638', moss: '#3a4230', bone: '#a8a08a',
   },
   2: { // stone: church grounds
-    top: '#4a4858', topHi: '#6b6980', body: '#2a2933', bodyHi: '#3a3945', rock: '#4a4858', deep: '#1a1920', tuft: '#3a3945',
+    top: '#464454', topHi: '#6b6980', body: '#2a2933', bodyHi: '#3a3945', rock: '#34333f', deep: '#15141b', tuft: '#3a3945', moss: '#34402f', bone: '#a8a08a',
   },
   3: { // ruin masonry
-    top: '#545262', topHi: '#777485', body: '#3a3945', bodyHi: '#4a4658', rock: '#2a2933', deep: '#1f1e27', tuft: '#3a4034',
+    top: '#545262', topHi: '#7a7788', body: '#3a3945', bodyHi: '#4a4658', rock: '#2a2933', deep: '#1a1920', tuft: '#3a4034', moss: '#3a4634', bone: '#a8a08a',
   },
-  4: { top: '#6e4a38', topHi: '#8a6347', body: '#54382b', bodyHi: '#6e4a38', rock: '#3d2a22', deep: '#2a1c18', tuft: '#3d2a22' },
-  5: { top: '#6e5a4a', topHi: '#8a7260', body: '#54483c', bodyHi: '#6e5a4a', rock: '#3a322a', deep: '#2a221c', tuft: '#3a322a' },
+  4: { top: '#6e4a38', topHi: '#8a6347', body: '#54382b', bodyHi: '#6e4a38', rock: '#3d2a22', deep: '#2a1c18', tuft: '#3d2a22', moss: '#3a4230', bone: '#a8a08a' },
+  5: { top: '#6e5a4a', topHi: '#8a7260', body: '#4a3f36', bodyHi: '#5e5046', rock: '#3a322a', deep: '#241d18', tuft: '#3a322a', moss: '#3a4230', bone: '#a8a08a' },
 };
 
-function tileBody(th, rng, pattern) {
-  const p = new Pix(TILE, TILE);
-  p.rect(0, 0, TILE, TILE, th.body);
-  if (pattern === 'brick') {
-    for (let y = 0; y < TILE; y += 4) {
-      p.rect(0, y, TILE, 1, th.deep);
-      const off = (y / 4) % 2 ? 4 : 0;
-      for (let x = off; x < TILE; x += 8) p.rect(x, y, 1, 4, th.deep);
-      for (let x = off + 1; x < TILE; x += 8) if (rng() < 0.5) p.rect(x, y + 1, 6, 1, th.bodyHi);
+/** Split 16 px into block widths (5..9) so rows tile seamlessly left to right. */
+function partition(rng) {
+  const out = []; let rem = TILE;
+  while (rem > 0) { let w = Math.min(rem, 5 + ((rng() * 5) | 0)); if (rem - w > 0 && rem - w < 5) w = rem; out.push(w); rem -= w; }
+  return out;
+}
+
+/** Ashlar masonry: irregular blocks, lit top-left edges, mortar, chips, cracks and moss. */
+function ashlar(p, th, rng, y0, rows) {
+  let y = y0;
+  for (const h of rows) {
+    let x = 0;
+    for (const w of partition(rng)) {
+      const s = rng(), col = s < 0.4 ? th.body : s < 0.75 ? th.bodyHi : th.rock;
+      p.rect(x, y, w, h, col);
+      p.rect(x, y, w, 1, th.bodyHi); p.rect(x, y, 1, h, th.bodyHi);               // lit top and left edges
+      p.rect(x + w - 1, y, 1, h, th.deep); p.rect(x, y + h - 1, w, 1, th.deep);   // mortar right and below
+      if (rng() < 0.45) p.px(x + 1 + ((rng() * (w - 3)) | 0), y + 1 + ((rng() * (h - 3)) | 0), th.deep);   // chip
+      if (rng() < 0.14) { const cx = x + 2 + ((rng() * (w - 4)) | 0); p.px(cx, y + 1, th.deep); p.px(cx + 1, y + 2, th.deep); if (h > 4) p.px(cx, y + 3, th.deep); }
+      if (rng() < 0.12) { const cx = x + 1 + ((rng() * (w - 3)) | 0); p.px(cx, y + 1, th.moss); p.px(cx + 1, y + 1, th.moss); p.px(cx, y + 2, th.moss); }
+      x += w;
     }
-  } else {
-    for (let i = 0; i < 9; i++) { const x = (rng() * 14) | 0, y = (rng() * 14) | 0; p.rect(x, y, 2 + ((rng() * 2) | 0), 1 + ((rng() * 2) | 0), rng() < 0.5 ? th.bodyHi : th.rock); }
+    y += h;
+  }
+}
+
+export function tileBody(th, rng, pattern) {
+  const p = new Pix(TILE, TILE);
+  if (pattern === 'brick') { p.rect(0, 0, TILE, TILE, th.deep); ashlar(p, th, rng, 0, [5, 5, 6]); }
+  else {
+    p.rect(0, 0, TILE, TILE, th.body);
+    for (let i = 0; i < 3; i++) { const y = 2 + i * 5 + ((rng() * 3) | 0), x = (rng() * 8) | 0; p.rect(x, y, 5 + ((rng() * 7) | 0), 1, th.deep); }   // strata
+    for (let i = 0; i < 6; i++) { const x = (rng() * 13) | 0, y = (rng() * 13) | 0, w = 2 + ((rng() * 3) | 0), h = 2 + ((rng() * 2) | 0); p.rect(x, y, w, h, th.rock); p.px(x, y, th.bodyHi); p.px(x + w - 1, y + h - 1, th.deep); }   // buried stones
     for (let i = 0; i < 4; i++) p.px((rng() * 16) | 0, (rng() * 16) | 0, th.deep);
+    if (rng() < 0.22) { const x = 1 + ((rng() * 9) | 0), y = 3 + ((rng() * 9) | 0); p.rect(x, y, 4, 1, th.bone); p.px(x + 1, y + 1, th.bone); p.px(x + 3, y - 1, th.bone); }   // a buried rib: the village's dead
+    if (rng() < 0.3) { const x = (rng() * 14) | 0; p.line(x, 0, x + 2, 6 + ((rng() * 5) | 0), th.tuft, 1); }                                                       // roots
   }
   return p.canvas;
 }
 
-function tileTop(th, rng, pattern, id) {
+export function tileTop(th, rng, pattern, id) {
   const p = new Pix(TILE, TILE);
-  p.rect(0, 0, TILE, TILE, th.body);
   if (pattern === 'brick') {
-    for (let y = 4; y < TILE; y += 4) {
-      p.rect(0, y, TILE, 1, th.deep);
-      const off = (y / 4) % 2 ? 4 : 0;
-      for (let x = off; x < TILE; x += 8) p.rect(x, y, 1, 4, th.deep);
-    }
-    p.rect(0, 0, TILE, 4, th.top); p.rect(0, 0, TILE, 1, th.topHi); p.rect(0, 3, TILE, 1, th.deep);
-    for (let x = 4; x < TILE; x += 7) p.rect(x, 0, 1, 3, th.deep);
+    p.rect(0, 0, TILE, TILE, th.deep); ashlar(p, th, rng, 4, [4, 4, 4]);
+    p.rect(0, 0, TILE, 4, th.top); p.rect(0, 0, TILE, 1, th.topHi); p.rect(0, 3, TILE, 1, th.deep);       // cap course
+    let x = 0; for (const w of partition(rng)) { x += w; p.rect(x - 1, 1, 1, 2, th.deep); }               // cap joints
+    p.px(0, 1, th.topHi);
+    for (let i = 0; i < 2; i++) if (rng() < 0.5) { const mx = (rng() * 13) | 0; p.rect(mx, 0, 3, 1, th.moss); p.px(mx + 1, 1, th.moss); }
+    if (rng() < 0.25) p.px((rng() * 15) | 0, 1, th.deep);
   } else {
-    for (let i = 0; i < 6; i++) { const x = (rng() * 14) | 0, y = 5 + ((rng() * 9) | 0); p.rect(x, y, 2, 1 + ((rng() * 2) | 0), rng() < 0.5 ? th.bodyHi : th.rock); }
-    p.rect(0, 0, TILE, 4, th.top); p.rect(0, 0, TILE, 1, th.topHi);
-    for (let x = 0; x < TILE; x++) { const h = 3 + (((rng() * 3) | 0)); p.rect(x, 3, 1, h - 3 + 1, th.top); }
-    for (let i = 0; i < 3; i++) { const x = (rng() * 15) | 0; p.px(x, -0, th.tuft); p.rect(x, 0, 1, 1, th.topHi); }
-    // dead grass tufts
+    p.rect(0, 0, TILE, TILE, th.body);
+    for (let i = 0; i < 3; i++) { const y = 6 + i * 4 + ((rng() * 2) | 0); p.rect((rng() * 6) | 0, y, 4 + ((rng() * 6) | 0), 1, th.deep); }
+    for (let i = 0; i < 4; i++) { const x = (rng() * 13) | 0, y = 6 + ((rng() * 8) | 0); p.rect(x, y, 3, 2, th.rock); p.px(x, y, th.bodyHi); }
+    for (let x = 0; x < TILE; x++) { const h = 3 + ((rng() * 3) | 0); p.rect(x, 0, 1, h, th.top); p.px(x, h, th.deep); }     // ragged turf edge
+    p.rect(0, 0, TILE, 1, th.topHi);
+    for (let i = 0; i < 4; i++) { const x = (rng() * 15) | 0; p.px(x, 0, th.tuft); if (rng() < 0.5) p.px(x + 1, 1, th.tuft); }   // dead grass
     if (id % 2 === 0) { const x = 2 + ((rng() * 11) | 0); p.px(x, 0, th.tuft); p.px(x + 1, 0, th.tuft); }
-    // little stones on top
-    for (let i = 0; i < 2; i++) p.px((rng() * 16) | 0, 1, th.rock);
+    if (rng() < 0.3) p.px((rng() * 16) | 0, 1, th.bone);                                                                      // a knucklebone in the topsoil
+    for (let i = 0; i < 2; i++) p.px((rng() * 16) | 0, 1 + ((rng() * 2) | 0), th.rock);
   }
   return p.canvas;
 }
@@ -111,7 +133,7 @@ export function buildTileset() {
   return ts;
 }
 
-function hash(x, y) { let h = (x * 374761393 + y * 668265263) >>> 0; h = (h ^ (h >> 13)) * 1274126177 >>> 0; return (h ^ (h >> 16)) >>> 0; }
+export function hash(x, y) { let h = (x * 374761393 + y * 668265263) >>> 0; h = (h ^ (h >> 13)) * 1274126177 >>> 0; return (h ^ (h >> 16)) >>> 0; }
 
 /** Render all static (non-animated) tiles of the level into one canvas. */
 export function renderTileLayer(level, ts, canvas) {
@@ -135,7 +157,7 @@ export function renderTileLayer(level, ts, canvas) {
         if (!tm.solidAt(tx - 1, ty) && tx > 0) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x, y, 1, TILE); g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(x + 1, y, 1, TILE); }
         if (!tm.solidAt(tx + 1, ty) && tx < tm.w - 1) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + TILE - 1, y, 1, TILE); }
         if (!tm.solidAt(tx, ty + 1) && ty < tm.h - 1) { g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(x, y + TILE - 1, TILE, 1); }
-        if (!exposed) { g.fillStyle = `rgba(0,0,0,${Math.min(0.5, (ty - 12) * 0.1 + 0.05)})`; g.fillRect(x, y, TILE, TILE); }
+        if (!exposed) { g.fillStyle = `rgba(0,0,0,${Math.max(0, Math.min(0.5, (ty - (level.data.shadeFrom ?? 12)) * 0.1 + 0.05))})`; g.fillRect(x, y, TILE, TILE); }
       } else if (t === TT.ONEWAY) g.drawImage(ts.wood[(tx + ty) & 1], x, y);
       else if (t === TT.SPIKES) g.drawImage(ts.spikes, x, y);
       else if (t === TT.BREAKABLE) g.drawImage(ts.breakable, x, y);
@@ -148,7 +170,7 @@ export function renderTileLayer(level, ts, canvas) {
 // ============================================================================ DECOR
 const GROUND = 192;
 
-function brickRow(p, x, y, w, h, base, line, hi, rng) {
+export function brickRow(p, x, y, w, h, base, line, hi, rng) {
   p.rect(x, y, w, h, base);
   for (let yy = 0; yy < h; yy += 5) {
     p.rect(x, y + yy, w, 1, line);
@@ -273,6 +295,8 @@ function drawChapel(p, X, wt, rng) {
     for (let i = 0; i < 6; i++) { p.rect(x + 2 + (i % 2) * 5, y + 10 + ((i / 2) | 0) * 9, 4, 7, i % 3 === 0 ? '#7a0e1e' : i % 3 === 1 ? '#1b3a5a' : '#6b4a10'); }
     p.rect(x + 6, y - 2, 2, 42, '#2a2933');
   }
+  // wheel cross on the gable and hanging banner
+  p.rect(X + w / 2 - 1, gy - h - 44, 3, 10, '#777485'); p.rect(X + w / 2 - 4, gy - h - 40, 9, 2, '#777485'); drawBanner(p, X + 8, gy - h + 8, 24);
   // door
   p.rect(X + w / 2 - 8, gy - 30, 16, 30, '#0b0a10'); p.tri(X + w / 2 - 8, gy - 30, X + w / 2 + 8, gy - 30, X + w / 2, gy - 42, '#0b0a10');
   p.rect(X + w / 2 - 10, gy - 4, 20, 4, '#2a2933');
@@ -320,8 +344,105 @@ function drawChurch(p, X, wt, rng) {
   // buttresses & steps
   for (const bx of [X + 28, X + W - 40]) brickRow(p, bx, gy - 70, 12, 70, '#3d3c4a', line, stoneHi, rng);
   for (let s = 0; s < 3; s++) p.rect(cx - 28 - s * 6, gy - 3 + s, 56 + s * 12, 3, '#3a3945');
+  // tattered banners with the broken-ring sigil either side of the door, and a pinnacle cross over the facade
+  drawBanner(p, cx - 56, gy - 128, 30); drawBanner(p, cx + 48, gy - 128, 26);
+  p.rect(cx - 1, gy - ft - 52, 3, 12, '#a19eb0'); p.rect(cx - 4, gy - ft - 48, 9, 2, '#a19eb0');
   // gargoyles
   for (const gx of [cx - fw / 2 - 2, cx + fw / 2 - 6]) { p.rect(gx, gy - 118, 8, 5, '#545262'); p.px(gx + 6, gy - 120, '#a19eb0'); p.px(gx + 7, gy - 121, '#a19eb0'); p.px(gx + 6, gy - 117, '#d42a3c'); }
+}
+
+// ---------------------------------------------------------------------------- milestone 4: religious monuments + storytelling props
+const STONE = { base: '#4a4658', hi: '#6b6980', lo: '#2a2933', deep: '#1a1920', moss: '#3a4634' };
+
+/** Praying saint on a plinth. v0 headless (the head lies at its feet), v1 hooded and faceless, v2 winged with a snapped wing. */
+function drawStatue(p, X, v) {
+  const gy = GROUND, cx = X + 10, S = STONE;
+  p.rect(X + 1, gy - 10, 18, 10, S.base); p.rect(X + 1, gy - 10, 18, 1, S.hi); p.rect(X + 1, gy - 1, 18, 1, S.deep); p.rect(X + 18, gy - 10, 1, 10, S.lo);
+  p.rect(X, gy - 12, 20, 2, S.hi); p.rect(X, gy - 11, 20, 1, S.base);
+  p.px(X + 5, gy - 6, S.deep); p.px(X + 6, gy - 5, S.deep); p.px(X + 14, gy - 7, S.moss); p.px(X + 15, gy - 7, S.moss);
+  if (v === 2) { // one intact wing, one snapped stump
+    for (let i = 0; i < 20; i++) { p.line(cx - 4, gy - 40 + i * 0.5, cx - 12 - (i > 6 ? 2 : 0), gy - 52 + i * 1.3, i % 3 ? S.lo : S.base, 1); }
+    p.tri(cx - 5, gy - 38, cx - 14, gy - 54, cx - 4, gy - 52, S.lo);
+    p.rect(cx + 3, gy - 38, 4, 3, S.lo); p.px(cx + 6, gy - 36, S.deep);
+  }
+  for (let r = 0; r < 27; r++) {                              // robe: wide hem narrowing to the shoulders, with vertical folds
+    const w = Math.round(14 - r * 0.22), x0 = cx - (w >> 1), y = gy - 13 - r;
+    p.rect(x0, y, w, 1, S.base); p.px(x0 + w - 1, y, S.hi); p.px(x0, y, S.lo);
+    for (let f = 3; f < w - 2; f += 4) p.px(x0 + f, y, S.lo);
+  }
+  p.rect(cx - 5, gy - 42, 10, 3, S.base); p.rect(cx - 5, gy - 42, 10, 1, S.hi);   // shoulders
+  p.rect(cx - 1, gy - 36, 3, 5, S.hi); p.px(cx, gy - 34, S.lo);                    // clasped hands
+  if (v === 0) { p.rect(cx - 2, gy - 45, 4, 3, S.base); p.px(cx - 2, gy - 46, S.base); p.px(cx + 1, gy - 46, S.base); p.disc(X + 15, gy - 13, 2, S.hi); p.px(X + 15, gy - 13, S.lo); }   // neck stump, fallen head
+  else { p.disc(cx, gy - 46, 3, S.base); p.rect(cx - 4, gy - 46, 2, 7, S.base); p.rect(cx - 1, gy - 47, 4, 4, S.deep); p.px(cx + 3, gy - 49, S.hi); }              // deep hood, void where the face was
+  for (let i = 0; i < 3; i++) p.px(X + 2 + i * 6, gy - 13, i % 2 ? '#7a0e1e' : '#4a0a14');                                                                      // wilted offerings
+}
+
+/** Tall wayside cross: ringed head, stepped base, chain draped across the arms. v1 is snapped and leaning. */
+function drawCross(p, X, v) {
+  const gy = GROUND, cx = X + 11, S = STONE;
+  for (let s = 0; s < 3; s++) { p.rect(cx - 10 + s * 3, gy - 4 - s * 3, 20 - s * 6, 3, s % 2 ? S.base : S.lo); p.rect(cx - 10 + s * 3, gy - 4 - s * 3, 20 - s * 6, 1, S.hi); }
+  const top = v === 1 ? 26 : 48;
+  for (let y = 0; y < top; y++) { p.rect(cx - 2, gy - 13 - y, 4, 1, S.base); p.px(cx + 1, gy - 13 - y, S.hi); p.px(cx - 2, gy - 13 - y, S.lo); }
+  if (v === 1) { p.rect(cx - 2, gy - 40, 3, 2, S.base); p.px(cx - 1, gy - 41, S.base); p.rect(X + 14, gy - 12, 7, 3, S.base); p.px(X + 20, gy - 12, S.hi); return; }
+  const ay = gy - 46;
+  p.rect(cx - 11, ay, 22, 4, S.base); p.rect(cx - 11, ay, 22, 1, S.hi); p.rect(cx - 11, ay + 3, 22, 1, S.lo);
+  p.ellipse(cx, ay + 2, 8, 8, S.base); p.ellipse(cx, ay + 2, 5, 5, '#0b0a10'); p.rect(cx - 2, ay - 6, 4, 16, S.base); p.rect(cx - 8, ay, 16, 4, S.base);   // ringed crossing, pierced
+  p.px(cx - 7, ay - 5, S.hi); p.px(cx + 6, ay - 5, S.hi);
+  for (let i = 0; i < 4; i++) p.px(cx - 1 + (i % 2), ay - 2 + i, S.deep);                                                                                 // engraved line
+  for (let i = -10; i <= 10; i++) p.px(cx + i, ay + 4 + Math.round(Math.sin((i + 10) / 20 * Math.PI) * 4), i % 2 ? '#545262' : '#2a2933');                 // draped chain
+  p.rect(cx - 1, ay + 8, 3, 4, '#3d2a22'); p.px(cx, ay + 9, '#a8761a');                                                                                  // hanging reliquary
+  p.px(cx - 10, gy - 13, S.moss); p.px(cx - 9, gy - 13, S.moss);
+}
+
+/** Iron gibbet: chained cage holding a seated skeleton, a crow on the arm. */
+function drawGibbet(p, X) {
+  const gy = GROUND, W = '#2a1c18', Wh = '#54382b', I = '#545262';
+  p.rect(X + 2, gy - 60, 4, 60, W); p.rect(X + 2, gy - 60, 1, 60, Wh); p.rect(X, gy - 3, 8, 3, '#3a3945');
+  p.rect(X + 2, gy - 62, 28, 3, W); p.rect(X + 2, gy - 62, 28, 1, Wh); p.line(X + 5, gy - 44, X + 15, gy - 59, W, 2);
+  for (let i = 0; i < 9; i++) p.px(X + 26 + (i % 2) * 0, gy - 59 + i, i % 2 ? I : '#2a2933');                    // chain
+  const cx = X + 26, cy = gy - 49;
+  p.ellipse(cx, cy + 8, 6, 9, '#0b0a10');                                                                       // dark inside the cage
+  p.px(cx - 1, cy + 1, '#cfcbd8'); p.px(cx, cy + 1, '#cfcbd8'); p.px(cx - 1, cy + 2, '#cfcbd8'); p.px(cx, cy + 2, '#a19eb0');   // skull
+  for (let i = 0; i < 3; i++) p.rect(cx - 2, cy + 4 + i * 2, 4, 1, '#a19eb0'); p.rect(cx, cy + 3, 1, 8, '#777485');                 // ribs and spine
+  for (let a = -2; a <= 2; a++) p.line(cx + a * 3, cy - 1, cx + a * 2, cy + 17, I, 1);                                  // bars
+  for (const y of [cy - 1, cy + 5, cy + 11, cy + 17]) p.rect(cx - 6, y, 13, 1, '#3a3945');
+  p.rect(cx - 2, cy - 4, 5, 3, I); p.px(cx, cy - 5, I);                                                          // ring and cap
+  p.px(X + 14, gy - 64, '#0b0a10'); p.px(X + 15, gy - 65, '#0b0a10'); p.rect(X + 13, gy - 63, 4, 1, '#0b0a10'); p.px(X + 17, gy - 64, '#545262'); // crow
+}
+
+/** Roadside shrine: pointed niche, a skull offering, candle stubs (animated glow registered by the caller). */
+function drawShrine(p, X) {
+  const gy = GROUND, S = STONE;
+  brickRow(p, X + 2, gy - 22, 14, 22, S.base, S.deep, S.hi, Math.random);
+  p.tri(X, gy - 22, X + 18, gy - 22, X + 9, gy - 36, S.lo); p.tri(X + 2, gy - 22, X + 16, gy - 22, X + 9, gy - 33, S.base);
+  p.rect(X + 8, gy - 38, 2, 5, S.hi); p.rect(X + 6, gy - 36, 6, 1, S.hi);
+  p.rect(X + 5, gy - 19, 8, 12, '#0b0a10'); p.tri(X + 5, gy - 19, X + 13, gy - 19, X + 9, gy - 25, '#0b0a10');
+  p.disc(X + 9, gy - 11, 2, '#cfcbd8'); p.px(X + 8, gy - 11, '#0b0a10'); p.px(X + 10, gy - 11, '#0b0a10'); p.rect(X + 8, gy - 9, 3, 1, '#a19eb0');
+  p.rect(X + 5, gy - 8, 2, 3, '#a19eb0'); p.rect(X + 12, gy - 9, 2, 4, '#a19eb0'); p.px(X + 6, gy - 9, '#ffd75a'); p.px(X + 13, gy - 10, '#ffd75a');   // candle stubs
+  p.rect(X + 1, gy - 3, 16, 3, S.lo);
+}
+
+/** Broken gothic arch: two clustered piers, a pointed arch that stops half way. */
+function drawRuinArch(p, X, wt, rng) {
+  const gy = GROUND, w = wt * TILE, S = STONE, h = 84;
+  for (const px_ of [X, X + w - 12]) { brickRow(p, px_, gy - h, 12, h, S.base, S.deep, S.hi, rng); p.rect(px_ - 2, gy - h - 3, 16, 4, S.hi); p.rect(px_ - 2, gy - 6, 16, 6, S.lo); p.rect(px_ + 11, gy - h, 1, h, S.deep); }
+  const mid = X + w / 2, spring = gy - h - 3;
+  for (let i = 0; i < 26; i++) { const t = i / 25; const lx = X + 12 + (mid - X - 12) * t, ly = spring - Math.sin(t * Math.PI / 2) * 18; p.rect(lx, ly, 3, 4, S.base); p.px(lx, ly, S.hi); }   // left voussoirs reach the apex
+  for (let i = 0; i < 11; i++) { const t = i / 25; const rx = X + w - 12 - (X + w - 12 - mid) * t, ry = spring - Math.sin(t * Math.PI / 2) * 18; p.rect(rx - 3, ry, 3, 4, S.base); p.px(rx - 3, ry, S.hi); }   // right side snaps off
+  for (let i = 0; i < 5; i++) p.rect(X + 14 + ((rng() * (w - 30)) | 0), gy - 4, 5 + ((rng() * 5) | 0), 4, i % 2 ? S.lo : S.base);                                         // fallen stones
+  p.px(X + 4, gy - 40, S.moss); p.rect(X + 3, gy - 41, 3, 1, S.moss);
+}
+
+function drawRubble(p, X, wt, rng) {
+  const gy = GROUND;
+  for (let i = 0; i < wt * 5; i++) { const x = X + ((rng() * wt * TILE) | 0), h = 2 + ((rng() * 4) | 0), w = 3 + ((rng() * 5) | 0); p.rect(x, gy - h, w, h, rng() < 0.5 ? '#3a3945' : '#2a2933'); p.rect(x, gy - h, w, 1, '#545262'); }
+  for (let i = 0; i < 3; i++) { const x = X + ((rng() * wt * TILE) | 0); p.rect(x, gy - 2, 5, 1, '#a8a08a'); p.px(x + 4, gy - 3, '#a8a08a'); }          // scattered bones
+}
+
+function drawBanner(p, x, y, len) {  // tattered crimson banner with a broken-ring sigil
+  for (let i = 0; i < len; i++) { const w = i > len - 6 ? (i % 2 ? 8 : 6) : 8; p.rect(x, y + i, w, 1, i % 4 === 3 ? '#4a0a14' : '#7a0e1e'); p.px(x + w - 1, y + i, '#4a0a14'); }
+  p.rect(x - 1, y - 1, 10, 2, '#3d2a22');
+  for (const [dx, dy] of [[2, 6], [3, 6], [4, 6], [2, 7], [5, 7], [2, 8], [3, 8], [4, 8], [5, 8]]) p.px(x + dx, y + dy, '#a8761a');
 }
 
 export function renderDecor(level, canvas) {
@@ -344,9 +465,50 @@ export function renderDecor(level, canvas) {
       case 'chapel': drawChapel(p, X, d.w, rng); break;
       case 'church': drawChurch(p, X, d.w, rng); anim.push({ t: 'rose', x: X + (d.w * TILE) / 2, y: GROUND - 176 + 74 }); break;
       case 'brazier': drawBrazier(p, X); anim.push({ t: 'brazier', x: X + 6, y: GROUND - 20 }); break;
+      case 'statue': drawStatue(p, X, d.v || 0); break;
+      case 'cross': drawCross(p, X, d.v || 0); break;
+      case 'gibbet': drawGibbet(p, X); break;
+      case 'shrine': drawShrine(p, X); anim.push({ t: 'lamp', x: X + 9, y: GROUND - 10 }); break;
+      case 'ruin': drawRuinArch(p, X, d.w || 6, rng); break;
+      case 'rubble': drawRubble(p, X, d.w || 3, rng); break;
     }
   }
   return { canvas: c, anim };
+}
+
+// ============================================================================ FOREGROUND (drawn in front of the actors)
+/** Sparse, dark, low silhouettes in front of the player: thorn brambles, leaning cenotaph crosses, snapped spears. Never above 12 px. */
+export function renderForeground(level, canvas) {
+  const W = level.width, H = level.height;
+  const c = canvas || makeCanvas(W, H);
+  const p = new Pix(W, H); p.canvas = c; p.g = c.getContext('2d'); p.g.imageSmoothingEnabled = false; p.g.clearRect(0, 0, W, H);
+  const rng = artRng(777), gy = GROUND + 1, ink = '#0b0709', hi = '#2a1018';
+  const arena = level.data && level.data.boss && level.data.boss.arena ? level.data.boss.arena[0] * TILE : W;
+  let x = 7 * TILE;
+  while (x < W - 6 * TILE) {
+    const kind = rng();
+    if (x > arena - 6 * TILE) break;                                                    // keep the boss arena clean
+    if (kind < 0.5) { // thorn bramble
+      const n = 5 + ((rng() * 4) | 0);
+      for (let i = 0; i < n; i++) {
+        const ang = -Math.PI / 2 + (rng() - 0.5) * 2.2, len = 5 + rng() * 7, sx = x + i * 3;
+        p.line(sx, gy, sx + Math.cos(ang) * len, gy + Math.sin(ang) * len, ink, 1);
+        p.px(sx + Math.cos(ang) * len, gy + Math.sin(ang) * len - 1, hi);
+        if (rng() < 0.5) p.px(sx + Math.cos(ang) * len * 0.6 + 1, gy + Math.sin(ang) * len * 0.6, ink);
+      }
+      p.rect(x - 1, gy - 2, n * 3 + 2, 3, ink);
+      if (rng() < 0.4) p.px(x + 4, gy - 4, '#7a0e1e');                                   // a single dark berry
+    } else if (kind < 0.8) { // leaning cross
+      const lean = rng() < 0.5 ? -1 : 1, h = 9 + ((rng() * 4) | 0);
+      p.line(x, gy, x + lean * 2, gy - h, ink, 2); p.line(x - 3 + lean, gy - h + 3, x + 4 + lean * 2, gy - h + 2, ink, 2);
+      p.px(x - 1, gy - h + 1, hi); p.rect(x - 3, gy - 2, 8, 3, ink);
+    } else { // snapped spear and a rag
+      p.line(x, gy, x + 3, gy - 12, ink, 1); p.px(x + 3, gy - 13, hi); p.rect(x + 1, gy - 8, 4, 3, '#2a0a10'); p.px(x + 5, gy - 7, '#2a0a10');
+      p.rect(x - 2, gy - 2, 7, 3, ink);
+    }
+    x += (7 + ((rng() * 10) | 0)) * TILE * 0.8;
+  }
+  return c;
 }
 
 // ============================================================================ PARALLAX
@@ -408,6 +570,14 @@ export function buildParallax(levelW) {
       p.px(tx + tw / 2, by - th - tw * 1.2 - 3, '#2e0e1a'); p.rect(tx + tw / 2, by - th - tw * 1.2 - 8, 1, 6, body);
       for (let k = 0; k < 2; k++) p.rect(tx + tw / 2 - 1, by - th + 12 + k * 18, 2, 5, rng() < 0.5 ? '#a8461a' : '#4a1a14');
     }
+    // distant ruined cathedral: nave, pier pinnacles, flying buttresses, a few lit lancets
+    const kx = Math.round(w * 0.2);
+    p.rect(kx - 44, by - 44, 88, 48, body); p.rect(kx - 44, by - 44, 88, 2, hi);
+    for (let i = 0; i < 5; i++) {
+      const bx = kx - 44 + i * 21;
+      p.rect(bx, by - 58, 4, 62, body); p.rect(bx, by - 58, 1, 62, hi); p.tri(bx - 1, by - 58, bx + 5, by - 58, bx + 2, by - 72, body);
+      if (i < 4) { p.line(bx + 4, by - 55, bx + 19, by - 46, body, 2); p.line(bx + 4, by - 50, bx + 19, by - 44, body, 1); p.rect(bx + 9, by - 34, 3, 10, rng() < 0.5 ? '#a8461a' : '#4a1a14'); p.tri(bx + 9, by - 34, bx + 12, by - 34, bx + 10, by - 38, '#4a1a14'); }
+    }
     // fog line at base
     for (let y2 = h - 26; y2 < h; y2++) p.rect(0, y2, w, 1, `rgba(120,30,40,${(y2 - (h - 26)) / 26 * 0.55})`);
   }, 11);
@@ -417,7 +587,7 @@ export function buildParallax(levelW) {
     let x = 10;
     while (x < w - 40) {
       const kind = rng();
-      if (kind < 0.6) { // house
+      if (kind < 0.45) { // house
         const bw = 36 + ((rng() * 36) | 0), bh = 26 + ((rng() * 26) | 0);
         p.rect(x, gy - bh, bw, bh, col);
         // broken roof
@@ -427,12 +597,20 @@ export function buildParallax(levelW) {
         for (let k = 0; k < 3; k++) p.rect(x + 6 + k * 12, gy - bh + 10, 4, 6, '#0d0508');
         if (rng() < 0.35) p.rect(x + ((rng() * (bw - 6)) | 0), gy - bh + 14, 3, 4, '#7a3018');
         x += bw + 8 + ((rng() * 40) | 0);
-      } else if (kind < 0.8) { // spire
+      } else if (kind < 0.62) { // spire
         const bw = 16 + ((rng() * 8) | 0), bh = 60 + ((rng() * 40) | 0);
         p.rect(x, gy - bh, bw, bh, col); p.tri(x - 2, gy - bh, x + bw + 2, gy - bh, x + bw / 2, gy - bh - 34, col);
         p.rect(x + bw / 2 - 1, gy - bh - 40, 2, 8, col); p.rect(x + bw / 2 - 3, gy - bh - 37, 6, 1, col);
         p.rect(x + bw / 2 - 2, gy - bh + 12, 4, 9, '#0d0508');
         x += bw + 30 + ((rng() * 50) | 0);
+      } else if (kind < 0.82) { // gothic facade with a lancet and a rose
+        const bw = 34 + ((rng() * 18) | 0), bh = 56 + ((rng() * 30) | 0), op = '#0d0508';
+        p.rect(x, gy - bh, bw, bh, col);
+        for (let k = 0; k < bw; k += 4) p.rect(x + k, gy - bh - ((k * 5) % 7), 4, 4 + ((k * 5) % 7), col);               // broken parapet
+        p.rect(x + bw / 2 - 4, gy - bh + 22, 8, 26, op); p.tri(x + bw / 2 - 4, gy - bh + 22, x + bw / 2 + 4, gy - bh + 22, x + bw / 2, gy - bh + 10, op);
+        p.disc(x + bw / 2, gy - bh + 8, 4, op); if (rng() < 0.4) p.px(x + bw / 2, gy - bh + 8, '#7a3018');
+        p.rect(x - 3, gy - bh + 8, 4, bh - 8, col); p.rect(x + bw - 1, gy - bh + 8, 4, bh - 8, col);                       // buttresses
+        x += bw + 26 + ((rng() * 40) | 0);
       } else { // ruined wall
         const bw = 24 + ((rng() * 30) | 0);
         for (let k = 0; k < bw; k += 3) p.rect(x + k, gy - 12 - ((rng() * 18) | 0), 3, 40, col);
@@ -447,13 +625,21 @@ export function buildParallax(levelW) {
     const w = p.w, h = p.h, gy = h - 2;
     let x = 30 + rng() * 40;
     while (x < w - 20) {
-      if (rng() < 0.7) {
+      const nk = rng();
+      if (nk < 0.55) {
         const th = 50 + rng() * 60, sx = x;
         p.line(sx, gy, sx + (rng() - 0.5) * 6, gy - th, col, 4);
         branch(p, sx, gy - th, -Math.PI / 2 - 0.4, 22 + rng() * 10, 3, 5, rng, col, col);
         branch(p, sx, gy - th * 0.6, -Math.PI / 2 + 0.8, 18, 2, 4, rng, col, col);
         branch(p, sx, gy - th * 0.7, -Math.PI / 2 - 1.1, 16, 2, 4, rng, col, col);
         x += 70 + rng() * 130;
+      } else if (nk < 0.72) { // gibbet: post, arm, chain and a caged shape
+        p.rect(x, gy - 70, 3, 72, col); p.rect(x, gy - 71, 26, 3, col); p.line(x + 2, gy - 52, x + 12, gy - 69, col, 2);
+        p.rect(x + 22, gy - 68, 1, 8, col); p.ellipse(x + 22, gy - 52, 5, 9, col); p.rect(x + 18, gy - 61, 9, 1, '#1c0a12'); p.rect(x + 18, gy - 52, 9, 1, '#1c0a12');
+        x += 120 + rng() * 120;
+      } else if (nk < 0.86) { // leaning grave crosses
+        for (let k = 0; k < 3; k++) { const cx0 = x + k * 14, ch = 22 + rng() * 14, ln = (rng() - 0.5) * 6; p.line(cx0, gy, cx0 + ln, gy - ch, col, 3); p.line(cx0 - 6 + ln, gy - ch + 7, cx0 + 6 + ln, gy - ch + 6, col, 3); }
+        x += 110 + rng() * 100;
       } else { for (let k = 0; k < 6; k++) { p.rect(x + k * 9, gy - 16 - rng() * 6, 3, 22, col); } p.rect(x - 2, gy - 12, 56, 2, col); x += 90 + rng() * 80; }
     }
     p.rect(0, gy - 2, w, 4, col);

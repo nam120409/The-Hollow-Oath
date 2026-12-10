@@ -193,12 +193,31 @@ export class AudioEngine {
           if (i % 32 === 24 && !menu) this.noise(1.6, 'lowpass', 300, 120, 0.05, at, { bus, a: 0.5 }); // distant rumble
         },
       };
-    } else { // boss
-      const d = drone(midi(33), 0.2); wind(0.04, 1400);
-      const bass = [33, 33, 36, 33, 31, 33, 36, 38];
-      const chord = [[57, 60, 64], [55, 58, 62], [53, 57, 60], [55, 59, 62]];
+    } else if (name === 'hollow') {
+      // Stage 02 ambience: a deeper, slower drone, hollow wind, a distant choir-like pad and sparse dripping bells.
+      drone(midi(31), 0.18); wind(0.07, 520);
+      const scale = [55, 56, 58, 60, 62, 63, 67];
+      let mi = 2;
       tr = {
-        stepLen: 60 / 92 / 4,
+        stepLen: 60 / 46 / 2,
+        step: (i, at) => {
+          if (i % 16 === 0) this.osc('sine', midi(23), midi(22), 3, 0.3, at, { bus, a: 0.05, lp: 160 });
+          if (i % 32 === 12) [43, 46, 50].forEach((n, k) => this.osc('sawtooth', midi(n), midi(n), 5, 0.025, at + k * 0.3, { bus, lp: 600, a: 1.6, wet: 0.7 }));
+          if (i % 4 === 2 && R() < 0.3) {
+            mi = Math.max(0, Math.min(scale.length - 1, mi + Math.round((R() - 0.5) * 4)));
+            this.bell(midi(scale[mi]), 3.2, 0.04, at, { bus });
+            if (R() < 0.2) this.bell(midi(scale[mi] + 12), 3.4, 0.025, at + 0.05, { bus });
+          }
+          if (i % 24 === 20) this.noise(2.2, 'lowpass', 220, 90, 0.05, at, { bus, a: 0.8 });   // far rumble in the vault
+        },
+      };
+    } else { // boss (Bellkeeper) and regent (Stage 02): same engine, darker key and slower pulse
+      const reg = name === 'regent';
+      const d = drone(midi(reg ? 31 : 33), 0.2); wind(0.04, 1400);
+      const bass = reg ? [31, 31, 34, 31, 29, 31, 34, 36] : [33, 33, 36, 33, 31, 33, 36, 38];
+      const chord = reg ? [[55, 58, 62], [53, 56, 60], [51, 55, 58], [53, 57, 60]] : [[57, 60, 64], [55, 58, 62], [53, 57, 60], [55, 59, 62]];
+      tr = {
+        stepLen: 60 / (reg ? 84 : 92) / 4,
         step: (i, at) => {
           const bar = Math.floor(i / 16), s = i % 16, hard = this.intensity;
           d.f.frequency.setTargetAtTime(240 + hard * 380, c.currentTime, 0.8);
@@ -207,7 +226,7 @@ export class AudioEngine {
           if (hard > 0.4 && s % 2 === 1) this.noise(0.04, 'highpass', 7000, 7000, 0.05, at, { bus });
           if (s % 4 === 0) { const b = bass[(bar * 4 + s / 4) % bass.length]; this.osc('sawtooth', midi(b), midi(b), 0.34, 0.1, at, { bus, lp: 420 + hard * 500, a: 0.01 }); }
           if (s === 0) { const ch = chord[bar % 4]; ch.forEach((n, k) => this.osc('sawtooth', midi(n), midi(n), 1.6, 0.03, at + k * 0.02, { bus, lp: 900, a: 0.3, wet: 0.5 })); }
-          if (s === 0 && bar % 2 === 0) this.bell(midi(45), 3.5, 0.08 + hard * 0.04, at, { bus });
+          if (s === 0 && bar % 2 === 0) this.bell(midi(reg ? 43 : 45), 3.5, 0.08 + hard * 0.04, at, { bus });
           if (s === 8 && hard > 0.5) this.bell(midi(57), 2.4, 0.05, at, { bus });
         },
       };

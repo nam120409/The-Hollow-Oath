@@ -3,10 +3,14 @@
 import { VIEW_W, VIEW_H, TILE, lerp } from '../core/util.js';
 import { TT } from '../game/collision.js';
 import { Pix, makeCanvas, PAL, outline } from './pix.js';
-import { buildTileset, renderTileLayer, renderDecor, buildParallax, buildFog, buildVignette } from './world_art.js';
+import { buildTileset, renderTileLayer, renderDecor, buildParallax, buildFog, buildVignette, renderForeground } from './world_art.js';
 import { Ambient } from './particles.js';
+import { hollowEnemyFrame, regentFrame } from './sprites_hollow.js';
+import { buildHollowTileset, renderHollowDecor, renderHollowForeground, buildHollowParallax } from './world_art_hollow.js';
 
-const SPRITE_CX = { boss: 52, boss2: 52 };
+const HOLLOW_ENEMIES = new Set(['penitent', 'gargoyle', 'bulwark']);
+
+const SPRITE_CX = { boss: 52, boss2: 52, regent: 85 };
 const PARALLAX_REF_Y = 43;
 
 export class Renderer {
@@ -15,6 +19,7 @@ export class Renderer {
     this.ts = buildTileset();
     this.fogBack = buildFog(3, 72, 0.3);
     this.fogFront = buildFog(8, 64, 0.16, [210, 120, 120]);
+    this.fogDefault = [this.fogBack, this.fogFront]; this.fogHollow = null; this.tsHollow = null; this.curTs = this.ts; this.fogBase = 192; this.hollow = false;
     this.vignette = buildVignette();
     this.ambient = new Ambient(VIEW_W, VIEW_H);
     this.flames = this._buildFlames();
@@ -42,11 +47,17 @@ export class Renderer {
   setLevel(world) {
     this.level = world.level;
     this.tiles = makeCanvas(this.level.width, this.level.height);
-    renderTileLayer(this.level, this.ts, this.tiles);
+    this.hollow = this.level.data.art === 'hollow';
+    if (this.hollow && !this.tsHollow) { this.tsHollow = buildHollowTileset(); this.fogHollow = [buildFog(3, 72, 0.34, [150, 30, 52]), buildFog(8, 64, 0.2, [190, 50, 70])]; }
+    this.curTs = this.hollow ? this.tsHollow : this.ts;
+    [this.fogBack, this.fogFront] = this.hollow ? this.fogHollow : this.fogDefault;
+    this.ambient.noRain = this.hollow;
+    renderTileLayer(this.level, this.curTs, this.tiles);
     this.tileVer = this.level.tm.version;
-    const d = renderDecor(this.level);
+    const d = this.hollow ? renderHollowDecor(this.level) : renderDecor(this.level);
     this.decor = d.canvas; this.decorAnim = d.anim;
-    this.par = buildParallax(this.level.width);
+    this.decorFront = this.hollow ? renderHollowForeground(this.level) : renderForeground(this.level);
+    this.par = this.hollow ? buildHollowParallax(this.level.width) : buildParallax(this.level.width);
     this.fx.bind(world);
   }
 
@@ -55,10 +66,11 @@ export class Renderer {
     if (!this.level || this.level !== world.level) this.setLevel(world);
     this.t += dt;
     const tm = this.level.tm;
-    if (tm.version !== this.tileVer) { renderTileLayer(this.level, this.ts, this.tiles); this.tileVer = tm.version; }
+    if (tm.version !== this.tileVer) { renderTileLayer(this.level, this.curTs, this.tiles); this.tileVer = tm.version; }
     const cam = world.camera;
     const cx = Math.round(cam.x + cam.sx * this.shake + cam.kickX), cy = Math.round(cam.y + cam.sy * this.shake + cam.kickY);
     const a = world.hitstopT > 0 ? 1 : alpha;
+    this.fogBase = this.hollow ? Math.round(cam.restY) : 192;   // fog banks hug the floor the hero is standing on
     ctx.imageSmoothingEnabled = false;
 
     this.drawSky(ctx, cx, cy, world);
@@ -77,6 +89,7 @@ export class Renderer {
     if (world.boss && !world.boss.hidden) this.drawBoss(ctx, world.boss, a, cx, cy);
     this.drawPlayer(ctx, world, a, cx, cy);
     this.drawProjectiles(ctx, world, a, cx, cy);
+    this.blit(ctx, this.decorFront, cx, cy);
     this.fx.draw(ctx, cx, cy);
     this.fx.drawNumbers(ctx, cx, cy);
     this.drawFog(ctx, this.fogFront, cx, cy, 1.25, -20, 11, 0.8);
@@ -110,7 +123,7 @@ export class Renderer {
   }
   drawFog(ctx, fog, cx, cy, f, yOff, speed, alpha) {
     const W = fog.width, off = -((cx * f + this.t * speed) % W);
-    const y = Math.round(192 - cy + yOff);
+    const y = Math.round(this.fogBase - cy + yOff);
     ctx.globalAlpha = alpha;
     for (let x = off - W; x < VIEW_W; x += W) if (x + W > 0) ctx.drawImage(fog, Math.round(x), y);
     ctx.globalAlpha = 1;
@@ -144,6 +157,9 @@ export class Renderer {
         ctx.drawImage(f, Math.round(sx - 8), Math.round(sy - 20));
         this.glow(ctx, '#ff7a3a', 40, sx, sy - 8, 0.5 * fl);
       } else if (d.t === 'rose') this.glow(ctx, '#d42a3c', 34, sx, sy, 0.4 + 0.1 * fl);
+      else if (d.t === 'eyes') this.glow(ctx, '#ff3a3a', 26, sx, sy, 0.45 + 0.2 * Math.sin(this.t * 1.6));
+      else if (d.t === 'candle') this.glow(ctx, '#ffb04a', 24, sx, sy, 0.5 * fl);
+      else if (d.t === 'ember') this.glow(ctx, '#d42a3c', 60, sx, sy, 0.22 + 0.08 * Math.sin(this.t * 2 + d.x));
     }
   }
   drawFire(ctx, cx, cy) {
@@ -183,7 +199,7 @@ export class Renderer {
     }
   }
   drawPickups(ctx, world, cx, cy) {
-    const colors = { heal: '#ff5a4a', ember: '#ff9a3a', soul: '#7ec0e8', relic: '#ffd75a', weapon: '#ffd75a' };
+    const colors = { heal: '#ff5a4a', ember: '#ff9a3a', soul: '#7ec0e8', relic: '#ffd75a', weapon: '#ffd75a', fragment: '#ffb04a', sigil: '#ff3a3a' };
     for (const p of world.pickups) {
       if (p.taken) continue;
       const key = 'pick.' + p.type, n = this.bank.count(key);
@@ -192,7 +208,7 @@ export class Renderer {
       const bob = p.grounded && !p.drop ? Math.sin(p.t * 3) * 1.5 : 0;
       const sx = Math.round(p.x + p.w / 2 - f.width / 2 - cx), sy = Math.round(p.y + p.h - f.height + bob - cy);
       if (sx < -20 || sx > VIEW_W + 20) continue;
-      this.glow(ctx, colors[p.type] || '#fff', p.type === 'weapon' || p.type === 'relic' ? 30 : 16, sx + f.width / 2, sy + f.height / 2, 0.55 + 0.2 * Math.sin(p.t * 5));
+      this.glow(ctx, colors[p.type] || '#fff', p.type === 'weapon' || p.type === 'relic' || p.type === 'sigil' ? 30 : 16, sx + f.width / 2, sy + f.height / 2, 0.55 + 0.2 * Math.sin(p.t * 5));
       ctx.drawImage(f, sx, sy);
     }
   }
@@ -202,7 +218,7 @@ export class Renderer {
       const pr = z.progress, fired = z.fired, fy = sy + z.h;
       if (z.shape === 'impact') continue;
       const ring = z.shape === 'ring';
-      const col = ring ? [255, 215, 90] : [126, 192, 232];
+      const col = z.color ? [212, 42, 60] : ring ? [255, 215, 90] : [126, 192, 232];
       if (!fired) {
         // telegraph: ground ellipse + rising column outline that fills as it nears impact
         ctx.fillStyle = `rgba(${col},${0.12 + pr * 0.28})`;
@@ -231,7 +247,7 @@ export class Renderer {
       const x = lerp(p.px, p.x, a) + p.w / 2, y = lerp(p.py, p.y, a) + p.h / 2;
       const isWave = p.kind === 'wave' || p.kind === 'kwave';
       const sx = Math.round(x - f.width / 2 - cx), sy = isWave ? Math.round(p.y + p.h - f.height - cy) : Math.round(y - f.height / 2 - cy);
-      const col = p.reflected ? '#ffd75a' : p.kind === 'orb' ? '#7ec0e8' : p.kind === 'boltOath' ? '#ff5a4a' : p.kind === 'bolt' ? '#c4ecff' : p.kind === 'arrow' ? null : '#ffd75a';
+      const col = p.reflected ? '#ffd75a' : p.kind === 'orbC' ? '#ff3a3a' : p.kind === 'orb' ? '#7ec0e8' : p.kind === 'boltOath' ? '#ff5a4a' : p.kind === 'bolt' ? '#c4ecff' : p.kind === 'arrow' ? null : '#ffd75a';
       if (col) this.glow(ctx, col, isWave ? 22 : 14, x - cx, isWave ? p.y + p.h / 2 - cy : y - cy, 0.55);
       ctx.drawImage(f, sx, sy);
     }
@@ -242,7 +258,7 @@ export class Renderer {
   sprite(ctx, key, idx, flip, x, bottom, o = {}) {
     const f = this.bank.frame(key, idx, flip);
     if (!f) return false;
-    const base = key.startsWith('boss2') ? 'boss2' : key.startsWith('boss') ? 'boss' : '';
+    const base = key.startsWith('regent') ? 'regent' : key.startsWith('boss2') ? 'boss2' : key.startsWith('boss') ? 'boss' : '';
     const cxp = base ? (flip ? f.width - SPRITE_CX[base] : SPRITE_CX[base]) : f.width / 2;
     const dx = Math.round(x - cxp), dy = Math.round(bottom - f.height + 1);
     if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
@@ -304,6 +320,7 @@ export class Renderer {
 
   // enemy sprite selection ------------------------------------------------------------------
   enemyFrame(e) {
+    if (HOLLOW_ENEMIES.has(e.type)) return hollowEnemyFrame(e, this.t);
     const t = e.type, st = e.state, atk = e.atk;
     const loop = (fps, n) => Math.floor(this.t * fps + e.bob) % n;
     const pick = (name, idx) => ({ key: `${t}.${name}`, idx });
@@ -348,7 +365,7 @@ export class Renderer {
     const n = this.bank.count(key);
     if (!n) { if (!this.missing.has(key)) { this.missing.add(key); console.warn('[render] no sprite', key); } return; }
     const alive = e.alive;
-    if (alive && e.hover === undefined) this.shadow(ctx, x - cx, e.y + e.h - cy, e.w * 0.8, 0.3);
+    if (alive && e.hover === undefined && e.state !== 'perched') this.shadow(ctx, x - cx, e.y + e.h - cy, e.w * 0.8, 0.3);
     else if (alive) this.shadow(ctx, x - cx, e.floorY - cy, 7, 0.25);
     const bob = e.hover !== undefined ? 0 : 0;
     const dim = e.state === 'blink' ? 0.3 : 1;
@@ -366,7 +383,7 @@ export class Renderer {
   enemyBar(ctx, e, sx, top) {
     if (!e.alive || e.isBoss || (e.hp >= e.maxHp && !(e.armor > 0))) return;
     if (e.state === 'idle' || e.state === 'patrol') return;
-    const w = e.type === 'executioner' ? 30 : 20, x = Math.round(sx - w / 2), y = Math.round(top - 7);
+    const w = e.type === 'executioner' ? 30 : e.type === 'bulwark' ? 26 : 20, x = Math.round(sx - w / 2), y = Math.round(top - 7);
     ctx.fillStyle = '#0b0a10'; ctx.fillRect(x - 1, y - 1, w + 2, e.armor > 0 ? 6 : 4);
     ctx.fillStyle = '#4a0a14'; ctx.fillRect(x, y, w, 2);
     if (e.hpGhost > e.hp) { ctx.fillStyle = '#d9d2c4'; ctx.fillRect(x, y, Math.round(w * e.hpGhost / e.maxHp), 2); }   // pale trail = what the last hit took
@@ -375,6 +392,7 @@ export class Renderer {
   }
 
   bossFrame(b) {
+    if (b.kind === 'regent') return regentFrame(b, this.t);
     const k = b.phase === 2 ? 'boss2' : 'boss', m = b.move, atk = b.atk, st = b.state;
     const pick = (name, idx) => ({ key: `${k}.${name}`, idx });
     const prog = (cur, total, n) => Math.min(n - 1, Math.floor(Math.max(0, Math.min(0.999, cur / Math.max(0.001, total))) * n));
@@ -405,6 +423,7 @@ export class Renderer {
     const n = this.bank.count(key);
     if (!n) { if (!this.missing.has(key)) { this.missing.add(key); console.warn('[render] no sprite', key); } return; }
     this.shadow(ctx, x - cx, b.y + b.h - cy, 22, 0.4);
+    if (b.kind === 'regent') return this.drawRegent(ctx, b, key, idx, n, x - cx, y - cy);
     // bell glow sits behind the knight, on his back
     const g = b.bellGlow || 0;
     if (g > 0.02 || b.state === 'dormant') this.glow(ctx, '#ffd75a', 44, x - cx - b.facing * 16, b.y - cy + 14, Math.max(g, 0.12) * (0.7 + 0.3 * Math.sin(this.t * 12)));
@@ -418,5 +437,19 @@ export class Renderer {
     if (b.exposed) this.glow(ctx, '#ffd75a', 30, x - cx, b.cy - cy, 0.25);
   }
 }
+
+// Regent presentation lives next to the shared boss draw: crimson aura, tell flashes, fade for the veilstep.
+Renderer.prototype.drawRegent = function (ctx, b, key, idx, n, sx, sy) {
+  const aura = b.aura || 0;
+  this.glow(ctx, '#d42a3c', 52 + (b.phase === 2 ? 14 : 0), sx, sy - 26, Math.max(0.1, aura) * (0.6 + 0.3 * Math.sin(this.t * 6)));
+  let flash = null, fa = 0.85;
+  if (b.flash > 0) flash = '#ffffff';
+  else if (b.tellOn) { flash = b.tell === 'parry' ? '#ffd75a' : '#ff3a3a'; fa = Math.floor(this.t * 18) % 2 ? 0.65 : 0.2; }
+  if (b.tellOn) this.glow(ctx, b.tell === 'parry' ? '#ffd75a' : '#ff2a2a', 46, sx, sy - 28, 0.35);
+  const shk = b.state === 'dying' ? Math.round(Math.sin(this.t * 60) * 1.2) : 0;
+  const alpha = b.fade ?? 1;
+  if (alpha > 0.02) this.sprite(ctx, key, Math.min(idx, n - 1), b.facing < 0, sx + shk, sy, { alpha, flash, flashA: fa });
+  if (b.exposed) this.glow(ctx, '#ffd75a', 30, sx, sy - 28, 0.25);
+};
 
 void PAL; void outline;

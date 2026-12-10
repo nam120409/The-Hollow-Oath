@@ -8,8 +8,8 @@ import { Projectile, Zone } from './projectiles.js';
 import { Combat } from './combat.js';
 
 export class Boss extends Enemy {
-  constructor(world, spawn, arena) {
-    super(world, 'boss', spawn, 0, world.data.boss);
+  constructor(world, spawn, arena, type = 'boss', def = world.data.boss) {
+    super(world, type, spawn, 0, def);
     this.arena = arena; // [minPx, maxPx]
     this.isBoss = true;
   }

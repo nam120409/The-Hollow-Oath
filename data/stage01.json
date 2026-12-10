@@ -108,6 +108,22 @@
     { "t": "sign", "x": 174, "v": 1 }, { "t": "house", "x": 176, "w": 7, "v": 3 },
     { "t": "chapel", "x": 186, "w": 12 }, { "t": "grave", "x": 193, "v": 0 }, { "t": "brazier", "x": 199 },
     { "t": "fence", "x": 206, "w": 8 }, { "t": "sign", "x": 214, "v": 0 }, { "t": "brazier", "x": 220 },
-    { "t": "church", "x": 228, "w": 22 }, { "t": "brazier", "x": 227 }, { "t": "brazier", "x": 248 }
+    { "t": "church", "x": 228, "w": 22 }, { "t": "brazier", "x": 227 }, { "t": "brazier", "x": 248 },
+    { "t": "statue", "x": 30, "v": 0 },
+    { "t": "statue", "x": 100, "v": 1 },
+    { "t": "statue", "x": 167, "v": 2 },
+    { "t": "statue", "x": 212, "v": 0 },
+    { "t": "cross", "x": 34, "v": 0 },
+    { "t": "cross", "x": 122, "v": 0 },
+    { "t": "cross", "x": 170, "v": 1 },
+    { "t": "gibbet", "x": 57 },
+    { "t": "gibbet", "x": 136 },
+    { "t": "gibbet", "x": 203 },
+    { "t": "shrine", "x": 61 },
+    { "t": "shrine", "x": 150 },
+    { "t": "ruin", "x": 108, "w": 6 },
+    { "t": "rubble", "x": 83, "w": 2 },
+    { "t": "rubble", "x": 124, "w": 3 },
+    { "t": "rubble", "x": 146, "w": 2 }
   ]
 }

@@ -16,7 +16,7 @@ export class UI {
     this.screen = 'title'; this.prev = 'title'; this.cursor = 0; this.t = 0; this.screenT = 0;
     this.toasts = []; this.sub = null; this.hpGhost = 1; this.bossShown = 0; this.bars = 0;
     this.bigCache = new Map(); this.introIdx = 0; this.confirmWipe = false; this.debug = false;
-    this.fps = 60; this.deadFade = 0;
+    this.fps = 60; this.deadFade = 0; this.stageNo = 1;
   }
 
   go(screen) { this.prev = this.screen; this.screen = screen; this.cursor = 0; this.screenT = 0; this.confirmWipe = false; }
@@ -29,6 +29,7 @@ export class UI {
       case 'title': return [
         ...(s.hasRun() ? [{ label: 'CONTINUE', cmd: 'continue' }] : []),
         { label: s.hasRun() ? 'NEW GAME' : 'START GAME', cmd: 'new' },
+        ...(s.meta.stage2.unlocked && !s.hasRun() ? [{ label: 'STAGE 02  THE HOLLOW', cmd: 'enterHollow' }] : []),
         { label: 'SETTINGS', goto: 'settings' },
       ];
       case 'pause': return [
@@ -41,7 +42,9 @@ export class UI {
         { label: 'BACK', cmd: 'back' },
       ];
       case 'dead': return [{ label: 'RETRY FROM CHECKPOINT', cmd: 'retry' }, { label: 'MAIN MENU', cmd: 'menu' }];
-      case 'victory': return [{ label: 'PLAY AGAIN', cmd: 'new' }, { label: 'MAIN MENU', cmd: 'menu' }];
+      case 'victory': return this.stageNo === 2
+        ? [{ label: 'REPLAY THE HOLLOW', cmd: 'enterHollow' }, { label: 'MAIN MENU', cmd: 'menu' }]
+        : [{ label: 'ENTER THE HOLLOW', cmd: 'enterHollow' }, { label: 'PLAY AGAIN', cmd: 'new' }, { label: 'MAIN MENU', cmd: 'menu' }];
       default: return [];
     }
   }
@@ -113,9 +116,14 @@ export class UI {
       case 'weapon': this.toast('KING\'S RUIN', GOLD, 'SLOW. HEAVY. BREAKS ARMOR. PRESS Q TO SWAP.', 4.5); break;
       case 'wallBroken': this.toast('A HIDDEN PLACE', PALE, '', 1.8); break;
       case 'oathOn': this.toast('OATHBREAKER', CRIM, 'THE MARK BURNS', 2.2); break;
-      case 'bossIntro': this.subtitle(tx.bossIntro, 3.0, 'THE BELLKEEPER'); break;
-      case 'bossPhase2': this.subtitle(tx.bossPhase2, 2.6, 'THE BELLKEEPER'); this.toast('THE BELL CRACKS', GOLD, 'IT NOW TOLLS ON ITS OWN', 3); break;
-      case 'bossDying': this.subtitle(tx.bossDeath, 3.4, 'THE BELLKEEPER'); break;
+      case 'fragment': this.subtitle(data.lines || [], 4.6, 'LORE FRAGMENT'); this.toast('FRAGMENT RECOVERED', '#ff5a4a', '', 2); break;
+      case 'sigil': this.toast('REGENT\'S SEAL', '#ff5a4a', `MAX HEALTH +${data}.  THE SEAL REMEMBERS YOU.`, 4.5); break;
+      case 'bossIntro': this.subtitle(this.stageNo === 2 ? tx.regentIntro : tx.bossIntro, 3.0, this.stageNo === 2 ? 'THE VEILED REGENT' : 'THE BELLKEEPER'); break;
+      case 'bossPhase2':
+        if (this.stageNo === 2) { this.subtitle(tx.regentPhase2, 2.6, 'THE VEILED REGENT'); this.toast('THE VEIL TEARS', '#ff5a4a', 'HIS THORN ORBS CAN BE PARRIED BACK', 3.2); }
+        else { this.subtitle(tx.bossPhase2, 2.6, 'THE BELLKEEPER'); this.toast('THE BELL CRACKS', GOLD, 'IT NOW TOLLS ON ITS OWN', 3); }
+        break;
+      case 'bossDying': this.subtitle(this.stageNo === 2 ? tx.regentDeath : tx.bossDeath, 3.4, this.stageNo === 2 ? 'THE VEILED REGENT' : 'THE BELLKEEPER'); break;
       case 'deathScreen': this.go('dead'); break;
       case 'victory': this.go('victory'); break;
       default: break;
@@ -138,8 +146,57 @@ export class UI {
   }
   panel(ctx, x, y, w, h, a = 0.78) {
     ctx.fillStyle = `rgba(8,4,8,${a})`; ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = '#4a0a14'; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + h - 1, w, 1); ctx.fillRect(x, y, 1, h); ctx.fillRect(x + w - 1, y, 1, h);
-    ctx.fillStyle = GOLD; for (const [cx, cy] of [[x, y], [x + w - 2, y], [x, y + h - 2], [x + w - 2, y + h - 2]]) ctx.fillRect(cx, cy, 2, 2);
+    ctx.fillStyle = INK; ctx.fillRect(x - 1, y - 1, w + 2, 1); ctx.fillRect(x - 1, y + h, w + 2, 1); ctx.fillRect(x - 1, y, 1, h); ctx.fillRect(x + w, y, 1, h);
+    ctx.fillStyle = '#3a3945'; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + h - 1, w, 1); ctx.fillRect(x, y, 1, h); ctx.fillRect(x + w - 1, y, 1, h);   // iron rim
+    ctx.fillStyle = '#4a0a14'; ctx.fillRect(x + 2, y + 2, w - 4, 1); ctx.fillRect(x + 2, y + h - 3, w - 4, 1); ctx.fillRect(x + 2, y + 2, 1, h - 4); ctx.fillRect(x + w - 3, y + 2, 1, h - 4);   // inner oxblood line
+    const G = '#a8761a', G2 = '#e0a824';
+    for (const [cx, cy, sx, sy] of [[x, y, 1, 1], [x + w - 1, y, -1, 1], [x, y + h - 1, 1, -1], [x + w - 1, y + h - 1, -1, -1]]) {   // gold corner brackets with a pointed tip
+      for (let i = 0; i < 6; i++) { ctx.fillStyle = G; ctx.fillRect(cx + sx * i - (sx < 0 ? 0 : 0), cy, 1, 1); ctx.fillRect(cx, cy + sy * i, 1, 1); }
+      ctx.fillStyle = G2; ctx.fillRect(cx + sx * 2, cy + sy * 2, 1, 1);
+    }
+    ctx.fillStyle = G; ctx.fillRect(x + (w >> 1) - 1, y - 1, 3, 1); ctx.fillRect(x + (w >> 1), y - 2, 1, 3); ctx.fillRect(x + (w >> 1) - 1, y + h, 3, 1); ctx.fillRect(x + (w >> 1), y + h - 1, 1, 3);
+  }
+  /** Small lozenge used as a bullet, finial and cursor. */
+  diamond(ctx, cx, cy, color) {
+    ctx.fillStyle = INK; ctx.fillRect(cx - 3, cy, 7, 1); ctx.fillRect(cx, cy - 3, 1, 7); ctx.fillRect(cx - 2, cy - 1, 5, 3); ctx.fillRect(cx - 1, cy - 2, 3, 5);
+    ctx.fillStyle = color; ctx.fillRect(cx - 1, cy - 1, 3, 3); ctx.fillRect(cx, cy - 2, 1, 5); ctx.fillRect(cx - 2, cy, 5, 1);
+  }
+  /** Faceted gem (soul bolt): 7x7 lozenge with a lit upper-left facet. */
+  gem(ctx, cx, cy, color, hi, lit) {
+    ctx.fillStyle = INK; ctx.fillRect(cx - 4, cy - 1, 9, 3); ctx.fillRect(cx - 3, cy - 2, 7, 5); ctx.fillRect(cx - 2, cy - 3, 5, 7); ctx.fillRect(cx - 1, cy - 4, 3, 9);
+    ctx.fillStyle = color; ctx.fillRect(cx - 3, cy - 1, 7, 3); ctx.fillRect(cx - 2, cy - 2, 5, 5); ctx.fillRect(cx - 1, cy - 3, 3, 7);
+    ctx.fillStyle = hi; ctx.fillRect(cx - 1, cy - 2, 2, 1); ctx.fillRect(cx - 2, cy - 1, 1, 2);
+    if (lit) { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(cx + 1, cy + 1, 2, 2); }
+  }
+  /** The Oath sigil: a ring broken at the upper right, a blade through its centre. */
+  sigil(ctx, cx, cy, r, color, glow = 0) {
+    if (glow > 0) { ctx.globalAlpha = glow * 0.35; ctx.fillStyle = color; ctx.fillRect(cx - r - 3, cy - r - 3, r * 2 + 7, r * 2 + 7); ctx.globalAlpha = 1; }
+    for (let a = 0; a < 360; a += 360 / (r * 7)) {
+      if (a > 290 && a < 335) continue;
+      const x = Math.round(cx + Math.cos(a * Math.PI / 180) * r), y = Math.round(cy + Math.sin(a * Math.PI / 180) * r);
+      ctx.fillStyle = INK; ctx.fillRect(x - 1, y - 1, 3, 3);
+    }
+    for (let a = 0; a < 360; a += 360 / (r * 7)) {
+      if (a > 290 && a < 335) continue;
+      ctx.fillStyle = color; ctx.fillRect(Math.round(cx + Math.cos(a * Math.PI / 180) * r), Math.round(cy + Math.sin(a * Math.PI / 180) * r), 1, 1);
+    }
+    ctx.fillStyle = INK; ctx.fillRect(cx - 1, cy - r - 2, 3, r * 2 + 5);
+    ctx.fillStyle = color; ctx.fillRect(cx, cy - r - 1, 1, r * 2 + 3); ctx.fillRect(cx - 2, cy + 1, 5, 1);
+  }
+  /** Horizontal rule with a central lozenge; used under every heading. */
+  rule(ctx, cx, y, hw, color = '#a8761a') {
+    for (let i = 0; i < hw; i++) { ctx.globalAlpha = 1 - (i / hw) * 0.85; ctx.fillStyle = color; ctx.fillRect(cx + 5 + i, y, 1, 1); ctx.fillRect(cx - 5 - i, y, 1, 1); }
+    ctx.globalAlpha = 1; this.diamond(ctx, cx, y, '#e0a824');
+    ctx.fillStyle = color; ctx.fillRect(cx - 8, y - 1, 1, 3); ctx.fillRect(cx + 8, y - 1, 1, 3);
+  }
+  /** Pointed-arch window behind the title: light shaft inside, oxblood outline. */
+  lancet(ctx, cx, apex, spring, hw, t) {
+    for (let y = apex; y <= VIEW_H; y++) {
+      const u = y < spring ? Math.pow((y - apex) / (spring - apex), 0.72) : 1, half = Math.round(hw * u);
+      ctx.fillStyle = `rgba(90,14,26,${0.05 + 0.04 * Math.sin(t * 1.5) + (y - apex) / 1500})`; ctx.fillRect(cx - half, y, half * 2, 1);
+      ctx.fillStyle = '#3a0a14'; ctx.fillRect(cx - half, y, 1, 1); ctx.fillRect(cx + half - 1, y, 1, 1);
+      if (half > 4) { ctx.fillStyle = '#220509'; ctx.fillRect(cx - half + 4, y, 1, 1); ctx.fillRect(cx + half - 5, y, 1, 1); }
+    }
   }
   keycap(ctx, label, x, y) {
     const w = this.font.width(label) + 5;
@@ -173,8 +230,8 @@ export class UI {
         if (sel) { this.text(ctx, '<', bx - 10, y, GOLD); this.text(ctx, '>', bx + bw + 38, y, GOLD); }
       } else this.text(ctx, it.label, VIEW_W / 2, y, col, { align: 'center' });
       if (sel && it.kind !== 'slider') {
-        const w = this.font.width(it.label) / 2 + 10, ph = Math.round(Math.sin(this.t * 8));
-        this.text(ctx, '>', VIEW_W / 2 - w - ph, y, GOLD); this.text(ctx, '<', VIEW_W / 2 + w + ph - 5, y, GOLD);
+        const w = this.font.width(it.label) / 2 + 12, ph = Math.round(Math.sin(this.t * 6));
+        this.diamond(ctx, VIEW_W / 2 - w - ph, y + 3, it.danger ? CRIM : GOLD); this.diamond(ctx, VIEW_W / 2 + w + ph, y + 3, it.danger ? CRIM : GOLD);
       }
     });
   }
@@ -188,13 +245,16 @@ export class UI {
         this.dim(ctx, 0.5);
         const g = ctx.createLinearGradient(0, 0, 0, VIEW_H); g.addColorStop(0, 'rgba(0,0,0,0.6)'); g.addColorStop(0.5, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.7)');
         ctx.fillStyle = g; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-        this.big(ctx, 'THE HOLLOW OATH', VIEW_W / 2, 26, 3, '#d42a3c', '#2a0610');
-        this.text(ctx, 'A DARK FANTASY ACTION PLATFORMER', VIEW_W / 2, 58, DIM, { align: 'center' });
-        this.text(ctx, 'STAGE 01  THE FORGOTTEN VILLAGE   DEMO', VIEW_W / 2, 68, '#8a6347', { align: 'center' });
+        this.lancet(ctx, VIEW_W / 2, 4, 96, 150, this.t);
+        this.sigil(ctx, VIEW_W / 2, 17, 6, '#a8761a', 0.5 + 0.5 * Math.sin(this.t * 2));
+        this.big(ctx, 'THE HOLLOW OATH', VIEW_W / 2, 30, 3, '#d42a3c', '#2a0610');
+        this.rule(ctx, VIEW_W / 2, 62, 90);
+        this.text(ctx, 'A DARK FANTASY ACTION PLATFORMER', VIEW_W / 2, 68, DIM, { align: 'center' });
+        this.text(ctx, this.save.meta.stage2.unlocked ? 'STAGE 01  THE FORGOTTEN VILLAGE    STAGE 02  THE HOLLOW' : 'STAGE 01  THE FORGOTTEN VILLAGE   DEMO', VIEW_W / 2, 78, '#8a6347', { align: 'center' });
         const items = this.items();
-        this.menu(ctx, 92, items);
+        this.menu(ctx, 100, items);
         const m = this.save.meta;
-        if (m.clears) this.text(ctx, `CLEARS ${m.clears}   BEST ${fmtTime(m.bestTime)}${m.relicFound ? '   SIGIL FOUND' : ''}`, VIEW_W / 2, 92 + items.length * 14 + 4, DIM, { align: 'center' });
+        if (m.clears) this.text(ctx, `CLEARS ${m.clears}   BEST ${fmtTime(m.bestTime)}${m.relicFound ? '   SIGIL FOUND' : ''}`, VIEW_W / 2, 100 + items.length * 14 + 3, DIM, { align: 'center' });
         this.controlsPanel(ctx, 168);
         if (!this.save.persistent) this.text(ctx, 'SAVING UNAVAILABLE IN THIS BROWSER', 4, 4, '#8a2030');
         break;
@@ -202,14 +262,16 @@ export class UI {
       case 'settings': {
         this.dim(ctx, 0.82);
         this.panel(ctx, 70, 40, VIEW_W - 140, 150);
-        this.big(ctx, 'SETTINGS', VIEW_W / 2, 50, 2, GOLD, '#3a2a08');
+        this.big(ctx, 'SETTINGS', VIEW_W / 2, 48, 2, GOLD, '#3a2a08');
+        this.rule(ctx, VIEW_W / 2, 70, 60);
         this.menu(ctx, 84, this.items(), 15);
         this.text(ctx, 'UP/DOWN SELECT   LEFT/RIGHT ADJUST   K BACK', VIEW_W / 2, 178, DIM, { align: 'center', shadow: null });
         break;
       }
       case 'pause': {
         this.dim(ctx, 0.72);
-        this.big(ctx, 'PAUSED', VIEW_W / 2, 24, 3, PALE, '#2a2933');
+        this.big(ctx, 'PAUSED', VIEW_W / 2, 20, 3, PALE, '#2a2933');
+        this.rule(ctx, VIEW_W / 2, 48, 80, '#777485');
         this.menu(ctx, 66, this.items());
         this.controlsPanel(ctx, 140);
         this.text(ctx, `TIME ${fmtTime(world.time)}   DEATHS ${world.deaths}   KILLS ${world.kills}`, VIEW_W / 2, 198, DIM, { align: 'center' });
@@ -217,30 +279,32 @@ export class UI {
       }
       case 'dead': {
         const a = Math.min(0.85, this.screenT * 0.9); this.dim(ctx, a);
-        if (this.screenT > 0.3) { ctx.globalAlpha = Math.min(1, (this.screenT - 0.3) * 1.5); this.big(ctx, 'THE OATH HOLDS YOU', VIEW_W / 2, 60, 3, CRIM, '#2a0610'); ctx.globalAlpha = 1; }
-        if (this.screenT > 0.9) { this.menu(ctx, 112, this.items()); this.text(ctx, `DEATHS ${world.deaths}`, VIEW_W / 2, 160, DIM, { align: 'center' }); }
+        if (this.screenT > 0.3) {
+          const k2 = Math.min(1, (this.screenT - 0.3) * 1.5), g = ctx.createRadialGradient(VIEW_W / 2, 70, 10, VIEW_W / 2, 70, 190);
+          g.addColorStop(0, `rgba(90,8,20,${0.35 * k2})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+          ctx.globalAlpha = k2; this.sigil(ctx, VIEW_W / 2, 36, 9, '#7a0e1e', 0.4); this.big(ctx, 'THE OATH HOLDS YOU', VIEW_W / 2, 58, 3, CRIM, '#2a0610'); this.rule(ctx, VIEW_W / 2, 90, 110, '#7a0e1e'); ctx.globalAlpha = 1;
+        }
+        if (this.screenT > 0.9) { this.menu(ctx, 116, this.items()); this.text(ctx, `DEATHS ${world.deaths}`, VIEW_W / 2, 162, DIM, { align: 'center' }); }
         break;
       }
       case 'victory': {
         this.dim(ctx, Math.min(0.88, this.screenT * 0.5));
         const t = this.screenT;
-        if (t > 0.4) { ctx.globalAlpha = Math.min(1, (t - 0.4)); this.big(ctx, 'THE BELLKEEPER FALLS', VIEW_W / 2, 18, 2, GOLD, '#3a2a08'); ctx.globalAlpha = 1; }
-        if (t > 0.7) { // gold rules draw outward from the centre under the title, with a diamond where they meet
-          const k = clamp((t - 0.7) / 0.8, 0, 1), hw = Math.round(120 * (1 - Math.pow(1 - k, 3)));
-          ctx.fillStyle = '#a8741a'; ctx.fillRect(VIEW_W / 2 - hw, 38, hw, 1); ctx.fillRect(VIEW_W / 2, 38, hw, 1);
-          if (k > 0.5) { ctx.fillStyle = GOLD; ctx.fillRect(VIEW_W / 2 - 1, 37, 3, 3); ctx.fillRect(VIEW_W / 2, 36, 1, 5); }
-        }
-        if (t > 1.0) this.text(ctx, 'STAGE 01 COMPLETE', VIEW_W / 2, 44, PALE, { align: 'center' });
-        const lines = this.data.text.victory;
+        if (t > 0.4) { ctx.globalAlpha = Math.min(1, (t - 0.4)); this.sigil(ctx, VIEW_W / 2, 9, 5, '#a8761a', 0.4); this.big(ctx, this.stageNo === 2 ? 'THE REGENT FALLS' : 'THE BELLKEEPER FALLS', VIEW_W / 2, 18, 2, this.stageNo === 2 ? '#ff5a4a' : GOLD, this.stageNo === 2 ? '#2a0610' : '#3a2a08'); ctx.globalAlpha = 1; }
+        if (t > 0.7) { ctx.globalAlpha = clamp((t - 0.7) / 0.8, 0, 1); this.rule(ctx, VIEW_W / 2, 38, 130); ctx.globalAlpha = 1; }
+        if (t > 1.0) this.text(ctx, this.stageNo === 2 ? 'STAGE 02 COMPLETE' : 'STAGE 01 COMPLETE', VIEW_W / 2, 44, PALE, { align: 'center' });
+        const lines = this.stageNo === 2 ? this.data.text.victory2 : this.data.text.victory;
         lines.forEach((l, i) => { if (t > 1.4 + i * 0.7) this.text(ctx, l, VIEW_W / 2, 62 + i * 11, i === 0 ? GOLD : PALE, { align: 'center' }); });
         if (t > 3.6) {
           this.panel(ctx, 110, 102, VIEW_W - 220, 56);
           const r = (lbl, val, y, c = PALE) => { this.text(ctx, lbl, 124, y, DIM); this.text(ctx, val, VIEW_W - 124, y, c, { align: 'right' }); };
           const row = (i, fn) => { ctx.globalAlpha = clamp((t - 3.6 - i * 0.18) / 0.3, 0, 1); fn(); ctx.globalAlpha = 1; };
           row(0, () => r('TIME', fmtTime(world.time), 108)); row(1, () => r('DEATHS', String(world.deaths), 119)); row(2, () => r('FOES SLAIN', String(world.kills), 130));
-          row(3, () => r('HOLLOW SIGIL', world.save.relicFound ? 'FOUND' : 'NOT FOUND', 141, world.save.relicFound ? GOLD : '#8a2030'));
+          row(3, () => (this.stageNo === 2
+            ? r('LORE FRAGMENTS', `${world.save.fragments.length} / ${world.stage.pickups.filter((q) => q.type === 'fragment').length}`, 141, GOLD)
+            : r('HOLLOW SIGIL', world.save.relicFound ? 'FOUND' : 'NOT FOUND', 141, world.save.relicFound ? GOLD : '#8a2030')));
         }
-        if (t > 4.0) { this.menu(ctx, 168, this.items()); this.text(ctx, 'NEXT: STAGE 02 THE WEEPING FOREST  (NOT YET BUILT)', VIEW_W / 2, 206, '#545262', { align: 'center', shadow: null }); }
+        if (t > 4.0) { this.menu(ctx, 168, this.items()); this.text(ctx, this.stageNo === 2 ? 'NEXT: STAGE 03  (NOT YET BUILT)' : 'BELOW THE WELL, THE HOLLOW WAITS', VIEW_W / 2, 229, '#545262', { align: 'center', shadow: null }); }
         break;
       }
       case 'intro': {
@@ -266,45 +330,55 @@ export class UI {
     this.bars = lerp(this.bars, cine ? 16 : 0, 1 - Math.exp(-6 * dt));
     if (this.bars > 0.5) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, VIEW_W, Math.round(this.bars)); ctx.fillRect(0, VIEW_H - Math.round(this.bars), VIEW_W, Math.round(this.bars)); }
 
-    // health
+    // health: iron-framed bar, gold finials, tick marks every 10, pale ghost trail, sigil cap
     const hpK = clamp(p.hp / p.maxHp, 0, 1);
     this.hpGhost = hpK < this.hpGhost ? Math.max(hpK, this.hpGhost - dt * 0.35) : hpK;
-    const hx = 8, hy = 8, hw = Math.round(40 + p.maxHp * 0.7);
-    ctx.fillStyle = INK; ctx.fillRect(hx - 2, hy - 2, hw + 4, 11);
-    ctx.fillStyle = '#2a060c'; ctx.fillRect(hx, hy, hw, 7);
+    const hx = 17, hy = 8, hw = Math.round(40 + p.maxHp * 0.7), low = hpK < 0.28;
+    this.sigil(ctx, 8, hy + 4, 6, low && Math.floor(this.t * 6) % 2 ? '#ff5a4a' : '#a8761a', 0.0);
+    ctx.fillStyle = INK; ctx.fillRect(hx - 3, hy - 3, hw + 6, 13);
+    ctx.fillStyle = '#3a3945'; ctx.fillRect(hx - 3, hy - 3, hw + 6, 1); ctx.fillRect(hx - 3, hy + 9, hw + 6, 1); ctx.fillRect(hx - 3, hy - 3, 1, 13); ctx.fillRect(hx + hw + 2, hy - 3, 1, 13);
+    ctx.fillStyle = '#6a6880'; ctx.fillRect(hx - 2, hy - 2, hw + 4, 1);
+    ctx.fillStyle = '#1a0408'; ctx.fillRect(hx, hy, hw, 7);
     ctx.fillStyle = '#e8d0d0'; ctx.fillRect(hx, hy, Math.round(hw * this.hpGhost), 7);
-    ctx.fillStyle = hpK < 0.28 && Math.floor(this.t * 6) % 2 ? '#ff5a4a' : CRIM; ctx.fillRect(hx, hy, Math.round(hw * hpK), 7);
-    ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(hx, hy, Math.round(hw * hpK), 1);
-    ctx.fillStyle = GOLD; ctx.fillRect(hx - 3, hy - 3, 2, 2); ctx.fillRect(hx + hw + 1, hy - 3, 2, 2);
-    this.text(ctx, String(Math.ceil(p.hp)), hx + hw + 6, hy, PALE);
+    ctx.fillStyle = low && Math.floor(this.t * 6) % 2 ? '#ff5a4a' : CRIM; ctx.fillRect(hx, hy, Math.round(hw * hpK), 7);
+    ctx.fillStyle = '#8a1424'; ctx.fillRect(hx, hy + 5, Math.round(hw * hpK), 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(hx, hy, Math.round(hw * hpK), 1);
+    ctx.fillStyle = 'rgba(11,10,16,0.6)'; for (let t = 10; t < p.maxHp; t += 10) ctx.fillRect(hx + Math.round(hw * t / p.maxHp), hy, 1, 7);
+    this.diamond(ctx, hx - 3, hy + 3, '#a8761a'); this.diamond(ctx, hx + hw + 2, hy + 3, '#a8761a');
+    this.text(ctx, String(Math.ceil(p.hp)), hx + hw + 8, hy, PALE);
 
-    // oath meter
-    const oy = hy + 12, ow = Math.round(hw * 0.7), on = p.oathOn;
+    // oath meter: slimmer frame, five segments, burns gold-red while Oathbreaker is active
+    const oy = hy + 13, ow = Math.round(hw * 0.7), on = p.oathOn;
     ctx.fillStyle = INK; ctx.fillRect(hx - 2, oy - 2, ow + 4, 8);
+    ctx.fillStyle = on ? '#a8761a' : '#3a3945'; ctx.fillRect(hx - 2, oy - 2, ow + 4, 1); ctx.fillRect(hx - 2, oy + 5, ow + 4, 1); ctx.fillRect(hx - 2, oy - 2, 1, 8); ctx.fillRect(hx + ow + 1, oy - 2, 1, 8);
     ctx.fillStyle = '#1c0a12'; ctx.fillRect(hx, oy, ow, 4);
     const ok = on ? p.oathT / d.oath.duration : p.oath / d.oath.max;
     ctx.fillStyle = on ? (Math.floor(this.t * 10) % 2 ? '#ff5a4a' : '#ffd75a') : p.oath > 70 ? '#ff9a3a' : '#a8142a';
     ctx.fillRect(hx, oy, Math.round(ow * clamp(ok, 0, 1)), 4);
-    this.text(ctx, on ? 'OATHBREAKER' : 'OATH', hx + ow + 5, oy - 2, on ? CRIM : '#8a2030');
+    ctx.fillStyle = 'rgba(11,10,16,0.7)'; for (let i = 1; i < 5; i++) ctx.fillRect(hx + Math.round(ow * i / 5), oy, 1, 4);
+    this.diamond(ctx, 8, oy + 2, on ? '#ff5a4a' : p.oath > 70 ? '#ff9a3a' : '#7a1020');
+    this.text(ctx, on ? 'OATHBREAKER' : 'OATH', hx + ow + 6, oy - 2, on ? CRIM : '#8a2030');
 
-    // soul bolts
+    // soul bolts: faceted blue gems
     const sy = oy + 9;
     for (let i = 0; i < d.soul.max; i++) {
-      const full = i < p.soul;
-      ctx.fillStyle = INK; ctx.fillRect(hx + i * 9 - 1, sy - 1, 8, 8);
-      ctx.fillStyle = full ? BLUE : '#1b3a5a'; ctx.fillRect(hx + i * 9, sy, 6, 6);
-      if (full) { ctx.fillStyle = '#c4ecff'; ctx.fillRect(hx + i * 9 + 1, sy + 1, 2, 2); }
+      const full = i < p.soul, gx = hx + i * 9 + 3;
+      this.gem(ctx, gx, sy + 3, full ? BLUE : '#1b3a5a', full ? '#c4ecff' : '#2e5f8a', full);
     }
-    // weapon indicator + special cooldown
+    // weapon slot: framed icon, name, swap key
     const wi = this.bank.frame('icon.' + p.weaponId, 0);
-    const wx = hx + 30;
-    if (wi) ctx.drawImage(wi, wx, sy - 6);
-    this.text(ctx, p.weaponId === 'kings_ruin' ? 'KINGS RUIN' : 'GRAVEKEEPER', wx + 21, sy - 1, PALE);
-    if (p.weapons.kings_ruin) this.keycap(ctx, 'Q', wx + 21 + 66, sy - 2);
+    const wx = hx + 36, wy = sy - 7;
+    ctx.fillStyle = INK; ctx.fillRect(wx - 2, wy - 2, 25, 15);
+    ctx.fillStyle = '#3a3945'; ctx.fillRect(wx - 2, wy - 2, 25, 1); ctx.fillRect(wx - 2, wy + 12, 25, 1); ctx.fillRect(wx - 2, wy - 2, 1, 15); ctx.fillRect(wx + 22, wy - 2, 1, 15);
+    ctx.fillStyle = '#16151c'; ctx.fillRect(wx - 1, wy - 1, 23, 13);
+    if (wi) ctx.drawImage(wi, wx + 1, wy + 1);
+    this.text(ctx, p.weaponId === 'kings_ruin' ? 'KINGS RUIN' : 'GRAVEKEEPER', wx + 27, sy - 2, PALE);
+    if (p.weapons.kings_ruin) this.keycap(ctx, 'Q', wx + 27 + 66, sy - 3);
     const cd = p.specialCd > 0 ? 1 - p.specialCd / d.special.cooldown : 1;
-    this.keycap(ctx, 'L', hx, sy + 10);
-    ctx.fillStyle = INK; ctx.fillRect(hx + 14, sy + 12, 40, 5); ctx.fillStyle = '#2a2933'; ctx.fillRect(hx + 15, sy + 13, 38, 3);
-    ctx.fillStyle = cd >= 1 ? GOLD : '#8a6347'; ctx.fillRect(hx + 15, sy + 13, Math.round(38 * cd), 3);
+    this.keycap(ctx, 'L', 8, sy + 10);
+    ctx.fillStyle = INK; ctx.fillRect(hx - 1, sy + 12, 42, 5); ctx.fillStyle = '#2a2933'; ctx.fillRect(hx, sy + 13, 40, 3);
+    ctx.fillStyle = cd >= 1 ? GOLD : '#8a6347'; ctx.fillRect(hx, sy + 13, Math.round(40 * cd), 3);
+    if (cd >= 1) this.diamond(ctx, hx + 44, sy + 14, GOLD);
 
     this.drawBossBar(ctx, world, dt);
     this.drawHint(ctx, world);
@@ -331,10 +405,13 @@ export class UI {
     const ease = 1 - Math.pow(1 - this.bossIntro, 3);
     ctx.globalAlpha = this.bossShown * clamp(this.bossIntro * 2.2, 0, 1);
     this.text(ctx, b.def.name, VIEW_W / 2, y - 18, flash > 0.3 ? '#fff1b0' : GOLD, { align: 'center' });
+    { const nw = this.font.width(b.def.name) / 2 + 10; this.diamond(ctx, VIEW_W / 2 - nw, y - 15, '#a8761a'); this.diamond(ctx, VIEW_W / 2 + nw, y - 15, '#a8761a'); }
     ctx.globalAlpha = this.bossShown * clamp((this.bossIntro - 0.35) * 2.2, 0, 1);
     this.text(ctx, b.def.title, VIEW_W / 2, y - 9, '#8a6347', { align: 'center', shadow: null });
     ctx.globalAlpha = this.bossShown;
-    ctx.fillStyle = INK; ctx.fillRect(x - 2, y - 2, w + 4, 9); ctx.fillStyle = '#2a060c'; ctx.fillRect(x, y, w, 5);
+    ctx.fillStyle = INK; ctx.fillRect(x - 2, y - 2, w + 4, 9);
+    ctx.fillStyle = '#6a5a3a'; ctx.fillRect(x - 2, y - 2, w + 4, 1); ctx.fillRect(x - 2, y + 6, w + 4, 1);                      // brass rails
+    ctx.fillStyle = '#2a060c'; ctx.fillRect(x, y, w, 5);
     // the bar fills left to right at the start of the encounter, then follows the boss's health
     const k = clamp(b.hp / b.maxHp, 0, 1) * ease;
     this.bossGhost = this.bossGhost === undefined ? k : (k < this.bossGhost ? Math.max(k, this.bossGhost - dt * 0.25) : k);
@@ -348,7 +425,9 @@ export class UI {
     const pk = clamp(1 - b.poise / b.maxPoise, 0, 1);
     ctx.fillStyle = INK; ctx.fillRect(x, y + 6, w, 3); ctx.fillStyle = '#4a3a10'; ctx.fillRect(x + 1, y + 7, w - 2, 1);
     ctx.fillStyle = pk > 0.7 ? '#fff1b0' : GOLD; ctx.fillRect(x + 1, y + 7, Math.round((w - 2) * pk), 1);
-    ctx.fillStyle = flash > 0 ? '#fff1b0' : GOLD; ctx.fillRect(x - 4, y, 2, 5); ctx.fillRect(x + w + 2, y, 2, 5);
+    { const fc = flash > 0 ? '#fff1b0' : '#a8761a';                                                                           // pointed finials: a bell on each end
+      this.diamond(ctx, x - 6, y + 2, fc); this.diamond(ctx, x + w + 6, y + 2, fc);
+      ctx.fillStyle = fc; ctx.fillRect(x - 10, y + 2, 2, 1); ctx.fillRect(x + w + 8, y + 2, 2, 1); }
     ctx.globalAlpha = 1;
   }
 
