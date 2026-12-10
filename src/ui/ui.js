@@ -21,6 +21,18 @@ export class UI {
 
   go(screen) { this.prev = this.screen; this.screen = screen; this.cursor = 0; this.screenT = 0; this.confirmWipe = false; }
 
+  /** Freeze the world behind a one-time tutorial panel. The app never updates the world while this screen is up. */
+  openTutorial(text) { this.tutorialText = text; this.go('tutorial'); }
+  wrap(s, maxW) {
+    const out = []; let cur = '';
+    for (const word of s.split(' ')) {
+      const t = cur ? `${cur} ${word}` : word;
+      if (cur && this.font.width(t) > maxW) { out.push(cur); cur = word; } else cur = t;
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+
   // ------------------------------------------------------------------ menu definitions
   items() {
     const s = this.save, st = s.settings;
@@ -61,6 +73,10 @@ export class UI {
     for (let i = this.toasts.length - 1; i >= 0; i--) { this.toasts[i].t += dt; if (this.toasts[i].t > this.toasts[i].life) this.toasts.splice(i, 1); }
     if (this.sub) { this.sub.t += dt; if (this.sub.t > this.sub.life) this.sub = null; }
     if (this.screen === 'play') return null;
+    if (this.screen === 'tutorial') {
+      if (this.screenT < 0.4) return null; // no instant dismiss from a button held through the moment it opens
+      return input.pressed('confirm') || input.pressed('back') || input.pressed('pause') ? 'closeTutorial' : null;
+    }
 
     if (this.screen === 'intro') {
       const lines = this.data.text.intro;
@@ -266,6 +282,20 @@ export class UI {
         this.rule(ctx, VIEW_W / 2, 70, 60);
         this.menu(ctx, 84, this.items(), 15);
         this.text(ctx, 'UP/DOWN SELECT   LEFT/RIGHT ADJUST   K BACK', VIEW_W / 2, 178, DIM, { align: 'center', shadow: null });
+        break;
+      }
+      case 'tutorial': {
+        const a = Math.min(1, this.screenT / 0.25);
+        this.dim(ctx, 0.62 * a);
+        ctx.globalAlpha = a;
+        const lines = this.wrap(this.tutorialText || '', 300), w = 336, x = Math.round((VIEW_W - w) / 2), y = 48, h = 26 + lines.length * 10 + 16;
+        this.panel(ctx, x, y, w, h, 0.92);
+        this.text(ctx, 'TUTORIAL', VIEW_W / 2, y + 6, GOLD, { align: 'center' });
+        this.rule(ctx, VIEW_W / 2, y + 17, 90, '#a8761a');
+        lines.forEach((l, i) => this.text(ctx, l, VIEW_W / 2, y + 24 + i * 10, PALE, { align: 'center' }));
+        this.rule(ctx, VIEW_W / 2, y + h - 12, 120, '#777485');
+        this.text(ctx, 'J  CLOSE', VIEW_W / 2, y + h - 8, DIM, { align: 'center' });
+        ctx.globalAlpha = 1;
         break;
       }
       case 'pause': {

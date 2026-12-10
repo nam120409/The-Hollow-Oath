@@ -8,6 +8,7 @@ export const DEFAULTS = () => ({
   run: null, // { stage, checkpoint, killed:[], taken:[], deaths, time } — present while a run is in progress
   meta: {
     bossDefeated: false, weapons: { kings_ruin: false }, relicFound: false, bestTime: null, clears: 0, deaths: 0, kills: 0,
+    tutorial: [], // tutorial panels already read, keys like "1:3" (stage:prompt index)
     // Stage 02 progress (additive: older saves simply get these defaults)
     stage2: { unlocked: false, bossDefeated: false, sigil: false, fragments: [], lore: [], clears: 0, bestTime: null },
   },
@@ -30,6 +31,7 @@ export function sanitize(raw) {
   d.meta.bossDefeated = m.bossDefeated === true;
   d.meta.weapons = { kings_ruin: !!(m.weapons && m.weapons.kings_ruin) };
   d.meta.relicFound = m.relicFound === true;
+  d.meta.tutorial = ids(m.tutorial);
   d.meta.bestTime = typeof m.bestTime === 'number' && m.bestTime > 0 ? m.bestTime : null;
   d.meta.clears = num(m.clears, 0, 9999, 0) | 0; d.meta.deaths = num(m.deaths, 0, 99999, 0) | 0; d.meta.kills = num(m.kills, 0, 99999, 0) | 0;
   const s2 = m.stage2 || {};
@@ -84,6 +86,12 @@ export class SaveStore {
     };
     this.data.meta.weapons.kings_ruin = this.data.meta.weapons.kings_ruin || !!world.save.weapons?.kings_ruin;
     this.mergeStage2(world);
+    this.save();
+  }
+  /** Remember which tutorial panels were read, so they never pause the game again. */
+  commitTutorial(world) {
+    const m = this.data.meta;
+    for (const k of world.tutSeen) if (!m.tutorial.includes(k) && m.tutorial.length < 64) m.tutorial.push(k);
     this.save();
   }
   /** Fold Stage 02 discoveries (fragments, lore, sigil, boss) into permanent progress. Stage 01 worlds leave it untouched. */

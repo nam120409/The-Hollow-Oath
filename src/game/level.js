@@ -2,6 +2,19 @@
 import { TileMap, TT, THEME } from './collision.js';
 import { TILE } from '../core/util.js';
 
+const CHIP = { 1: '#3c2f26', 2: '#3a3945', 3: '#4a4658', 5: '#6e4a38', 6: '#2e2230', 7: '#54424e' };   // debris colour per wall theme
+
+/** Most common solid theme touching a rect: a secret wall borrows it so it is built from the same stone as its surroundings. */
+function surroundTheme(tm, x, y, w, h) {
+  const n = {};
+  const add = (i, j) => { if (i < 0 || j < 0 || i >= tm.w || j >= tm.h || tm.t[j * tm.w + i] !== TT.SOLID) return; const th = tm.theme[j * tm.w + i]; if (th) n[th] = (n[th] || 0) + 1; };
+  for (let i = x; i < x + w; i++) { add(i, y - 1); add(i, y + h); }
+  for (let j = y; j < y + h; j++) { add(x - 1, j); add(x + w, j); }
+  let best = THEME.brick, c = 0;
+  for (const k in n) if (n[k] > c) { c = n[k]; best = +k; }
+  return best === 4 ? 1 : best;
+}
+
 export function buildLevel(data) {
   const tm = new TileMap(data.width, data.height);
   for (const s of data.solids) {
@@ -18,15 +31,18 @@ export function buildLevel(data) {
   }
   const breakables = (data.breakables || []).map((b) => {
     const [x, y, w, h] = b.r;
-    tm.fillRect(x, y, w, h, TT.BREAKABLE, THEME.brick);
-    return { id: b.id, x: x * TILE, y: y * TILE, w: w * TILE, h: h * TILE, tiles: [x, y, w, h], hp: b.hp, maxHp: b.hp, broken: false, shake: 0 };
+    const secret = !!b.secret, th = secret ? surroundTheme(tm, x, y, w, h) : THEME.brick;
+    tm.fillRect(x, y, w, h, TT.BREAKABLE, th);
+    return { id: b.id, x: x * TILE, y: y * TILE, w: w * TILE, h: h * TILE, tiles: [x, y, w, h], hp: b.hp, maxHp: b.hp, broken: false, shake: 0, secret, revealed: false, chip: CHIP[th] || '#6e4a38' };
   });
+  const secretIdx = new Set();   // tile indices drawn as plain wall until broken
+  for (const b of breakables) if (b.secret) { const [x, y, w, h] = b.tiles; for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) secretIdx.add(j * tm.w + i); }
   const gate = data.gate
     ? { id: data.gate.id, tiles: data.gate.r, closed: false, anim: 0 }
     : null;
   const px = (t) => t * TILE;
   return {
-    data, tm, breakables, gate,
+    data, tm, breakables, gate, secretIdx,
     width: data.width * TILE, height: data.height * TILE,
     start: { x: px(data.playerStart.x) + 3, y: px(data.playerStart.y) - 24 },
     checkpoints: data.checkpoints.map((c, i) => ({ ...c, index: i, px: px(c.x) + 8, py: px(c.y), lit: false, litT: 0 })),

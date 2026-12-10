@@ -40,7 +40,7 @@
     { "type": "fire", "r": [188, 11, 3, 1] }
   ],
   "breakables": [
-    { "id": "secretwall", "r": [176, 10, 1, 2], "hp": 3 }
+    { "id": "secretwall", "r": [176, 10, 1, 2], "hp": 3, "secret": true }
   ],
   "gate": { "id": "bossgate", "r": [223, 7, 1, 5] },
   "checkpoints": [
@@ -92,7 +92,7 @@
     { "x": 20,  "w": 3, "text": ["HOLLOWMERE.  THE LAST VILLAGE BEFORE THE BELL.", "KEEP THE OATH. KEEP THE SEAL."] },
     { "x": 48,  "w": 3, "text": ["SEVEN KINGS SWORE.", "EVERY SOUL IN THE KINGDOM BECAME THE SEAL."] },
     { "x": 118, "w": 3, "text": ["THE BELL TOLLS FOR THE DEAD.", "THE DEAD NO LONGER LISTEN."] },
-    { "x": 174, "w": 2, "text": ["WHAT THE KINGS HID, THE WALL REMEMBERS.", "STRIKE THE CRACKED STONE."] },
+    { "x": 174, "w": 2, "text": ["WHAT THE KINGS HID, THE WALL REMEMBERS.", "SOME STONE ANSWERS WHEN STRUCK."] },
     { "x": 214, "w": 3, "text": ["HE WHO HOLDS THE TOLL HOLDS THE GATE.", "YOUR AXE FELL SEVEN TIMES. REMEMBER."] }
   ],
   "decor": [

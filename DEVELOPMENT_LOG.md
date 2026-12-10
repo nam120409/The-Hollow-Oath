@@ -70,3 +70,15 @@ Only `node --check` on edited files and one ASCII dump of the level layout were 
 - **Boss** (`src/game/boss_regent.js`, extends `Boss`; `boss.js` only got optional constructor params): The Veiled Regent, two phases, thrust/sweep/veilstep+rend/blood rain, phase 2 adds parryable thorn orbs and chains. Reward: Regent's Seal, +30 max HP, permanent.
 - **Art**: `sprites_hollow.js`, `world_art_hollow.js`; renderer routes by `stage.art`. Audio: `hollow` and `regent` music tracks.
 - **Known**: balance, jump spacing, sprite coordinates and fx colours are untuned guesses; expect fixes after first play.
+
+## Tutorial panels pause once (M5 follow-up)
+- Stage prompts now open a paused TUTORIAL panel on first entry (J/Space/Enter to close, Esc/K also close). Read panels persist in save as meta.tutorial ("stage:index"), so they never return.
+- Files: src/game/world.js (trigger, tutSeen, pendingTutorial), src/app.js (open/freeze, closeTutorial, save commit), src/ui/ui.js (tutorial screen, wrap), src/save/save.js (meta.tutorial, commitTutorial).
+- Verified: node --check on edited files; headless World smoke (first entry pends once, re-entry silent). Not yet played in a browser. tests/ not updated.
+
+## Visual polish: secret walls, terrain blending, layered fog (M5 follow-up)
+- Secret walls: breakables flagged `"secret": true` (all three: stage01 `secretwall`, stage02 `nave_wall`, `relic_wall`) are built from the surrounding wall's theme and drawn as plain rock (no glow, no cracks, no palette patch). First hit reveals them: wall-coloured chips + dust, hairline cracks that grow per hit. Collision/hp/break logic unchanged; walls without the flag keep the old look.
+- Spoiler text removed: Stage 02 prompt "A CRACKED WALL GLINTS" and Stage 01 lore line "STRIKE THE CRACKED STONE" reworded to vague hints.
+- Terrain (baked into the tile layer, visual only): dithered contact shadows beside floors/ceilings/walls, ragged seams where wall materials meet, rounded corners, rubble where walls meet floors, chipped ceilings, sparse roots/moss/stalactites.
+- Fog: far + back + front bands (different speeds, breathing alpha), ground mist that follows the floor and pools over gaps (drawn behind terrain and actors), rare foreground wisps, density rising with enclosure. Fog textures are dithered to 5 alpha steps. Hollow palette is purple/burgundy/grey.
+- NOT TESTED: no browser run, no screenshots. Syntax-checked only (node --check). All art values untuned.

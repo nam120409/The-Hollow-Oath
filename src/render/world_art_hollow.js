@@ -3,7 +3,7 @@
 import { Pix, makeCanvas, artRng } from './pix.js';
 import { TT } from '../game/collision.js';
 import { TILE, VIEW_W, VIEW_H } from '../core/util.js';
-import { buildTileset, tileBody, tileTop, brickRow } from './world_art.js';
+import { buildTileset, tileBody, tileTop, brickRow, THEMES } from './world_art.js';
 
 // ============================================================================ TILES
 const HOLLOW_THEME = { // 6: dark obsidian rock veined with blood-lichen
@@ -12,6 +12,8 @@ const HOLLOW_THEME = { // 6: dark obsidian rock veined with blood-lichen
 const CRYPT_THEME = { // 7: ancient crypt masonry, rust-red mortar stains
   top: '#5a4a56', topHi: '#8a6a74', body: '#3a2e3a', bodyHi: '#54424e', rock: '#2e2430', deep: '#130d16', tuft: '#4a1a22', moss: '#6a1824', bone: '#a89a90',
 };
+
+THEMES[6] = HOLLOW_THEME; THEMES[7] = CRYPT_THEME;   // lets the shared terrain-blending pass read these palettes
 
 export function buildHollowTileset() {
   const ts = buildTileset();

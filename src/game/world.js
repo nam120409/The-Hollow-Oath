@@ -19,6 +19,8 @@ export class World {
     this.save = save || { weapons: {}, relicFound: false };
     this.save.fragments = this.save.fragments || [];
     this.loreSeen = new Set(this.save.lore || []);
+    this.tutSeen = new Set(this.save.tutorial || []); // tutorial panels already shown
+    this.pendingTutorial = null;                       // set on first entry; app opens the panel and freezes the world
     this.rng = makeRng(seed);
     this.level = buildLevel(stage);
     this.camera = new Camera(this.level.width, this.level.height);
@@ -136,12 +138,14 @@ export class World {
   }
   hitBreakable(br) {
     br.hp--; br.shake = 0.25;
-    this.audio.play('wallHit'); this.fx.debris(br.x + br.w / 2, br.y + br.h / 2, 5, '#6e4a38');
+    const chip = br.secret ? br.chip : '#6e4a38';
+    this.audio.play('wallHit'); this.fx.debris(br.x + br.w / 2, br.y + br.h / 2, br.secret ? 7 : 5, chip);
+    if (br.secret) { br.revealed = true; this.fx.dust(br.x + br.w / 2, br.y + br.h * 0.5, 5 + (br.maxHp - br.hp) * 2, 0); }
     this.camera.addTrauma(0.15); this.hitstop(0.04);
     if (br.hp <= 0) {
       breakWall(this.level, br);
       this.audio.play('wallBreak'); this.camera.addTrauma(0.4);
-      this.fx.debris(br.x + br.w / 2, br.y + br.h / 2, 24, '#6e4a38'); this.fx.dust(br.x + br.w / 2, br.y + br.h, 12, 0);
+      this.fx.debris(br.x + br.w / 2, br.y + br.h / 2, 24, chip); this.fx.dust(br.x + br.w / 2, br.y + br.h, 12, 0);
       this.emit('wallBroken', br);
     }
   }
@@ -259,7 +263,14 @@ export class World {
     }
     // prompts and lore
     this.hint = null;
-    for (const p of lv.prompts) if (tx >= p.x && tx <= p.x + p.w) { this.hint = { kind: 'prompt', text: p.text }; break; }
+    lv.prompts.forEach((p, i) => {
+      if (this.pendingTutorial || tx < p.x || tx > p.x + p.w) return;
+      const key = `${this.stageNo}:${i}`;
+      if (this.tutSeen.has(key)) return;
+      this.tutSeen.add(key);
+      this.pendingTutorial = p.text;
+      this.emit('tutorial', key);
+    });
     if (!this.hint) lv.lore.forEach((l, i) => {
       if (this.hint || tx < l.x || tx > l.x + l.w) return;
       this.hint = { kind: 'lore', lines: l.text };

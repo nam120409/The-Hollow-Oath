@@ -3,7 +3,7 @@
 import { VIEW_W, VIEW_H, TILE, lerp } from '../core/util.js';
 import { TT } from '../game/collision.js';
 import { Pix, makeCanvas, PAL, outline } from './pix.js';
-import { buildTileset, renderTileLayer, renderDecor, buildParallax, buildFog, buildVignette, renderForeground } from './world_art.js';
+import { buildTileset, renderTileLayer, renderDecor, buildParallax, buildFog, buildWisp, buildVignette, renderForeground, hash } from './world_art.js';
 import { Ambient } from './particles.js';
 import { hollowEnemyFrame, regentFrame } from './sprites_hollow.js';
 import { buildHollowTileset, renderHollowDecor, renderHollowForeground, buildHollowParallax } from './world_art_hollow.js';
@@ -17,9 +17,14 @@ export class Renderer {
   constructor(bank, fx) {
     this.bank = bank; this.fx = fx; this.font = fx.font;
     this.ts = buildTileset();
-    this.fogBack = buildFog(3, 72, 0.3);
-    this.fogFront = buildFog(8, 64, 0.16, [210, 120, 120]);
-    this.fogDefault = [this.fogBack, this.fogFront]; this.fogHollow = null; this.tsHollow = null; this.curTs = this.ts; this.fogBase = 192; this.hollow = false;
+    this.fogDefault = {   // village: dusty rose haze above, cold grey mist on the ground
+      far: buildFog(11, 80, 0.2, [120, 96, 112], { n: 16, rx: [60, 90], ry: [10, 16] }),
+      back: buildFog(3, 72, 0.3), front: buildFog(8, 64, 0.16, [210, 120, 120]),
+      ground: buildFog(21, 34, 0.4, [150, 136, 150], { n: 34, rx: [26, 50], ry: [4, 8], y0: 0.35, ys: 0.45 }),
+      wisp: buildWisp([190, 150, 160], 0.5),
+    };
+    this.fogSet = this.fogDefault; this.fogDensity = 1; this.wisps = []; this.wispT = 6; this._mY = new Float32Array(32); this._mD = new Float32Array(32);
+    this.fogHollow = null; this.tsHollow = null; this.curTs = this.ts; this.fogBase = 192; this.hollow = false;
     this.vignette = buildVignette();
     this.ambient = new Ambient(VIEW_W, VIEW_H);
     this.flames = this._buildFlames();
@@ -48,9 +53,14 @@ export class Renderer {
     this.level = world.level;
     this.tiles = makeCanvas(this.level.width, this.level.height);
     this.hollow = this.level.data.art === 'hollow';
-    if (this.hollow && !this.tsHollow) { this.tsHollow = buildHollowTileset(); this.fogHollow = [buildFog(3, 72, 0.34, [150, 30, 52]), buildFog(8, 64, 0.2, [190, 50, 70])]; }
+    if (this.hollow && !this.tsHollow) { this.tsHollow = buildHollowTileset(); this.fogHollow = {   // cold and ancient: muted purple depth, burgundy mid-bank, grey-violet ground mist; crimson stays an accent
+      far: buildFog(11, 80, 0.26, [88, 68, 104], { n: 16, rx: [60, 90], ry: [10, 16] }),
+      back: buildFog(3, 72, 0.27, [120, 30, 52]), front: buildFog(8, 64, 0.13, [150, 110, 140]),
+      ground: buildFog(21, 34, 0.44, [112, 96, 128], { n: 34, rx: [26, 50], ry: [4, 8], y0: 0.35, ys: 0.45 }),
+      wisp: buildWisp([150, 122, 150], 0.5),
+    }; }
     this.curTs = this.hollow ? this.tsHollow : this.ts;
-    [this.fogBack, this.fogFront] = this.hollow ? this.fogHollow : this.fogDefault;
+    this.fogSet = this.hollow ? this.fogHollow : this.fogDefault; this.wisps.length = 0; this.fogDensity = this.hollow ? 1.2 : 0.8;
     this.ambient.noRain = this.hollow;
     renderTileLayer(this.level, this.curTs, this.tiles);
     this.tileVer = this.level.tm.version;
@@ -75,10 +85,14 @@ export class Renderer {
 
     this.drawSky(ctx, cx, cy, world);
     this.drawParallax(ctx, cx, cy);
-    this.drawFog(ctx, this.fogBack, cx, cy, 0.4, -58, 7, 0.9);
+    this.updateFog(cx, cam, dt);
+    const F = this.fogSet;
+    this.drawFog(ctx, F.far, cx, cy, 0.22, -82, -3, 0.8);
+    this.drawFog(ctx, F.back, cx, cy, 0.4, -58, 7, 0.9);
     // world-space layers (source-rect blits keep the big canvases cheap)
     this.blit(ctx, this.decor, cx, cy);
     this.drawDecorAnim(ctx, cx, cy);
+    this.drawGroundMist(ctx, cx, cy, cam);   // behind the terrain and the actors: pools around the floor, never covers a platform
     this.blit(ctx, this.tiles, cx, cy);
     this.drawBreakables(ctx, world, cx, cy);
     this.drawFire(ctx, cx, cy);
@@ -92,7 +106,8 @@ export class Renderer {
     this.blit(ctx, this.decorFront, cx, cy);
     this.fx.draw(ctx, cx, cy);
     this.fx.drawNumbers(ctx, cx, cy);
-    this.drawFog(ctx, this.fogFront, cx, cy, 1.25, -20, 11, 0.8);
+    this.drawFog(ctx, F.front, cx, cy, 1.25, -20, 11, 0.8);
+    this.drawWisps(ctx, dt);
     this.ambient.update(dt);
     this.ambient.draw(ctx, cx);
     this.drawGrade(ctx, world);
@@ -122,12 +137,98 @@ export class Renderer {
     });
   }
   drawFog(ctx, fog, cx, cy, f, yOff, speed, alpha) {
-    const W = fog.width, off = -((cx * f + this.t * speed) % W);
+    const W = fog.width, off = -((((cx * f + this.t * speed) % W) + W) % W);
     const y = Math.round(this.fogBase - cy + yOff);
-    ctx.globalAlpha = alpha;
+    const m = Math.max(0.5, Math.min(1.5, this.fogDensity)) * (0.88 + 0.12 * Math.sin(this.t * 0.19 + f * 9));   // area density x slow breathing
+    ctx.globalAlpha = Math.min(1, alpha * m);
     for (let x = off - W; x < VIEW_W; x += W) if (x + W > 0) ctx.drawImage(fog, Math.round(x), y);
     ctx.globalAlpha = 1;
   }
+  /** Fog density follows how enclosed the view is: open sky thins it, low ceilings and deep chambers thicken it. */
+  updateFog(cx, cam, dt) {
+    const tm = this.level.tm, row = Math.floor(cam.restY / TILE) - 1;
+    let enc = 0;
+    for (let i = 0; i < 8; i++) {
+      const tx = Math.max(0, Math.min(tm.w - 1, Math.floor((cx + (i + 0.5) * VIEW_W / 8) / TILE)));
+      for (let k = 1; k <= 10; k++) if (tm.solidAt(tx, row - k)) { enc += 1 - (k - 1) * 0.05; break; }
+    }
+    const want = this.hollow ? 0.85 + 0.85 * (enc / 8) : 0.6 + 0.7 * (enc / 8);
+    this.fogDensity += (want - this.fogDensity) * (1 - Math.exp(-1.2 * Math.min(dt, 0.1)));
+  }
+
+  /** Low mist that follows the floor under the hero's row: thicker over pits and gaps, patchy and drifting. Cheap: ~30 small blits. */
+  drawGroundMist(ctx, cx, cy, cam) {
+    const fog = this.fogSet.ground, tm = this.level.tm, W = fog.width, H = fog.height, STEP = 16;
+    const n = Math.ceil(VIEW_W / STEP) + 3, row0 = Math.floor(cam.restY / TILE) - 1, ys = this._mY, ds = this._mD;
+    const base = Math.floor(cx / STEP) * STEP;
+    for (let i = 0; i < n; i++) {
+      const tx = Math.max(0, Math.min(tm.w - 1, Math.floor((base + (i - 1) * STEP + STEP / 2) / TILE)));
+      let ty = row0, g = 0;
+      while (ty > 0 && g++ < 6 && tm.solidAt(tx, ty)) ty--;
+      let k = 0;
+      while (k < 14 && !tm.solidAt(tx, ty + 1)) { ty++; k++; }
+      if (k >= 14) { ys[i] = (row0 + 1) * TILE + 6; ds[i] = 1.4; }   // a pit or gap: mist hangs over it
+      else { ys[i] = (ty + 1) * TILE; ds[i] = 1; }
+    }
+    for (let p = 0; p < 2; p++) for (let i = 1; i < n - 1; i++) { ys[i] = (ys[i - 1] + 2 * ys[i] + ys[i + 1]) / 4; ds[i] = (ds[i - 1] + 2 * ds[i] + ds[i + 1]) / 4; }
+    const m = Math.max(0.5, Math.min(1.5, this.fogDensity));
+    for (let i = 0; i < n; i++) {
+      const wx = base + (i - 1) * STEP;
+      const nz = 0.55 * Math.sin(wx * 0.013 + this.t * 0.21) + 0.45 * Math.sin(wx * 0.031 - this.t * 0.17);   // two unrelated waves: no visible loop
+      const a = Math.min(0.6, 0.62 * m * ds[i] * (0.8 + 0.25 * nz));
+      if (a < 0.03) continue;
+      const sx = ((Math.floor(wx + this.t * 3.4) % W) + W) % W, dx = wx - cx, dy = Math.round(ys[i] - cy - H * 0.8);
+      ctx.globalAlpha = a;
+      if (sx + STEP <= W) ctx.drawImage(fog, sx, 0, STEP, H, dx, dy, STEP, H);
+      else { const w1 = W - sx; ctx.drawImage(fog, sx, 0, w1, H, dx, dy, w1, H); ctx.drawImage(fog, 0, 0, STEP - w1, H, dx + w1, dy, STEP - w1, H); }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** Rare translucent wisps crossing in front of the camera. Faint on purpose: the hero and enemies must stay readable. */
+  drawWisps(ctx, dt) {
+    const sp = this.fogSet.wisp;
+    this.wispT -= dt;
+    if (this.wispT <= 0 && this.wisps.length < 2) {
+      const dir = Math.random() < 0.7 ? -1 : 1, v = 12 + Math.random() * 14, sc = Math.random() < 0.5 ? 1 : 2;
+      this.wisps.push({ x: dir < 0 ? VIEW_W + 10 : -sp.width * sc - 10, y: 30 + Math.random() * (VIEW_H - 110), dir, v, sc, k: 0, life: (VIEW_W + sp.width * sc + 20) / v, a: 0.55 + Math.random() * 0.3 });
+      this.wispT = 10 + Math.random() * 16;
+    }
+    for (let i = this.wisps.length - 1; i >= 0; i--) {
+      const w = this.wisps[i];
+      w.x += w.dir * w.v * dt; w.k += dt / w.life;
+      if (w.k >= 1) { this.wisps.splice(i, 1); continue; }
+      ctx.globalAlpha = Math.min(1, w.a * Math.sin(Math.PI * w.k) * Math.max(0.6, Math.min(1.3, this.fogDensity)));
+      ctx.drawImage(sp, Math.round(w.x), Math.round(w.y), sp.width * w.sc, sp.height * w.sc);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** Cracks on a secret wall, in the wall's own dark: nothing until it is struck, then more with every hit. */
+  drawSecretCracks(ctx, b, sx, sy) {
+    if (!b._cr) {
+      const pts = [], stages = Math.max(1, b.maxHp - 1);
+      let s = hash(b.tiles[0], b.tiles[1]) | 1;
+      const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+      let x = b.w * (0.3 + rnd() * 0.4);
+      for (let y = 1; y < b.h - 1; y++) {
+        if (rnd() < 0.45) x += rnd() < 0.5 ? -1 : 1;
+        x = Math.max(1, Math.min(b.w - 2, x));
+        const st = 1 + Math.min(stages - 1, Math.floor((y / b.h) * stages));
+        pts.push([Math.round(x), y, st]);
+        if (rnd() < 0.13) { let bx = x, by = y; const d = rnd() < 0.5 ? -1 : 1; for (let j = 0; j < 3 + ((rnd() * 3) | 0); j++) { bx = Math.max(1, Math.min(b.w - 2, bx + d)); by += rnd() < 0.4 ? 1 : 0; pts.push([Math.round(bx), by, Math.min(stages, st + 1)]); } }
+      }
+      b._cr = pts;
+    }
+    const dmg = b.maxHp - b.hp;
+    for (const [x, y, st] of b._cr) {
+      if (st > dmg) continue;
+      ctx.globalAlpha = 0.5 + 0.12 * dmg; ctx.fillStyle = '#07040a'; ctx.fillRect(sx + x, sy + y, 1, 1);
+      ctx.globalAlpha = 0.2; ctx.fillStyle = '#c8b4bc'; ctx.fillRect(sx + x + 1, sy + y, 1, 1);
+    }
+    ctx.globalAlpha = 1;
+  }
+
   drawGrade(ctx, world) {
     ctx.drawImage(this.vignette, 0, 0);
     const p = world.player;
@@ -176,6 +277,7 @@ export class Renderer {
       if (b.broken) continue;
       const crack = 1 - b.hp / b.maxHp;
       const sx = b.x - cx, sy = b.y - cy;
+      if (b.secret) { if (crack > 0) this.drawSecretCracks(ctx, b, sx, sy); continue; }   // undiscovered: drawn as plain wall by the tile layer, no glow
       if (crack > 0) {
         ctx.fillStyle = '#0b0a10';
         for (let i = 0; i < Math.ceil(crack * 5); i++) { const yy = sy + 3 + i * 6; ctx.fillRect(sx + 3 + (i % 2) * 4, yy, 2, 4); ctx.fillRect(sx + 5 + (i % 2) * 3, yy + 3, 3, 1); }

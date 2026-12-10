@@ -141,9 +141,11 @@ export function renderTileLayer(level, ts, canvas) {
   const c = canvas || makeCanvas(level.width, level.height);
   const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
   g.clearRect(0, 0, c.width, c.height);
+  const secret = level.secretIdx;
   for (let ty = 0; ty < tm.h; ty++) {
     for (let tx = 0; tx < tm.w; tx++) {
-      const t = tm.t[ty * tm.w + tx];
+      let t = tm.t[ty * tm.w + tx];
+      if (t === TT.BREAKABLE && secret && secret.has(ty * tm.w + tx)) t = TT.SOLID;   // an undiscovered secret wall is drawn as plain wall
       if (t === TT.EMPTY) continue;
       const th = tm.theme[ty * tm.w + tx] || 1, h = hash(tx, ty), v = h & 3;
       const x = tx * TILE, y = ty * TILE;
@@ -164,7 +166,107 @@ export function renderTileLayer(level, ts, canvas) {
       else if (t === TT.GATE) g.drawImage(ts.gate, x, y);
     }
   }
+  blendTerrain(g, level, tm);
   return c;
+}
+
+// ---------------------------------------------------------------------------- terrain blending (baked into the tile layer)
+const normTh = (t) => (t === 4 || !t ? 1 : t);
+const palOf = (t) => THEMES[normTh(t)] || THEMES[1];
+const aoCache = new Map();
+
+/** 16x16 contact-shadow tile for an open cell. mask: 1 floor below, 2 ceiling above, 4 wall left, 8 wall right. Dithered, ragged depth. */
+function aoTile(mask, v) {
+  const key = mask * 4 + v;
+  let c = aoCache.get(key); if (c) return c;
+  c = makeCanvas(TILE, TILE);
+  const g = c.getContext('2d');
+  let s = ((key + 1) * 2654435761) >>> 0;
+  const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+  const A = [0.34, 0.22, 0.13, 0.07];
+  const dot = (x, y, a) => { if (x < 0 || y < 0 || x >= TILE || y >= TILE) return; g.fillStyle = `rgba(6,0,10,${a})`; g.fillRect(x, y, 1, 1); };
+  const side = (bit, at) => {
+    if (!(mask & bit)) return;
+    for (let i = 0; i < TILE; i++) {
+      const depth = 2 + ((rnd() * 3) | 0);
+      for (let d = 0; d < depth; d++) { if (d > 0 && ((i + d) & 1)) continue; const [x, y] = at(i, d); dot(x, y, A[d]); }
+    }
+  };
+  side(1, (i, d) => [i, TILE - 1 - d]); side(2, (i, d) => [i, d]); side(4, (i, d) => [d, i]); side(8, (i, d) => [TILE - 1 - d, i]);
+  const corner = (a, b, cx, cy) => { if ((mask & a) && (mask & b)) for (let j = 0; j < 3; j++) for (let i = 0; i < 3 - j; i++) dot(cx < 0 ? i : TILE - 1 - i, cy < 0 ? j : TILE - 1 - j, 0.16); };
+  corner(1, 4, -1, 1); corner(1, 8, 1, 1); corner(2, 4, -1, -1); corner(2, 8, 1, -1);
+  aoCache.set(key, c);
+  return c;
+}
+
+/** Everything that makes separate tiles read as one landmass. Visual only: never touches the tile map. */
+function blendTerrain(g, level, tm) {
+  const sec = level.secretIdx;
+  const rockAt = (x, y) => { const t = tm.get(x, y); return t === TT.SOLID || (t === TT.BREAKABLE && !!sec && sec.has(y * tm.w + x)); };
+  const openAt = (x, y) => y >= 0 && y < tm.h && tm.get(x, y) === TT.EMPTY;
+  const thAt = (x, y) => tm.theme[y * tm.w + x];
+  const px = (x, y, c) => { g.fillStyle = c; g.fillRect(x, y, 1, 1); };
+  const rc = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+
+  // 1. contact shadows in open cells beside terrain (floor-to-wall connections, ceilings, wall bases)
+  for (let ty = 0; ty < tm.h; ty++) for (let tx = 0; tx < tm.w; tx++) {
+    if (tm.t[ty * tm.w + tx] !== TT.EMPTY) continue;
+    const m = (tm.solidAt(tx, ty + 1) ? 1 : 0) | (tm.solidAt(tx, ty - 1) ? 2 : 0) | (tx > 0 && tm.solidAt(tx - 1, ty) ? 4 : 0) | (tx < tm.w - 1 && tm.solidAt(tx + 1, ty) ? 8 : 0);
+    if (m) g.drawImage(aoTile(m, hash(tx, ty) & 3), tx * TILE, ty * TILE);
+  }
+
+  // 2. material seams: where two wall materials meet, each side crumbles into the other in a ragged, dithered edge
+  const intrude = (x0, y0, side, pal, tx, ty) => {
+    for (let i = 0; i < TILE; i++) {
+      const hh = hash(tx * 16 + i + side * 977, ty * 31 + side);
+      const depth = hh % 4;
+      for (let k = 0; k < depth; k++) {
+        const c = k === depth - 1 ? (hh & 16 ? pal.rock : pal.deep) : pal.body;
+        if (side === 0) px(x0 + TILE - 1 - k, y0 + i, c); else if (side === 1) px(x0 + k, y0 + i, c);
+        else if (side === 2) px(x0 + i, y0 + TILE - 1 - k, c); else px(x0 + i, y0 + k, c);
+      }
+    }
+  };
+  for (let ty = 0; ty < tm.h; ty++) for (let tx = 0; tx < tm.w; tx++) {
+    if (!rockAt(tx, ty)) continue;
+    const a = normTh(thAt(tx, ty));
+    for (const [dx, dy, sa, sb] of [[1, 0, 0, 1], [0, 1, 2, 3]]) {
+      const nx = tx + dx, ny = ty + dy;
+      if (nx >= tm.w || !rockAt(nx, ny)) continue;
+      const b = normTh(thAt(nx, ny));
+      if (a === b) continue;
+      intrude(tx * TILE, ty * TILE, sa, palOf(b), tx, ty);       // b's stone crumbling into a
+      intrude(nx * TILE, ny * TILE, sb, palOf(a), nx, ny);       // a's stone crumbling into b
+    }
+  }
+
+  // 3. silhouettes and sparse, purposeful detail on exposed edges
+  for (let ty = 0; ty < tm.h; ty++) for (let tx = 0; tx < tm.w; tx++) {
+    if (!rockAt(tx, ty)) continue;
+    const th = palOf(thAt(tx, ty)), earth = normTh(thAt(tx, ty)) === 1, x = tx * TILE, y = ty * TILE, h = hash(tx * 3 + 1, ty * 5 + 2);
+    const up = openAt(tx, ty - 1), dn = openAt(tx, ty + 1), lf = tx > 0 && openAt(tx - 1, ty), rt = tx < tm.w - 1 && openAt(tx + 1, ty);
+    if (up) {   // floor surface: broken crown, rubble, moss lip
+      for (let i = 0; i < TILE; i++) { const r = hash(tx * 16 + i, ty * 7 + 3) % 100; if (r < 20) px(x + i, y - 1, earth ? th.tuft : th.rock); if (r < 5) px(x + i, y - 2, earth ? th.tuft : th.bodyHi); }
+      if (h % 11 === 0) { const xo = 2 + (h >> 4) % 9; rc(x + xo, y - 2, 3, 2, th.rock); px(x + xo, y - 2, th.bodyHi); px(x + xo + 2, y - 1, th.deep); }
+      if (h % 7 === 1) { const xo = 1 + (h >> 5) % 10; rc(x + xo, y, 4, 1, th.moss); px(x + xo + 1, y + 1, th.moss); px(x + xo + 3, y + 1, th.moss); if (h & 64) px(x + xo + 3, y + 2, th.moss); }
+      if (lf) { g.clearRect(x, y, 2, 1); g.clearRect(x, y + 1, 1, 1); }          // rounded convex corners
+      if (rt) { g.clearRect(x + TILE - 2, y, 2, 1); g.clearRect(x + TILE - 1, y + 1, 1, 1); }
+      if (tx > 0 && rockAt(tx - 1, ty - 1)) { rc(x, y - 1, 4, 1, th.rock); rc(x, y - 2, 2, 1, th.rock); px(x, y - 3, th.deep); px(x + 3, y - 1, th.deep); px(x + 1, y - 2, th.bodyHi); }   // rubble heap where a wall meets the floor
+      if (tx < tm.w - 1 && rockAt(tx + 1, ty - 1)) { rc(x + TILE - 4, y - 1, 4, 1, th.rock); rc(x + TILE - 2, y - 2, 2, 1, th.rock); px(x + TILE - 1, y - 3, th.deep); px(x + TILE - 4, y - 1, th.deep); px(x + TILE - 2, y - 2, th.bodyHi); }
+    }
+    if (dn) {   // ceiling underside: chipped lip, a few stalactites, rare roots
+      for (let i = 0; i < TILE; i++) { const r = hash(tx * 16 + i, ty * 11 + 5) % 100; if (r < 22) rc(x + i, y + TILE, 1, 1 + (r % 3), r & 1 ? th.rock : th.deep); }
+      if (h % 13 === 3) { const xo = 2 + (h >> 4) % 10, L = 4 + (h >> 8) % 5; for (let k = 0; k < L; k++) rc(x + xo + (k > L - 3 ? 1 : 0), y + TILE + k, k > L - 3 ? 1 : 3 - (k > L / 2 ? 1 : 0), 1, k > L - 2 ? th.deep : th.rock); }
+      if (h % 9 === 4 && openAt(tx, ty + 2)) { const xo = 2 + (h >> 3) % 11, L = 3 + (h >> 7) % 5; for (let k = 0; k < L; k++) px(x + xo + (k > 2 && k % 3 === 0 ? 1 : 0), y + TILE + k, k === L - 1 ? th.moss : th.tuft); }
+    }
+    if (lf || rt) {   // wall faces: chips breaking the straight line, the odd hairline crack
+      for (const [open, ox] of [[lf, -1], [rt, TILE]]) {
+        if (!open) continue;
+        for (let k = 0; k < 2; k++) { const r = hash(tx * 5 + k + (ox < 0 ? 0 : 99), ty * 17) % 100; if (r < 16) px(x + ox, y + 1 + ((r * 7) % 14), th.rock); }
+      }
+      if (h % 17 === 5) { const sx = lf ? x + 1 : x + TILE - 2; for (let j = 0; j < 5; j++) px(sx + (j % 2 ? (lf ? 1 : -1) : 0), y + 4 + j, th.deep); }
+    }
+  }
 }
 
 // ============================================================================ DECOR
@@ -648,19 +750,47 @@ export function buildParallax(levelW) {
 }
 
 /** Tileable horizontal fog band (wraps) */
-export function buildFog(seed, h = 70, alpha = 0.22, color = [150, 70, 80]) {
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+/** Snap a soft texture to 5 alpha steps with an ordered dither: reads as pixel-art mist, not a smooth gradient. */
+function posterize(c, steps = 5) {
+  try {
+    const g = c.getContext('2d'), im = g.getImageData(0, 0, c.width, c.height), d = im.data;
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+      const i = (y * c.width + x) * 4 + 3, a = d[i] / 255;
+      if (a <= 0) continue;
+      d[i] = Math.round((Math.floor(a * steps + (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16) / steps) * 255 * 1);
+    }
+    g.putImageData(im, 0, 0);
+  } catch (e) { /* canvas readback blocked: keep the smooth texture */ }
+  return c;
+}
+
+/** Tileable horizontal fog band (wraps). o: { n blobs, rx [min,span], ry [min,span], y0, ys } shape overrides. */
+export function buildFog(seed, h = 70, alpha = 0.22, color = [150, 70, 80], o = {}) {
   const W = 512;
   const c = makeCanvas(W, h), g = c.getContext('2d');
   const rng = artRng(seed);
-  for (let i = 0; i < 26; i++) {
-    const x = rng() * W, y = h * 0.25 + rng() * h * 0.5, rx = 36 + rng() * 70, ry = 6 + rng() * 14;
+  const { n = 26, rx: [rx0, rxs] = [36, 70], ry: [ry0, rys] = [6, 14], y0 = 0.25, ys = 0.5 } = o;
+  for (let i = 0; i < n; i++) {
+    const x = rng() * W, y = h * y0 + rng() * h * ys, rx = rx0 + rng() * rxs, ry = ry0 + rng() * rys;
     for (const off of [-W, 0, W]) {
       const gr = g.createRadialGradient(x + off, y, 1, x + off, y, rx);
       gr.addColorStop(0, `rgba(${color[0]},${color[1]},${color[2]},${alpha})`); gr.addColorStop(1, `rgba(${color[0]},${color[1]},${color[2]},0)`);
       g.save(); g.translate(x + off, y); g.scale(1, ry / rx); g.translate(-(x + off), -y); g.fillStyle = gr; g.beginPath(); g.arc(x + off, y, rx, 0, Math.PI * 2); g.fill(); g.restore();
     }
   }
-  return c;
+  return posterize(c);
+}
+
+/** One free-floating wisp of mist (not tiled): two overlapping soft ellipses, dithered. Used for the slow foreground drifters. */
+export function buildWisp(color, alpha) {
+  const c = makeCanvas(256, 44), g = c.getContext('2d');
+  for (const [x, y, rx, ry] of [[104, 22, 100, 15], [160, 24, 80, 11]]) {
+    const gr = g.createRadialGradient(x, y, 1, x, y, rx);
+    gr.addColorStop(0, `rgba(${color[0]},${color[1]},${color[2]},${alpha})`); gr.addColorStop(1, `rgba(${color[0]},${color[1]},${color[2]},0)`);
+    g.save(); g.translate(x, y); g.scale(1, ry / rx); g.translate(-x, -y); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rx, 0, Math.PI * 2); g.fill(); g.restore();
+  }
+  return posterize(c);
 }
 
 export function buildVignette() {

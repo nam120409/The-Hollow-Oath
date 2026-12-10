@@ -26,7 +26,7 @@ export class App {
       data: this.data, stage: this.stages[no] || this.stage, input: this.input, audio: this.audio, fx: this.fx,
       save: {
         weapons: { ...meta.weapons }, relicFound: false, bossDefeated: false,
-        fragments: [...s2.fragments], lore: no === 2 ? [...s2.lore] : [], sigil: s2.sigil, hpBonus: s2.sigil ? this.data.regent.hpBonus : 0,
+        fragments: [...s2.fragments], tutorial: [...(meta.tutorial || [])], lore: no === 2 ? [...s2.lore] : [], sigil: s2.sigil, hpBonus: s2.sigil ? this.data.regent.hpBonus : 0,
       },
       seed: (Math.random() * 1e9) | 0, startCheckpoint: run ? run.checkpoint : 0,
       progress: run ? { killed: run.killed, taken: run.taken } : null,
@@ -46,6 +46,7 @@ export class App {
     switch (name) {
       case 'checkpoint': this.save.checkpointRun(w); break;
       case 'relic': case 'weapon': case 'fragment': case 'sigil': case 'lore': this.save.commitMeta(w); break;
+      case 'tutorial': this.save.commitTutorial(w); break;
       case 'deathScreen': this.audio.play('deathSting'); break;
       case 'victory': this.save.completeRun(w); this.audio.play('victory'); break;
       default: break;
@@ -72,6 +73,7 @@ export class App {
       case 'continue': this.continueRun(); break;
       case 'startRun': this.beginPlay(); break;
       case 'resume': this.audio.setDuck(1); this.ui.go('play'); break;
+      case 'closeTutorial': this.ui.go('play'); break;
       case 'restart': this.respawn(false); break;
       case 'retry': this.respawn(true); break;
       case 'menu': this.toMenu(); break;
@@ -94,6 +96,7 @@ export class App {
       if (wasPlaying && input.pressed('pause') && world.mode === 'play' && world.player.alive) { ui.go('pause'); this.audio.play('pause'); this.audio.setDuck(0.3); }
       else {
         world.update(DT);
+        if (world.pendingTutorial) { const text = world.pendingTutorial; world.pendingTutorial = null; ui.openTutorial(text); this.audio.setDuck(0.3); }
         if (this.godMode) { world.player.hp = world.player.maxHp; }
         this.ambientFx(world);
       }
@@ -120,7 +123,7 @@ export class App {
     const home = world.stage.music || 'village', regent = world.stage.boss && world.stage.boss.kind === 'regent';
     let want = this.lastMusic || 'menu';
     if (ui.screen === 'title' || ui.screen === 'intro' || (ui.screen === 'settings' && ui.prev === 'title') || ui.screen === 'victory') want = 'menu';
-    else if (ui.screen === 'play' || ui.screen === 'dead' || ui.screen === 'pause' || ui.screen === 'settings') {
+    else if (ui.screen === 'play' || ui.screen === 'dead' || ui.screen === 'pause' || ui.screen === 'settings' || ui.screen === 'tutorial') {
       want = home;
       if (b) {
         if (b.state === 'intro' || b.state === 'dying' || b.state === 'dead') want = 'none';
