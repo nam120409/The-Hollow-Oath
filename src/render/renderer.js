@@ -6,11 +6,14 @@ import { Pix, makeCanvas, PAL, outline } from './pix.js';
 import { buildTileset, renderTileLayer, renderDecor, buildParallax, buildFog, buildWisp, buildVignette, renderForeground, hash } from './world_art.js';
 import { Ambient } from './particles.js';
 import { hollowEnemyFrame, regentFrame } from './sprites_hollow.js';
+import { sanctuaryEnemyFrame, kingFrame } from './sprites_sanctuary.js';
+import { buildSanctuaryTileset, renderSanctuaryDecor, renderSanctuaryForeground, buildSanctuaryParallax } from './world_art_sanctuary.js';
 import { buildHollowTileset, renderHollowDecor, renderHollowForeground, buildHollowParallax } from './world_art_hollow.js';
 
 const HOLLOW_ENEMIES = new Set(['penitent', 'gargoyle', 'bulwark']);
 
-const SPRITE_CX = { boss: 52, boss2: 52, regent: 85 };
+const SANCTUM_ENEMIES = new Set(['warden', 'mourner', 'chorister']);
+const SPRITE_CX = { boss: 52, boss2: 52, regent: 85, hk: 100 };
 const PARALLAX_REF_Y = 43;
 
 export class Renderer {
@@ -24,7 +27,7 @@ export class Renderer {
       wisp: buildWisp([190, 150, 160], 0.5),
     };
     this.fogSet = this.fogDefault; this.fogDensity = 1; this.wisps = []; this.wispT = 6; this._mY = new Float32Array(32); this._mD = new Float32Array(32);
-    this.fogHollow = null; this.tsHollow = null; this.curTs = this.ts; this.fogBase = 192; this.hollow = false;
+    this.fogHollow = null; this.tsHollow = null; this.tsSanct = null; this.fogSanct = null; this.sanct = false; this.curTs = this.ts; this.fogBase = 192; this.hollow = false;
     this.vignette = buildVignette();
     this.ambient = new Ambient(VIEW_W, VIEW_H);
     this.flames = this._buildFlames();
@@ -52,22 +55,28 @@ export class Renderer {
   setLevel(world) {
     this.level = world.level;
     this.tiles = makeCanvas(this.level.width, this.level.height);
-    this.hollow = this.level.data.art === 'hollow';
+    this.hollow = this.level.data.art === 'hollow'; this.sanct = this.level.data.art === 'sanctuary';
+    if (this.sanct && !this.tsSanct) { this.tsSanct = buildSanctuaryTileset(); this.fogSanct = {   // cold ivory and violet: pale mist low, violet depth, a thin gold haze in front
+      far: buildFog(11, 80, 0.24, [70, 56, 104], { n: 16, rx: [60, 90], ry: [10, 16] }),
+      back: buildFog(3, 72, 0.22, [104, 88, 150]), front: buildFog(8, 64, 0.1, [190, 170, 150]),
+      ground: buildFog(21, 34, 0.46, [150, 144, 176], { n: 34, rx: [26, 50], ry: [4, 8], y0: 0.35, ys: 0.45 }),
+      wisp: buildWisp([190, 180, 220], 0.5),
+    }; }
     if (this.hollow && !this.tsHollow) { this.tsHollow = buildHollowTileset(); this.fogHollow = {   // cold and ancient: muted purple depth, burgundy mid-bank, grey-violet ground mist; crimson stays an accent
       far: buildFog(11, 80, 0.26, [88, 68, 104], { n: 16, rx: [60, 90], ry: [10, 16] }),
       back: buildFog(3, 72, 0.27, [120, 30, 52]), front: buildFog(8, 64, 0.13, [150, 110, 140]),
       ground: buildFog(21, 34, 0.44, [112, 96, 128], { n: 34, rx: [26, 50], ry: [4, 8], y0: 0.35, ys: 0.45 }),
       wisp: buildWisp([150, 122, 150], 0.5),
     }; }
-    this.curTs = this.hollow ? this.tsHollow : this.ts;
-    this.fogSet = this.hollow ? this.fogHollow : this.fogDefault; this.wisps.length = 0; this.fogDensity = this.hollow ? 1.2 : 0.8;
-    this.ambient.noRain = this.hollow;
+    this.curTs = this.sanct ? this.tsSanct : this.hollow ? this.tsHollow : this.ts;
+    this.fogSet = this.sanct ? this.fogSanct : this.hollow ? this.fogHollow : this.fogDefault; this.wisps.length = 0; this.fogDensity = this.sanct ? 1.1 : this.hollow ? 1.2 : 0.8;
+    this.ambient.noRain = this.hollow || this.sanct;
     renderTileLayer(this.level, this.curTs, this.tiles);
     this.tileVer = this.level.tm.version;
-    const d = this.hollow ? renderHollowDecor(this.level) : renderDecor(this.level);
+    const d = this.sanct ? renderSanctuaryDecor(this.level) : this.hollow ? renderHollowDecor(this.level) : renderDecor(this.level);
     this.decor = d.canvas; this.decorAnim = d.anim;
-    this.decorFront = this.hollow ? renderHollowForeground(this.level) : renderForeground(this.level);
-    this.par = this.hollow ? buildHollowParallax(this.level.width) : buildParallax(this.level.width);
+    this.decorFront = this.sanct ? renderSanctuaryForeground(this.level) : this.hollow ? renderHollowForeground(this.level) : renderForeground(this.level);
+    this.par = this.sanct ? buildSanctuaryParallax(this.level.width) : this.hollow ? buildHollowParallax(this.level.width) : buildParallax(this.level.width);
     this.fx.bind(world);
   }
 
@@ -80,7 +89,7 @@ export class Renderer {
     const cam = world.camera;
     const cx = Math.round(cam.x + cam.sx * this.shake + cam.kickX), cy = Math.round(cam.y + cam.sy * this.shake + cam.kickY);
     const a = world.hitstopT > 0 ? 1 : alpha;
-    this.fogBase = this.hollow ? Math.round(cam.restY) : 192;   // fog banks hug the floor the hero is standing on
+    this.fogBase = (this.hollow || this.sanct) ? Math.round(cam.restY) : 192;   // fog banks hug the floor the hero is standing on
     ctx.imageSmoothingEnabled = false;
 
     this.drawSky(ctx, cx, cy, world);
@@ -152,7 +161,7 @@ export class Renderer {
       const tx = Math.max(0, Math.min(tm.w - 1, Math.floor((cx + (i + 0.5) * VIEW_W / 8) / TILE)));
       for (let k = 1; k <= 10; k++) if (tm.solidAt(tx, row - k)) { enc += 1 - (k - 1) * 0.05; break; }
     }
-    const want = this.hollow ? 0.85 + 0.85 * (enc / 8) : 0.6 + 0.7 * (enc / 8);
+    const want = (this.hollow || this.sanct) ? 0.85 + 0.85 * (enc / 8) : 0.6 + 0.7 * (enc / 8);
     this.fogDensity += (want - this.fogDensity) * (1 - Math.exp(-1.2 * Math.min(dt, 0.1)));
   }
 
@@ -260,6 +269,8 @@ export class Renderer {
       } else if (d.t === 'rose') this.glow(ctx, '#d42a3c', 34, sx, sy, 0.4 + 0.1 * fl);
       else if (d.t === 'eyes') this.glow(ctx, '#ff3a3a', 26, sx, sy, 0.45 + 0.2 * Math.sin(this.t * 1.6));
       else if (d.t === 'candle') this.glow(ctx, '#ffb04a', 24, sx, sy, 0.5 * fl);
+      else if (d.t === 'seal') this.glow(ctx, '#9a6aff', 46, sx, sy, 0.3 + 0.12 * Math.sin(this.t * 2));
+      else if (d.t === 'window') this.glow(ctx, '#e6c25a', 40, sx, sy, 0.16 + 0.06 * Math.sin(this.t * 1.3 + d.x));
       else if (d.t === 'ember') this.glow(ctx, '#d42a3c', 60, sx, sy, 0.22 + 0.08 * Math.sin(this.t * 2 + d.x));
     }
   }
@@ -301,7 +312,7 @@ export class Renderer {
     }
   }
   drawPickups(ctx, world, cx, cy) {
-    const colors = { heal: '#ff5a4a', ember: '#ff9a3a', soul: '#7ec0e8', relic: '#ffd75a', weapon: '#ffd75a', fragment: '#ffb04a', sigil: '#ff3a3a' };
+    const colors = { heal: '#ff5a4a', ember: '#ff9a3a', soul: '#7ec0e8', relic: '#ffd75a', weapon: '#ffd75a', fragment: '#ffb04a', sigil: '#ff3a3a', crown: '#fff1c8' };
     for (const p of world.pickups) {
       if (p.taken) continue;
       const key = 'pick.' + p.type, n = this.bank.count(key);
@@ -310,7 +321,7 @@ export class Renderer {
       const bob = p.grounded && !p.drop ? Math.sin(p.t * 3) * 1.5 : 0;
       const sx = Math.round(p.x + p.w / 2 - f.width / 2 - cx), sy = Math.round(p.y + p.h - f.height + bob - cy);
       if (sx < -20 || sx > VIEW_W + 20) continue;
-      this.glow(ctx, colors[p.type] || '#fff', p.type === 'weapon' || p.type === 'relic' || p.type === 'sigil' ? 30 : 16, sx + f.width / 2, sy + f.height / 2, 0.55 + 0.2 * Math.sin(p.t * 5));
+      this.glow(ctx, colors[p.type] || '#fff', p.type === 'weapon' || p.type === 'relic' || p.type === 'sigil' || p.type === 'crown' ? 30 : 16, sx + f.width / 2, sy + f.height / 2, 0.55 + 0.2 * Math.sin(p.t * 5));
       ctx.drawImage(f, sx, sy);
     }
   }
@@ -320,7 +331,7 @@ export class Renderer {
       const pr = z.progress, fired = z.fired, fy = sy + z.h;
       if (z.shape === 'impact') continue;
       const ring = z.shape === 'ring';
-      const col = z.color ? [212, 42, 60] : ring ? [255, 215, 90] : [126, 192, 232];
+      const col = z.fxColor === 'ivory' ? [255, 241, 200] : z.color ? [212, 42, 60] : ring ? [255, 215, 90] : [126, 192, 232];
       if (!fired) {
         // telegraph: ground ellipse + rising column outline that fills as it nears impact
         ctx.fillStyle = `rgba(${col},${0.12 + pr * 0.28})`;
@@ -349,7 +360,7 @@ export class Renderer {
       const x = lerp(p.px, p.x, a) + p.w / 2, y = lerp(p.py, p.y, a) + p.h / 2;
       const isWave = p.kind === 'wave' || p.kind === 'kwave';
       const sx = Math.round(x - f.width / 2 - cx), sy = isWave ? Math.round(p.y + p.h - f.height - cy) : Math.round(y - f.height / 2 - cy);
-      const col = p.reflected ? '#ffd75a' : p.kind === 'orbC' ? '#ff3a3a' : p.kind === 'orb' ? '#7ec0e8' : p.kind === 'boltOath' ? '#ff5a4a' : p.kind === 'bolt' ? '#c4ecff' : p.kind === 'arrow' ? null : '#ffd75a';
+      const col = p.reflected ? '#ffd75a' : p.kind === 'shardW' ? '#c9b8ff' : p.kind === 'crownK' ? '#fff1c8' : p.kind === 'sealK' ? '#9a6aff' : p.kind === 'orbC' ? '#ff3a3a' : p.kind === 'orb' ? '#7ec0e8' : p.kind === 'boltOath' ? '#ff5a4a' : p.kind === 'bolt' ? '#c4ecff' : p.kind === 'arrow' ? null : '#ffd75a';
       if (col) this.glow(ctx, col, isWave ? 22 : 14, x - cx, isWave ? p.y + p.h / 2 - cy : y - cy, 0.55);
       ctx.drawImage(f, sx, sy);
     }
@@ -360,7 +371,7 @@ export class Renderer {
   sprite(ctx, key, idx, flip, x, bottom, o = {}) {
     const f = this.bank.frame(key, idx, flip);
     if (!f) return false;
-    const base = key.startsWith('regent') ? 'regent' : key.startsWith('boss2') ? 'boss2' : key.startsWith('boss') ? 'boss' : '';
+    const base = key.startsWith('hk') ? 'hk' : key.startsWith('regent') ? 'regent' : key.startsWith('boss2') ? 'boss2' : key.startsWith('boss') ? 'boss' : '';
     const cxp = base ? (flip ? f.width - SPRITE_CX[base] : SPRITE_CX[base]) : f.width / 2;
     const dx = Math.round(x - cxp), dy = Math.round(bottom - f.height + 1);
     if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
@@ -422,6 +433,7 @@ export class Renderer {
 
   // enemy sprite selection ------------------------------------------------------------------
   enemyFrame(e) {
+    if (SANCTUM_ENEMIES.has(e.type)) return sanctuaryEnemyFrame(e, this.t);
     if (HOLLOW_ENEMIES.has(e.type)) return hollowEnemyFrame(e, this.t);
     const t = e.type, st = e.state, atk = e.atk;
     const loop = (fps, n) => Math.floor(this.t * fps + e.bob) % n;
@@ -484,8 +496,8 @@ export class Renderer {
 
   enemyBar(ctx, e, sx, top) {
     if (!e.alive || e.isBoss || (e.hp >= e.maxHp && !(e.armor > 0))) return;
-    if (e.state === 'idle' || e.state === 'patrol') return;
-    const w = e.type === 'executioner' ? 30 : e.type === 'bulwark' ? 26 : 20, x = Math.round(sx - w / 2), y = Math.round(top - 7);
+    if (e.state === 'idle' || e.state === 'patrol' || e.state === 'statue' || e.state === 'waking') return;
+    const w = e.type === 'executioner' ? 30 : e.type === 'bulwark' || e.type === 'mourner' ? 26 : 20, x = Math.round(sx - w / 2), y = Math.round(top - 7);
     ctx.fillStyle = '#0b0a10'; ctx.fillRect(x - 1, y - 1, w + 2, e.armor > 0 ? 6 : 4);
     ctx.fillStyle = '#4a0a14'; ctx.fillRect(x, y, w, 2);
     if (e.hpGhost > e.hp) { ctx.fillStyle = '#d9d2c4'; ctx.fillRect(x, y, Math.round(w * e.hpGhost / e.maxHp), 2); }   // pale trail = what the last hit took
@@ -494,6 +506,7 @@ export class Renderer {
   }
 
   bossFrame(b) {
+    if (b.kind === 'king') return kingFrame(b, this.t);
     if (b.kind === 'regent') return regentFrame(b, this.t);
     const k = b.phase === 2 ? 'boss2' : 'boss', m = b.move, atk = b.atk, st = b.state;
     const pick = (name, idx) => ({ key: `${k}.${name}`, idx });
@@ -525,6 +538,7 @@ export class Renderer {
     const n = this.bank.count(key);
     if (!n) { if (!this.missing.has(key)) { this.missing.add(key); console.warn('[render] no sprite', key); } return; }
     this.shadow(ctx, x - cx, b.y + b.h - cy, 22, 0.4);
+    if (b.kind === 'king') return this.drawKing(ctx, b, key, idx, n, x - cx, y - cy);
     if (b.kind === 'regent') return this.drawRegent(ctx, b, key, idx, n, x - cx, y - cy);
     // bell glow sits behind the knight, on his back
     const g = b.bellGlow || 0;
@@ -552,6 +566,20 @@ Renderer.prototype.drawRegent = function (ctx, b, key, idx, n, sx, sy) {
   const alpha = b.fade ?? 1;
   if (alpha > 0.02) this.sprite(ctx, key, Math.min(idx, n - 1), b.facing < 0, sx + shk, sy, { alpha, flash, flashA: fa });
   if (b.exposed) this.glow(ctx, '#ffd75a', 30, sx, sy - 28, 0.25);
+};
+
+// The Hollow King: ivory crown-light that turns violet in phase 3 (the pixelfx seal-fire aura is played by the boss itself).
+Renderer.prototype.drawKing = function (ctx, b, key, idx, n, sx, sy) {
+  const col = b.phase === 3 ? '#9a6aff' : '#fff1c8', pulse = 0.6 + 0.3 * Math.sin(this.t * 5);
+  const live = b.state !== 'dormant';
+  this.glow(ctx, col, 60 + (b.phase - 1) * 10, sx, sy - 34, (live ? 0.3 : 0.12) * pulse + (b.bellGlow || 0) * 0.3);
+  let flash = null, fa = 0.85;
+  if (b.flash > 0) flash = '#ffffff';
+  else if (b.tellOn) { flash = b.tell === 'parry' ? '#ffd75a' : '#ff3a3a'; fa = Math.floor(this.t * 18) % 2 ? 0.65 : 0.2; }
+  if (b.tellOn) this.glow(ctx, b.tell === 'parry' ? '#ffd75a' : '#ff2a2a', 52, sx, sy - 34, 0.35);
+  const shk = b.state === 'dying' ? Math.round(Math.sin(this.t * 60) * 1.4) : 0;
+  this.sprite(ctx, key, Math.min(idx, n - 1), b.facing < 0, sx + shk, sy, { flash, flashA: fa });
+  if (b.exposed) this.glow(ctx, '#ffd75a', 32, sx, sy - 34, 0.25);
 };
 
 void PAL; void outline;

@@ -8,6 +8,8 @@ import { createEnemy } from './enemies.js';
 import { Boss } from './boss.js';
 import { Regent } from './boss_regent.js';
 import { createHollowEnemy, HOLLOW_TYPES } from './enemies_hollow.js';
+import { HollowKing } from './boss_king.js';
+import { createSanctumEnemy, SANCTUM_TYPES } from './enemies_sanctum.js';
 import { Zone } from './projectiles.js';
 
 export const NULL_FX = new Proxy({}, { get: () => () => {} });
@@ -42,11 +44,11 @@ export class World {
 
   // ------------------------------------------------------------------ setup
   spawnAll() {
-    this.enemies = this.stage.enemies.map((s, i) => (HOLLOW_TYPES.has(s.type) ? createHollowEnemy(this, s, i) : createEnemy(this, s, i)));
+    this.enemies = this.stage.enemies.map((s, i) => (SANCTUM_TYPES.has(s.type) ? createSanctumEnemy(this, s, i) : HOLLOW_TYPES.has(s.type) ? createHollowEnemy(this, s, i) : createEnemy(this, s, i)));
     for (const e of this.enemies) if (this.killedAtCheckpoint.has(e.id)) { e.alive = false; e.state = 'dead'; e.deadT = 99; e.hidden = true; }
     const b = this.stage.boss;
     if (b) {
-      const BossClass = b.kind === 'regent' ? Regent : Boss;
+      const BossClass = b.kind === 'king' ? HollowKing : b.kind === 'regent' ? Regent : Boss;
       this.boss = new BossClass(this, { x: b.x, y: b.y }, [b.arena[0] * TILE, b.arena[1] * TILE]);
       if (this.save.bossDefeated) { /* boss can be fought again in a new run */ }
     }
@@ -169,6 +171,13 @@ export class World {
         this.save.sigil = true; pl.hp = pl.maxHp;
         this.audio.play('relic'); this.fx.sparkBurst(p.x, p.y, 40, '#ff5a4a', 150); this.fx.screenFlash('#ff5a4a', 0.3, 0.3);
         this.emit('sigil', bonus); this.victoryT = 3.2; break;
+      }
+      case 'crown': {
+        const bonus = this.data.king.hpBonus;
+        if (!this.save.crown) { pl.maxHp += bonus; this.save.hpBonus = (this.save.hpBonus || 0) + bonus; }   // only ever added once
+        this.save.crown = true; pl.hp = pl.maxHp;
+        this.audio.play('relic'); this.fx.sparkBurst(p.x, p.y, 40, '#fff1c8', 150); this.fx.screenFlash('#fff1c8', 0.3, 0.3);
+        this.emit('crown', bonus); this.victoryT = 3.2; break;
       }
       case 'weapon':
         pl.weapons[p.weapon] = true; this.save.weapons = { ...(this.save.weapons || {}), [p.weapon]: true };
@@ -298,7 +307,7 @@ export class World {
     setGate(this.level, false);
     this.camera.lockMin = null; this.camera.lockMax = null;
     this.save.bossDefeated = true;
-    const rt = this.stage.boss.kind === 'regent' ? { type: 'sigil' } : { type: 'weapon', weapon: this.data.boss.reward };
+    const bk = this.stage.boss.kind, rt = bk === 'king' ? { type: 'crown' } : bk === 'regent' ? { type: 'sigil' } : { type: 'weapon', weapon: this.data.boss.reward };
     this.pickups.push({ id: 'reward', ...rt, x: b.cx - 7, y: b.y + b.h - 22, w: 14, h: 14, vx: 0, vy: 0, t: 0, taken: false, grounded: true, drop: false });
     this.emit('rewardDropped');
   }

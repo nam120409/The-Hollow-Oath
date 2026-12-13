@@ -2,7 +2,7 @@
 import { TileMap, TT, THEME } from './collision.js';
 import { TILE } from '../core/util.js';
 
-const CHIP = { 1: '#3c2f26', 2: '#3a3945', 3: '#4a4658', 5: '#6e4a38', 6: '#2e2230', 7: '#54424e' };   // debris colour per wall theme
+const CHIP = { 1: '#3c2f26', 2: '#3a3945', 3: '#4a4658', 5: '#6e4a38', 6: '#2e2230', 7: '#54424e', 8: '#8a8498', 9: '#26222e' };   // debris colour per wall theme
 
 /** Most common solid theme touching a rect: a secret wall borrows it so it is built from the same stone as its surroundings. */
 function surroundTheme(tm, x, y, w, h) {

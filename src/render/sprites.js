@@ -4,6 +4,7 @@ import { buildActors } from './sprites_actors.js';
 import { buildBoss } from './sprites_boss.js';
 import { buildMisc } from './sprites_misc.js';
 import { buildHollow } from './sprites_hollow.js';
+import { buildSanctuary } from './sprites_sanctuary.js';
 
 export class SpriteBank {
   constructor() { this.sets = new Map(); this.cache = new Map(); this.warned = new Set(); }
@@ -38,5 +39,6 @@ export function buildAllSprites() {
   buildBoss(bank);
   buildMisc(bank);
   buildHollow(bank);
+  buildSanctuary(bank);
   return bank;
 }

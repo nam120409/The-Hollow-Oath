@@ -211,6 +211,44 @@ export class AudioEngine {
           if (i % 24 === 20) this.noise(2.2, 'lowpass', 220, 90, 0.05, at, { bus, a: 0.8 });   // far rumble in the vault
         },
       };
+    } else if (name === 'sanctuary' || name === 'ending') {
+      // Stage 03 ambience / ending: a high, airy drone, pale choir pads and sparse glass-bell tones over a slow pulse.
+      const end = name === 'ending';
+      drone(midi(end ? 36 : 29), end ? 0.14 : 0.17); wind(end ? 0.03 : 0.06, 700);
+      const scale = end ? [64, 67, 71, 74, 76, 79] : [57, 60, 61, 64, 65, 69, 72];
+      let mi = 2;
+      tr = {
+        stepLen: 60 / (end ? 44 : 40) / 2,
+        step: (i, at) => {
+          if (!end && i % 16 === 0) this.osc('sine', midi(22), midi(21), 3.4, 0.28, at, { bus, a: 0.06, lp: 150 });
+          if (i % 32 === 8) (end ? [52, 59, 64] : [41, 48, 53]).forEach((n, k) => this.osc('sawtooth', midi(n), midi(n), 6, 0.022, at + k * 0.4, { bus, lp: 700, a: 2, wet: 0.8 }));
+          if (i % 4 === 2 && R() < (end ? 0.4 : 0.3)) {
+            mi = Math.max(0, Math.min(scale.length - 1, mi + Math.round((R() - 0.5) * 4)));
+            this.bell(midi(scale[mi]), 3.8, 0.04, at, { bus });
+            if (R() < 0.3) this.bell(midi(scale[mi] + 7), 3.6, 0.024, at + 0.06, { bus });
+          }
+          if (!end && i % 40 === 30) this.noise(2.6, 'lowpass', 260, 80, 0.05, at, { bus, a: 0.9 });
+        },
+      };
+    } else if (name === 'king') {
+      // The Hollow King: a slow, heavy march with a tolling low bell, a pale choir stab each bar and, as it gets harder, driving eighths.
+      const d = drone(midi(26), 0.22); wind(0.04, 1100);
+      const bass = [26, 26, 29, 26, 24, 26, 29, 31], chord = [[50, 53, 57], [48, 52, 55], [46, 50, 53], [48, 53, 57]];
+      tr = {
+        stepLen: 60 / 88 / 4,
+        step: (i, at) => {
+          const bar = Math.floor(i / 16), s = i % 16, hard = this.intensity;
+          d.f.frequency.setTargetAtTime(260 + hard * 460, c.currentTime, 0.8);
+          if (s === 0 || s === 8 || (s === 6 && hard > 0.3) || (s === 14 && hard > 0.7)) { this.osc('sine', 110, 34, 0.34, 0.5, at, { bus, a: 0.002 }); this.noise(0.05, 'lowpass', 900, 200, 0.12, at, { bus }); }
+          if (s === 4 || s === 12) { this.noise(0.22, 'bandpass', 1600, 800, 0.16, at, { bus, q: 0.8 }); this.osc('triangle', 200, 110, 0.12, 0.1, at, { bus }); }
+          if (hard > 0.55 && s % 2 === 1) this.noise(0.04, 'highpass', 7000, 7000, 0.05, at, { bus });
+          if (s % 2 === 0 && (hard > 0.55 || s % 4 === 0)) { const b = bass[(bar * 4 + s / 4 | 0) % bass.length]; this.osc('sawtooth', midi(b), midi(b), 0.3, 0.1, at, { bus, lp: 400 + hard * 600, a: 0.01 }); }
+          if (s === 0) chord[bar % 4].forEach((n, k) => this.osc('sawtooth', midi(n), midi(n), 2.2, 0.032, at + k * 0.03, { bus, lp: 1000 + hard * 500, a: 0.4, wet: 0.6 }));
+          if (s === 0 && bar % 2 === 0) this.bell(midi(38), 4, 0.1 + hard * 0.05, at, { bus });
+          if (s === 8 && hard > 0.4) this.bell(midi(62 + (bar % 3) * 2), 2.6, 0.05, at, { bus });
+          if (s === 12 && hard > 0.9) this.bell(midi(74), 2, 0.04, at, { bus });
+        },
+      };
     } else { // boss (Bellkeeper) and regent (Stage 02): same engine, darker key and slower pulse
       const reg = name === 'regent';
       const d = drone(midi(reg ? 31 : 33), 0.2); wind(0.04, 1400);

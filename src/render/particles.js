@@ -8,8 +8,8 @@ import { PixelFxBank } from './pixelfx_bank.js';
 
 const MAX_PARTS = 420;
 // enemy type -> death effect family (organic flesh, armoured plate, undead dust) and which ones release a soul
-const DEATH_KIND = { soldier: 'undead', archer: 'organic', hound: 'organic', priest: 'undead', executioner: 'armored', penitent: 'undead', gargoyle: 'armored', bulwark: 'armored' };
-const SOUL = new Set(['soldier', 'archer', 'priest', 'executioner', 'penitent', 'bulwark']);
+const DEATH_KIND = { soldier: 'undead', archer: 'organic', hound: 'organic', priest: 'undead', executioner: 'armored', penitent: 'undead', gargoyle: 'armored', bulwark: 'armored', warden: 'armored', mourner: 'armored', chorister: 'undead' };
+const SOUL = new Set(['soldier', 'archer', 'priest', 'executioner', 'penitent', 'bulwark', 'warden', 'chorister', 'mourner']);
 const DEBRIS = { organic: '#5a1018', armored: '#545262', undead: '#8a8794' };
 // legacy call colours (set by the game logic) -> pixelfx recipe
 const HIT_RECIPE = { '#ff5a4a': 'hit.flesh', '#ffd75a': 'hit.armor', '#c4ecff': 'hit.frost', '#ff9a3a': 'hit.ember', '#d42a3c': 'hit.hurt' };
@@ -30,7 +30,7 @@ export class FxSystem {
     // pixelfx clips (hand-tuned pixel-art impacts). `plays` are the clips currently running.
     this.pfx = new PixelFxBank();
     this.plays = [];
-    this.aura = null;
+    this.aura = null; this.kingAuraPlay = null;
   }
 
   /** Bake queued pixelfx clips within a small per-frame time budget. Returns true when done. */
@@ -56,7 +56,7 @@ export class FxSystem {
   }
 
   bind(world) { this.tm = world.level.tm; }
-  reset() { this.plays.length = 0; this.aura = null; this.parts.length = 0; this.numbers.length = 0; this.rings.length = 0; this.slashes.length = 0; this.stars.length = 0; this.marks.length = 0; this.glints.length = 0; this.flash.a = 0; }
+  reset() { this.plays.length = 0; this.aura = null; this.kingAuraPlay = null; this.parts.length = 0; this.numbers.length = 0; this.rings.length = 0; this.slashes.length = 0; this.stars.length = 0; this.marks.length = 0; this.glints.length = 0; this.flash.a = 0; }
 
   glow(color, r) {
     const k = color + r;
@@ -165,6 +165,19 @@ export class FxSystem {
   /** Death sequence of the Bellkeeper: cracks spread, the bell splits and goes dark. */
   bossDeath(b) { if (!this.play('boss.death', b.cx, b.y + b.h, false)) this.sparkBurst(b.cx, b.cy, 50, '#ffd75a', 180); }
 
+  /** Stage 03: the Hollow King's crown breaks (phase changes). */
+  crownBurst(x, y) { if (!this.play('crown.burst', x, y, false)) this.sparkBurst(x, y, 30, '#fff1c8', 170); }
+  /** The King's seal cracks open on the floor and a beam rises (his death). */
+  sealShatter(x, y) { if (!this.play('seal.shatter', x, y, false)) this.sparkBurst(x, y - 10, 50, '#fff1c8', 190); }
+  /** One pillar of pale light at the floor point (x, y). */
+  pillarLight(x, y) { this.play('pillar.light', x, y, false); }
+  /** Looping violet seal-fire around the King until he dies or goes inactive. */
+  kingAura(b) {
+    this.stopKingAura();
+    this.kingAuraPlay = this.play('king.aura', b.cx, b.y + b.h, false, { loop: true, fadeIn: 0.4, follow: () => (b.alive && b.active ? { x: b.cx, y: b.y + b.h, mirror: false } : null) });
+  }
+  stopKingAura() { if (this.kingAuraPlay) { this.kingAuraPlay.stop(); this.kingAuraPlay = null; } }
+
   /** Oath awakens: a crimson burst at the feet and a looping aura that follows the hero until stopOathAura(). */
   oathBurst(p) {
     this.play('oath.burst', p.cx, p.y + p.h, false);
@@ -214,7 +227,11 @@ export class FxSystem {
 
   zoneBurst(z) {
     const cx = z.x + z.w / 2, fy = z.y + z.h;
-    if (z.shape === 'pillar') {
+    if (z.shape === 'pillar' && z.fxColor === 'ivory') {
+      this.pillarLight(cx, fy);
+      this.ring(cx, fy - 2, 16, '#fff1c8');
+      for (let i = 0; i < 8; i++) this._p(cx + (this.rng() - 0.5) * z.w * 0.7, fy - this.rng() * 6, (this.rng() - 0.5) * 24, -90 - this.rng() * 120, 0.35 + this.rng() * 0.3, i % 2 ? '#fffbea' : '#e6d49a', { kind: 'px', size: 1, grav: 100 });
+    } else if (z.shape === 'pillar') {
       for (let i = 0; i < 18; i++) this._p(cx + (this.rng() - 0.5) * z.w * 0.8, fy - this.rng() * 6, (this.rng() - 0.5) * 30, -110 - this.rng() * 150, 0.4 + this.rng() * 0.3, i % 2 ? '#c4ecff' : '#7ec0e8', { kind: 'px', size: 1 + (i % 3 === 0 ? 1 : 0), grav: 120 });
       this.ring(cx, fy - 2, 18, '#c4ecff');
       this.glints.push({ x: cx, y: fy - z.h / 2, t: 0, life: 0.25, r: z.h * 0.7, color: '#7ec0e8' });

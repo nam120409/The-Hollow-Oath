@@ -11,6 +11,8 @@ export const DEFAULTS = () => ({
     tutorial: [], // tutorial panels already read, keys like "1:3" (stage:prompt index)
     // Stage 02 progress (additive: older saves simply get these defaults)
     stage2: { unlocked: false, bossDefeated: false, sigil: false, fragments: [], lore: [], clears: 0, bestTime: null },
+    // Stage 03 progress (additive). `ended` = the ending has been seen (game completed).
+    stage3: { unlocked: false, bossDefeated: false, crown: false, ended: false, fragments: [], lore: [], clears: 0, bestTime: null },
   },
 });
 
@@ -40,10 +42,16 @@ export function sanitize(raw) {
     fragments: ids(s2.fragments), lore: Array.isArray(s2.lore) ? s2.lore.filter((x) => Number.isInteger(x) && x >= 0 && x < 64).slice(0, 64) : [],
     clears: num(s2.clears, 0, 9999, 0) | 0, bestTime: typeof s2.bestTime === 'number' && s2.bestTime > 0 ? s2.bestTime : null,
   };
+  const s3 = m.stage3 || {};
+  d.meta.stage3 = {
+    unlocked: s3.unlocked === true || d.meta.stage2.bossDefeated, bossDefeated: s3.bossDefeated === true, crown: s3.crown === true, ended: s3.ended === true,
+    fragments: ids(s3.fragments), lore: Array.isArray(s3.lore) ? s3.lore.filter((x) => Number.isInteger(x) && x >= 0 && x < 64).slice(0, 64) : [],
+    clears: num(s3.clears, 0, 9999, 0) | 0, bestTime: typeof s3.bestTime === 'number' && s3.bestTime > 0 ? s3.bestTime : null,
+  };
   const r = raw.run;
   if (r && typeof r === 'object') {
     d.run = {
-      stage: r.stage === 2 ? 2 : 1,
+      stage: r.stage === 3 ? 3 : r.stage === 2 ? 2 : 1,
       checkpoint: num(r.checkpoint, 0, 20, 0) | 0,
       killed: Array.isArray(r.killed) ? r.killed.filter((x) => typeof x === 'string').slice(0, 200) : [],
       taken: Array.isArray(r.taken) ? r.taken.filter((x) => typeof x === 'string').slice(0, 200) : [],
@@ -85,7 +93,7 @@ export class SaveStore {
       deaths: world.deaths, time: world.time + (this._timeBase || 0),
     };
     this.data.meta.weapons.kings_ruin = this.data.meta.weapons.kings_ruin || !!world.save.weapons?.kings_ruin;
-    this.mergeStage2(world);
+    this.mergeStage2(world); this.mergeStage3(world);
     this.save();
   }
   /** Remember which tutorial panels were read, so they never pause the game again. */
@@ -103,20 +111,33 @@ export class SaveStore {
     if (world.save.sigil) s2.sigil = true;
     if (world.save.bossDefeated) s2.bossDefeated = true;
   }
+  /** Fold Stage 03 discoveries (fragments, lore, crown, boss) into permanent progress. Other stages leave it untouched. */
+  mergeStage3(world) {
+    if ((world.stageNo || 1) !== 3) return;
+    const s3 = this.data.meta.stage3;
+    for (const id of world.save.fragments || []) if (!s3.fragments.includes(id)) s3.fragments.push(id);
+    for (const i of world.loreSeen || []) if (!s3.lore.includes(i)) s3.lore.push(i);
+    if (world.save.crown) s3.crown = true;
+    if (world.save.bossDefeated) s3.bossDefeated = true;
+  }
+  /** The ending was watched: the game counts as completed. */
+  markEnded() { this.data.meta.stage3.ended = true; this.save(); }
   /** Fold the in-world flags (relic, weapon) into permanent progress. */
   commitMeta(world) {
     const m = this.data.meta;
     if (world.save.relicFound) m.relicFound = true;
     if (world.save.weapons?.kings_ruin) m.weapons.kings_ruin = true;
     if (world.save.bossDefeated && (world.stageNo || 1) === 1) { m.bossDefeated = true; m.stage2.unlocked = true; }   // beating the Bellkeeper opens the way down
-    this.mergeStage2(world);
+    if (world.save.bossDefeated && (world.stageNo || 1) === 2) m.stage3.unlocked = true;     // beating the Regent opens the Last Sanctuary
+    this.mergeStage2(world); this.mergeStage3(world);
     this.save();
   }
   completeRun(world) {
     const m = this.data.meta;
     this.commitMeta(world);
     m.kills += world.kills; m.deaths += world.deaths;
-    if ((world.stageNo || 1) === 2) { m.stage2.clears++; if (m.stage2.bestTime === null || world.time < m.stage2.bestTime) m.stage2.bestTime = world.time; }
+    if ((world.stageNo || 1) === 3) { m.stage3.clears++; if (m.stage3.bestTime === null || world.time < m.stage3.bestTime) m.stage3.bestTime = world.time; }
+    else if ((world.stageNo || 1) === 2) { m.stage2.clears++; if (m.stage2.bestTime === null || world.time < m.stage2.bestTime) m.stage2.bestTime = world.time; }
     else { m.clears++; if (m.bestTime === null || world.time < m.bestTime) m.bestTime = world.time; }
     this.data.run = null;
     this.save();

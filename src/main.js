@@ -46,7 +46,8 @@ async function boot() {
   ctx.fillStyle = '#050407'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   resize(); window.addEventListener('resize', resize);
 
-  const [data, stage, stage2] = await Promise.all([loadJSON('data/game.json'), loadJSON('data/stage01.json'), loadJSON('data/stage02.json')]);
+  const [data, stage, stage2, stage3, sanct] = await Promise.all([loadJSON('data/game.json'), loadJSON('data/stage01.json'), loadJSON('data/stage02.json'), loadJSON('data/stage03.json'), loadJSON('data/sanctuary.json')]);
+  Object.assign(data.enemies, sanct.enemies); data.king = sanct.king; Object.assign(data.text, sanct.text);   // Stage 03 data is merged over the shared data
   const qa = new URLSearchParams(location.search).has('qa');
   const input = new Input(); input.attach(window);
   const audio = new AudioEngine();
@@ -58,7 +59,7 @@ async function boot() {
   const renderer = new Renderer(bank, fx);
   const save = new SaveStore();
   const ui = new UI({ font: fx.font, bank, save, audio, data });
-  const app = new App({ data, stage, stages: { 1: stage, 2: stage2 }, input, audio, fx, renderer, ui, save, ctx, qa });
+  const app = new App({ data, stage, stages: { 1: stage, 2: stage2, 3: stage3 }, input, audio, fx, renderer, ui, save, ctx, qa });
   window.addEventListener('keydown', (e) => { if (e.code === 'F3') { ui.debug = !ui.debug; e.preventDefault(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden && ui.screen === 'play' && app.world.mode === 'play') ui.go('pause'); });
   canvas.focus();

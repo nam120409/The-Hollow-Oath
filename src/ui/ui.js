@@ -19,6 +19,9 @@ export class UI {
     this.fps = 60; this.deadFade = 0; this.stageNo = 1;
   }
 
+  /** The ending: story pages, then scrolling credits, then THE END and a return to the main menu. */
+  startEnding() { this.endIdx = 0; this.endPhase = 'pages'; this.go('ending'); }
+
   go(screen) { this.prev = this.screen; this.screen = screen; this.cursor = 0; this.screenT = 0; this.confirmWipe = false; }
 
   /** Freeze the world behind a one-time tutorial panel. The app never updates the world while this screen is up. */
@@ -42,6 +45,7 @@ export class UI {
         ...(s.hasRun() ? [{ label: 'CONTINUE', cmd: 'continue' }] : []),
         { label: s.hasRun() ? 'NEW GAME' : 'START GAME', cmd: 'new' },
         ...(s.meta.stage2.unlocked && !s.hasRun() ? [{ label: 'STAGE 02  THE HOLLOW', cmd: 'enterHollow' }] : []),
+        ...(s.meta.stage3.unlocked && !s.hasRun() ? [{ label: 'STAGE 03  THE LAST SANCTUARY', cmd: 'enterSanctuary' }] : []),
         { label: 'SETTINGS', goto: 'settings' },
       ];
       case 'pause': return [
@@ -54,8 +58,10 @@ export class UI {
         { label: 'BACK', cmd: 'back' },
       ];
       case 'dead': return [{ label: 'RETRY FROM CHECKPOINT', cmd: 'retry' }, { label: 'MAIN MENU', cmd: 'menu' }];
-      case 'victory': return this.stageNo === 2
-        ? [{ label: 'REPLAY THE HOLLOW', cmd: 'enterHollow' }, { label: 'MAIN MENU', cmd: 'menu' }]
+      case 'victory': return this.stageNo === 3
+        ? [{ label: 'SWING THE EIGHTH STROKE', cmd: 'ending' }]
+        : this.stageNo === 2
+        ? [{ label: 'ENTER THE LAST SANCTUARY', cmd: 'enterSanctuary' }, { label: 'REPLAY THE HOLLOW', cmd: 'enterHollow' }, { label: 'MAIN MENU', cmd: 'menu' }]
         : [{ label: 'ENTER THE HOLLOW', cmd: 'enterHollow' }, { label: 'PLAY AGAIN', cmd: 'new' }, { label: 'MAIN MENU', cmd: 'menu' }];
       default: return [];
     }
@@ -84,6 +90,19 @@ export class UI {
         if (this.introIdx >= lines.length - 1) { return 'startRun'; }
         this.introIdx++; this.screenT = 0; this.audio.play('tick');
       } else if (this.screenT > 3.6) { if (this.introIdx >= lines.length - 1) { if (this.screenT > 5) return 'startRun'; } else { this.introIdx++; this.screenT = 0; } }
+      return null;
+    }
+    if (this.screen === 'ending') {
+      const pages = this.data.text.ending, creds = this.data.text.credits;
+      const credDur = (VIEW_H + creds.length * 14) / 16;
+      if (this.endPhase === 'pages') {
+        if (this.screenT > 0.8 && (input.pressed('confirm') || this.screenT > 7.5)) {
+          if (this.endIdx >= pages.length - 1) { this.endPhase = 'credits'; this.screenT = 0; } else { this.endIdx++; this.screenT = 0; this.audio.play('tick'); }
+        }
+      } else if (this.endPhase === 'credits') {
+        if (this.screenT > credDur) { this.endPhase = 'end'; this.screenT = 0; }
+        else if (this.screenT > 1.5 && input.pressed('back')) { this.endPhase = 'end'; this.screenT = 0; }
+      } else if (this.screenT > 2.5 && (input.pressed('confirm') || input.pressed('back'))) { this.audio.play('uiSelect'); return 'endingDone'; }
       return null;
     }
     if (this.screen === 'dead' && this.screenT < 0.9) return null; // no accidental instant retry
@@ -134,12 +153,15 @@ export class UI {
       case 'oathOn': this.toast('OATHBREAKER', CRIM, 'THE MARK BURNS', 2.2); break;
       case 'fragment': this.subtitle(data.lines || [], 4.6, 'LORE FRAGMENT'); this.toast('FRAGMENT RECOVERED', '#ff5a4a', '', 2); break;
       case 'sigil': this.toast('REGENT\'S SEAL', '#ff5a4a', `MAX HEALTH +${data}.  THE SEAL REMEMBERS YOU.`, 4.5); break;
-      case 'bossIntro': this.subtitle(this.stageNo === 2 ? tx.regentIntro : tx.bossIntro, 3.0, this.stageNo === 2 ? 'THE VEILED REGENT' : 'THE BELLKEEPER'); break;
+      case 'crown': this.toast('THE FIRST CROWN', '#fff1c8', `MAX HEALTH +${data}.  THE OATH LOOSENS.`, 4.5); break;
+      case 'bossIntro': if (this.stageNo === 3) { this.subtitle(tx.kingIntro, 4.2, 'THE HOLLOW KING'); break; } this.subtitle(this.stageNo === 2 ? tx.regentIntro : tx.bossIntro, 3.0, this.stageNo === 2 ? 'THE VEILED REGENT' : 'THE BELLKEEPER'); break;
+      case 'bossPhase3': this.subtitle(tx.kingPhase3, 3.2, 'THE HOLLOW KING'); this.toast('THE SEAL BURNS', '#9a6aff', 'OATH RINGS: PARRY EVERY THIRD SPARK', 3.4); break;
       case 'bossPhase2':
-        if (this.stageNo === 2) { this.subtitle(tx.regentPhase2, 2.6, 'THE VEILED REGENT'); this.toast('THE VEIL TEARS', '#ff5a4a', 'HIS THORN ORBS CAN BE PARRIED BACK', 3.2); }
+        if (this.stageNo === 3) { this.subtitle(tx.kingPhase2, 2.8, 'THE HOLLOW KING'); this.toast('THE CROWN SHATTERS', '#fff1c8', 'HIS CROWN SHARDS CAN BE PARRIED BACK', 3.2); }
+        else if (this.stageNo === 2) { this.subtitle(tx.regentPhase2, 2.6, 'THE VEILED REGENT'); this.toast('THE VEIL TEARS', '#ff5a4a', 'HIS THORN ORBS CAN BE PARRIED BACK', 3.2); }
         else { this.subtitle(tx.bossPhase2, 2.6, 'THE BELLKEEPER'); this.toast('THE BELL CRACKS', GOLD, 'IT NOW TOLLS ON ITS OWN', 3); }
         break;
-      case 'bossDying': this.subtitle(this.stageNo === 2 ? tx.regentDeath : tx.bossDeath, 3.4, this.stageNo === 2 ? 'THE VEILED REGENT' : 'THE BELLKEEPER'); break;
+      case 'bossDying': if (this.stageNo === 3) { this.subtitle(tx.kingDeath, 4.2, 'THE HOLLOW KING'); break; } this.subtitle(this.stageNo === 2 ? tx.regentDeath : tx.bossDeath, 3.4, this.stageNo === 2 ? 'THE VEILED REGENT' : 'THE BELLKEEPER'); break;
       case 'deathScreen': this.go('dead'); break;
       case 'victory': this.go('victory'); break;
       default: break;
@@ -266,7 +288,7 @@ export class UI {
         this.big(ctx, 'THE HOLLOW OATH', VIEW_W / 2, 30, 3, '#d42a3c', '#2a0610');
         this.rule(ctx, VIEW_W / 2, 62, 90);
         this.text(ctx, 'A DARK FANTASY ACTION PLATFORMER', VIEW_W / 2, 68, DIM, { align: 'center' });
-        this.text(ctx, this.save.meta.stage2.unlocked ? 'STAGE 01  THE FORGOTTEN VILLAGE    STAGE 02  THE HOLLOW' : 'STAGE 01  THE FORGOTTEN VILLAGE   DEMO', VIEW_W / 2, 78, '#8a6347', { align: 'center' });
+        this.text(ctx, this.save.meta.stage3.unlocked ? 'STAGE 01  VILLAGE   STAGE 02  THE HOLLOW   STAGE 03  THE LAST SANCTUARY' : this.save.meta.stage2.unlocked ? 'STAGE 01  THE FORGOTTEN VILLAGE    STAGE 02  THE HOLLOW' : 'STAGE 01  THE FORGOTTEN VILLAGE   DEMO', VIEW_W / 2, 78, '#8a6347', { align: 'center' });
         const items = this.items();
         this.menu(ctx, 100, items);
         const m = this.save.meta;
@@ -320,21 +342,49 @@ export class UI {
       case 'victory': {
         this.dim(ctx, Math.min(0.88, this.screenT * 0.5));
         const t = this.screenT;
-        if (t > 0.4) { ctx.globalAlpha = Math.min(1, (t - 0.4)); this.sigil(ctx, VIEW_W / 2, 9, 5, '#a8761a', 0.4); this.big(ctx, this.stageNo === 2 ? 'THE REGENT FALLS' : 'THE BELLKEEPER FALLS', VIEW_W / 2, 18, 2, this.stageNo === 2 ? '#ff5a4a' : GOLD, this.stageNo === 2 ? '#2a0610' : '#3a2a08'); ctx.globalAlpha = 1; }
+        if (t > 0.4) { ctx.globalAlpha = Math.min(1, (t - 0.4)); this.sigil(ctx, VIEW_W / 2, 9, 5, '#a8761a', 0.4); this.big(ctx, this.stageNo === 3 ? 'THE HOLLOW KING FALLS' : this.stageNo === 2 ? 'THE REGENT FALLS' : 'THE BELLKEEPER FALLS', VIEW_W / 2, 18, 2, this.stageNo === 3 ? '#fff1c8' : this.stageNo === 2 ? '#ff5a4a' : GOLD, this.stageNo === 3 ? '#2a2540' : this.stageNo === 2 ? '#2a0610' : '#3a2a08'); ctx.globalAlpha = 1; }
         if (t > 0.7) { ctx.globalAlpha = clamp((t - 0.7) / 0.8, 0, 1); this.rule(ctx, VIEW_W / 2, 38, 130); ctx.globalAlpha = 1; }
-        if (t > 1.0) this.text(ctx, this.stageNo === 2 ? 'STAGE 02 COMPLETE' : 'STAGE 01 COMPLETE', VIEW_W / 2, 44, PALE, { align: 'center' });
-        const lines = this.stageNo === 2 ? this.data.text.victory2 : this.data.text.victory;
+        if (t > 1.0) this.text(ctx, this.stageNo === 3 ? 'STAGE 03 COMPLETE' : this.stageNo === 2 ? 'STAGE 02 COMPLETE' : 'STAGE 01 COMPLETE', VIEW_W / 2, 44, PALE, { align: 'center' });
+        const lines = this.stageNo === 3 ? this.data.text.victory3 : this.stageNo === 2 ? this.data.text.victory2 : this.data.text.victory;
         lines.forEach((l, i) => { if (t > 1.4 + i * 0.7) this.text(ctx, l, VIEW_W / 2, 62 + i * 11, i === 0 ? GOLD : PALE, { align: 'center' }); });
         if (t > 3.6) {
           this.panel(ctx, 110, 102, VIEW_W - 220, 56);
           const r = (lbl, val, y, c = PALE) => { this.text(ctx, lbl, 124, y, DIM); this.text(ctx, val, VIEW_W - 124, y, c, { align: 'right' }); };
           const row = (i, fn) => { ctx.globalAlpha = clamp((t - 3.6 - i * 0.18) / 0.3, 0, 1); fn(); ctx.globalAlpha = 1; };
           row(0, () => r('TIME', fmtTime(world.time), 108)); row(1, () => r('DEATHS', String(world.deaths), 119)); row(2, () => r('FOES SLAIN', String(world.kills), 130));
-          row(3, () => (this.stageNo === 2
+          row(3, () => (this.stageNo >= 2
             ? r('LORE FRAGMENTS', `${world.save.fragments.length} / ${world.stage.pickups.filter((q) => q.type === 'fragment').length}`, 141, GOLD)
             : r('HOLLOW SIGIL', world.save.relicFound ? 'FOUND' : 'NOT FOUND', 141, world.save.relicFound ? GOLD : '#8a2030')));
         }
-        if (t > 4.0) { this.menu(ctx, 168, this.items()); this.text(ctx, this.stageNo === 2 ? 'NEXT: STAGE 03  (NOT YET BUILT)' : 'BELOW THE WELL, THE HOLLOW WAITS', VIEW_W / 2, 229, '#545262', { align: 'center', shadow: null }); }
+        if (t > 4.0) { this.menu(ctx, 168, this.items()); this.text(ctx, this.stageNo === 3 ? 'THE LAST SEAL WAITS FOR YOUR AXE' : this.stageNo === 2 ? 'NEXT: STAGE 03  THE LAST SANCTUARY' : 'BELOW THE WELL, THE HOLLOW WAITS', VIEW_W / 2, 229, '#545262', { align: 'center', shadow: null }); }
+        break;
+      }
+      case 'ending': {
+        ctx.fillStyle = '#050407'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+        const t = this.screenT, pages = this.data.text.ending, creds = this.data.text.credits;
+        if (this.endPhase === 'pages') {
+          const lines = pages[this.endIdx], fade = Math.min(clamp(t / 0.9, 0, 1), clamp((7.5 - t) / 0.8, 0, 1));
+          const broken = this.endIdx >= 2;
+          this.sigil(ctx, VIEW_W / 2, 34, 9, broken ? '#fff1c8' : '#a8761a', 0.3 + 0.3 * Math.sin(this.t * 2));
+          lines.forEach((l, i) => { ctx.globalAlpha = clamp((t - 0.5 - i * 0.7) / 0.8, 0, 1) * Math.min(1, fade + 0.5); this.text(ctx, l, VIEW_W / 2, 74 + i * 14, i === 0 ? GOLD : PALE, { align: 'center' }); });
+          ctx.globalAlpha = 1;
+          this.text(ctx, `${this.endIdx + 1} / ${pages.length}    J  CONTINUE`, VIEW_W / 2, 224, '#3a3945', { align: 'center', shadow: null });
+        } else if (this.endPhase === 'credits') {
+          creds.forEach((c, i) => {
+            const y = VIEW_H - t * 16 + i * 14;
+            if (y < -12 || y > VIEW_H + 4) return;
+            const head = i === 0;
+            if (head) this.big(ctx, c[0], VIEW_W / 2, y, 2, '#d42a3c', '#2a0610');
+            else if (c[1]) { this.text(ctx, c[0], VIEW_W / 2 - 6, y, DIM, { align: 'right' }); this.text(ctx, c[1], VIEW_W / 2 + 6, y, PALE); }
+            else this.text(ctx, c[0], VIEW_W / 2, y, c[0].startsWith('STAGE') ? '#8a6347' : PALE, { align: 'center' });
+          });
+          this.text(ctx, 'K  SKIP', VIEW_W - 6, 228, '#3a3945', { align: 'right', shadow: null });
+        } else {
+          const a = clamp(t / 1.5, 0, 1);
+          ctx.globalAlpha = a; this.sigil(ctx, VIEW_W / 2, 70, 12, '#fff1c8', 0.4); this.big(ctx, 'THE END', VIEW_W / 2, 100, 3, GOLD, '#3a2a08'); this.rule(ctx, VIEW_W / 2, 130, 90);
+          this.text(ctx, 'THE OATH IS BROKEN. THE DEMO IS COMPLETE.', VIEW_W / 2, 142, PALE, { align: 'center' }); ctx.globalAlpha = 1;
+          if (t > 2.5) this.text(ctx, 'J  RETURN TO MAIN MENU', VIEW_W / 2, 200, GOLD, { align: 'center' });
+        }
         break;
       }
       case 'intro': {
@@ -446,9 +496,10 @@ export class UI {
     const k = clamp(b.hp / b.maxHp, 0, 1) * ease;
     this.bossGhost = this.bossGhost === undefined ? k : (k < this.bossGhost ? Math.max(k, this.bossGhost - dt * 0.25) : k);
     ctx.fillStyle = '#e8d0a0'; ctx.fillRect(x, y, Math.round(w * this.bossGhost), 5);
-    ctx.fillStyle = flash > 0.5 ? '#fff1b0' : b.phase === 2 ? '#ff5a4a' : '#d4a024'; ctx.fillRect(x, y, Math.round(w * k), 5);
+    ctx.fillStyle = flash > 0.5 ? '#fff1b0' : b.phase === 3 ? '#9a6aff' : b.phase === 2 ? (b.kind === 'king' ? '#fff1c8' : '#ff5a4a') : '#d4a024'; ctx.fillRect(x, y, Math.round(w * k), 5);
     // phase marker: a notch while phase 1 runs, a split bell crack once it has broken
     const mx = x + Math.round(w * b.def.phase2At);
+    if (b.def.phase3At) { const m3 = x + Math.round(w * b.def.phase3At); ctx.fillStyle = INK; ctx.fillRect(m3, y - 1, 1, 7); ctx.fillStyle = b.phase === 3 ? '#9a6aff' : '#5a4a7a'; ctx.fillRect(m3, y, 1, 5); }
     if (b.phase === 2) { ctx.fillStyle = INK; ctx.fillRect(mx, y - 1, 1, 3); ctx.fillRect(mx + 1, y + 3, 1, 3); ctx.fillStyle = '#7a0e1e'; ctx.fillRect(mx - 1, y + 1, 1, 1); }
     else { ctx.fillStyle = INK; ctx.fillRect(mx, y - 1, 1, 7); }
     // poise (builds from parries; full = stagger)

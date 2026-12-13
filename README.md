@@ -48,6 +48,9 @@ Perfect parries and counters fill the **Oath** meter; at 100 you enter Oathbreak
 - Procedural pixel art (all sprites are generated in code at start-up) and procedural audio (about 70 synthesized sounds and 2 music tracks).
 - LocalStorage save: checkpoints, relic, weapons, settings. Corrupt or blocked storage is handled.
 
+## Stage 03 - THE LAST SANCTUARY and the ending (milestone 6, UNTESTED)
+Unlocked after the Veiled Regent falls: Stage 02 victory screen -> ENTER THE LAST SANCTUARY, or the title menu. Three new enemies (Sanctum Warden, Weeping Mourner, Chorister), five lore fragments, two secret walls and the three-phase final boss THE HOLLOW KING. His reward (the First Crown, +25 max HP) leads to the ending, credits and THE END, then back to the main menu; the ending is saved as completed. Written without running the game: see DEVELOPMENT_LOG.md entry 14 for what was and was not checked.
+
 ## Stage 02 - THE HOLLOW (milestone 5, UNTESTED)
 Unlocked after the Bellkeeper falls: victory screen -> ENTER THE HOLLOW, or title menu STAGE 02 when no run is in progress. Three new enemies, the Veiled Regent boss, hidden chambers, lore fragments, Regent's Seal (+30 max HP). Written without running the game: see DEVELOPMENT_LOG.md entry 13.
 

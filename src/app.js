@@ -18,7 +18,7 @@ export class App {
 
   // ------------------------------------------------------------------ world lifecycle
   makeWorld(run, stageNo) {
-    const meta = this.save.meta, s2 = meta.stage2;
+    const meta = this.save.meta, s2 = meta.stage2, s3 = meta.stage3;
     const no = stageNo || (run && run.stage) || 1;
     this.fx.reset();
     this.ui.stageNo = no;
@@ -26,7 +26,8 @@ export class App {
       data: this.data, stage: this.stages[no] || this.stage, input: this.input, audio: this.audio, fx: this.fx,
       save: {
         weapons: { ...meta.weapons }, relicFound: false, bossDefeated: false,
-        fragments: [...s2.fragments], tutorial: [...(meta.tutorial || [])], lore: no === 2 ? [...s2.lore] : [], sigil: s2.sigil, hpBonus: s2.sigil ? this.data.regent.hpBonus : 0,
+        fragments: no === 3 ? [...s3.fragments] : [...s2.fragments], tutorial: [...(meta.tutorial || [])], lore: no === 3 ? [...s3.lore] : no === 2 ? [...s2.lore] : [], sigil: s2.sigil, crown: s3.crown,
+        hpBonus: (s2.sigil ? this.data.regent.hpBonus : 0) + (s3.crown ? this.data.king.hpBonus : 0),
       },
       seed: (Math.random() * 1e9) | 0, startCheckpoint: run ? run.checkpoint : 0,
       progress: run ? { killed: run.killed, taken: run.taken } : null,
@@ -45,7 +46,7 @@ export class App {
     const w = this.world;
     switch (name) {
       case 'checkpoint': this.save.checkpointRun(w); break;
-      case 'relic': case 'weapon': case 'fragment': case 'sigil': case 'lore': this.save.commitMeta(w); break;
+      case 'relic': case 'weapon': case 'fragment': case 'sigil': case 'crown': case 'lore': this.save.commitMeta(w); break;
       case 'tutorial': this.save.commitTutorial(w); break;
       case 'deathScreen': this.audio.play('deathSting'); break;
       case 'victory': this.save.completeRun(w); this.audio.play('victory'); break;
@@ -60,6 +61,14 @@ export class App {
     this.ui.toast('STAGE 02', '#ff5a4a', 'THE HOLLOW', 3);
     this.ui.subtitle(this.data.text.hollowIntro, 5.2, 'THE HOLLOW');
   }
+  /** Stage 02 -> Stage 03: a fresh run in The Last Sanctuary. Weapons, sigil and earlier discoveries carry over from the save. */
+  enterSanctuary() {
+    this.save.startRun(3); this.makeWorld(null, 3); this.ui.go('play');
+    this.ui.toast('STAGE 03', '#fff1c8', 'THE LAST SANCTUARY', 3);
+    this.ui.subtitle(this.data.text.sanctumIntro, 5.2, 'THE LAST SANCTUARY');
+  }
+  /** The ending is over (or skipped): the game counts as completed, back to a fresh title screen. */
+  finishEnding() { this.save.markEnded(); this.toMenu(); }
   continueRun() { this.makeWorld(this.save.run); this.ui.go('play'); this.ui.toast('CONTINUE', '#cfcbd8', '', 1.4); }
   beginPlay() { this.ui.go('play'); }
   toMenu() { this.makeWorld(null, 1); this.ui.go('title'); }
@@ -70,6 +79,9 @@ export class App {
     switch (cmd) {
       case 'new': this.startNew(); break;
       case 'enterHollow': this.enterHollow(); break;
+      case 'enterSanctuary': this.enterSanctuary(); break;
+      case 'ending': this.audio.setDuck(1); this.ui.startEnding(); break;
+      case 'endingDone': this.finishEnding(); break;
       case 'continue': this.continueRun(); break;
       case 'startRun': this.beginPlay(); break;
       case 'resume': this.audio.setDuck(1); this.ui.go('play'); break;
@@ -120,15 +132,17 @@ export class App {
 
   syncMusic(world) {
     const ui = this.ui, b = world.boss;
-    const home = world.stage.music || 'village', regent = world.stage.boss && world.stage.boss.kind === 'regent';
+    const home = world.stage.music || 'village', bk = world.stage.boss && world.stage.boss.kind, regent = bk === 'regent', king = bk === 'king';
     let want = this.lastMusic || 'menu';
-    if (ui.screen === 'title' || ui.screen === 'intro' || (ui.screen === 'settings' && ui.prev === 'title') || ui.screen === 'victory') want = 'menu';
+    if (ui.screen === 'title' || ui.screen === 'intro' || (ui.screen === 'settings' && ui.prev === 'title') || (ui.screen === 'victory' && world.stageNo !== 3)) want = 'menu';
+    else if (ui.screen === 'ending') want = 'ending';
+    else if (ui.screen === 'victory') want = 'none';
     else if (ui.screen === 'play' || ui.screen === 'dead' || ui.screen === 'pause' || ui.screen === 'settings' || ui.screen === 'tutorial') {
       want = home;
       if (b) {
         if (b.state === 'intro' || b.state === 'dying' || b.state === 'dead') want = 'none';
-        else if (b.active && b.alive) { want = regent ? 'regent' : 'boss'; this.audio.setIntensity(b.phase === 2 ? 1 : 0.15 + 0.5 * (1 - b.hp / b.maxHp)); }
-        else if (b.state === 'phase') want = regent ? 'regent' : 'boss';
+        else if (b.active && b.alive) { want = king ? 'king' : regent ? 'regent' : 'boss'; this.audio.setIntensity(b.phase >= 3 ? 1 : b.phase === 2 ? 0.7 : 0.15 + 0.5 * (1 - b.hp / b.maxHp)); }
+        else if (b.state === 'phase') want = king ? 'king' : regent ? 'regent' : 'boss';
       }
       if (b && b.defeated) want = home;
     }
@@ -139,9 +153,9 @@ export class App {
   render(alpha, frameDt, fps) {
     const { ctx, ui, world } = this;
     ui.fps += (fps - ui.fps) * 0.1;
-    if (ui.screen === 'intro') { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
+    if (ui.screen === 'intro' || ui.screen === 'ending') { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
     else this.renderer.draw(ctx, world, alpha, frameDt);
-    if (ui.screen !== 'title' && ui.screen !== 'intro' && !(ui.screen === 'settings' && ui.prev === 'title')) ui.drawHUD(ctx, world, frameDt);
+    if (ui.screen !== 'title' && ui.screen !== 'intro' && ui.screen !== 'ending' && !(ui.screen === 'settings' && ui.prev === 'title')) ui.drawHUD(ctx, world, frameDt);
     ui.drawScreen(ctx, world);
   }
 

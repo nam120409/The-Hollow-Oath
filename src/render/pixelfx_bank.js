@@ -24,6 +24,10 @@ import * as slashSpin from './gamefx/slash-spin.js';
 import * as bellToll from './gamefx/bell-toll.js';
 import * as phaseCrack from './gamefx/phase-crack.js';
 import * as bossDeath from './gamefx/boss-death.js';
+import * as crownBurst from './gamefx/crown-burst.js';
+import * as sealShatter from './gamefx/seal-shatter.js';
+import * as pillarLight from './gamefx/pillar-light.js';
+import * as kingAura from './gamefx/king-aura.js';
 
 // ramps run dark -> bright (pixelfx convention); the effects resample them to whatever length they need
 export const RAMPS = {
@@ -35,6 +39,8 @@ export const RAMPS = {
   slashFrost: ['#0c1a2c', '#17324c', '#2f5f8a', '#5a98c4', '#9cd4f0', '#d8f2ff', '#ffffff'],
   slashOath:  ['#14040a', '#4a0a14', '#7a0e1e', '#b01a30', '#e0402e', '#ff9a86', '#ffffff'],
   slashGold:  ['#1c1206', '#5a3a0e', '#a8741a', '#d4a030', '#ffd75a', '#fff1b0', '#ffffff'],
+  ivory:   ['#14100a', '#3a3020', '#7a6a48', '#b8a070', '#e6d49a', '#fff1c8', '#fffbea', '#ffffff'],
+  violet:  ['#0c0814', '#241838', '#3e2a5c', '#5e4488', '#8668b0', '#b098d4', '#dccaf0', '#ffffff'],
 };
 const SPARKS = {
   n: ['#ffffff', '#d8f2ff', '#7ec0e8', '#2f5f8a'],
@@ -60,41 +66,46 @@ export const ARC = {
 // seeds are visual-only variety; light < 1 keeps glow restrained (the brief says avoid excessive glow)
 export const RECIPES = {
   // --- impacts (milestone 1)
-  'hit.flesh':  { mod: hitSpark, ramp: 'crimson', seeds: [4, 9, 23], height: 16, light: 0.55, fps: 30 },
-  'hit.heavy':  { mod: critHit,  ramp: 'crimson', seeds: [3],        height: 20, light: 0.5,  fps: 30 },
-  'hit.armor':  { mod: hitSpark, ramp: 'gold',    seeds: [5],        height: 16, light: 0.5,  fps: 30 },
-  'hit.frost':  { mod: hitSpark, ramp: 'frost',   seeds: [6],        height: 14, light: 0.5,  fps: 30 },
-  'hit.ember':  { mod: hitSpark, ramp: 'ember',   seeds: [7],        height: 14, light: 0.5,  fps: 30 },
-  'hit.hurt':   { mod: hitSpark, ramp: 'crimson', seeds: [8],        height: 16, light: 0.45, fps: 30 },
-  'block':      { mod: hitSpark, ramp: 'steel',   seeds: [10],       height: 14, light: 0.4,  fps: 30 },
-  'parry':      { mod: parry,    ramp: 'gold',    seeds: [11, 31],   height: 14, light: 0.6,  fps: 30 },
-  'counter':    { mod: critHit,  ramp: 'gold',    seeds: [13],       height: 16, light: 0.6,  fps: 30 },
-  'slam':       { mod: groundSlam, seeds: [5], anchor: 0, light: 0.6, fps: 15, maxT: 1.2, opts: { palette: RAMPS.ember, stone: '#4a3f69', reach: 90 } },
+  'hit.flesh':  { mod: hitSpark, ramp: 'crimson', seeds: [4, 9, 23], height: 16, light: 0.55, fps: 36 },
+  'hit.heavy':  { mod: critHit,  ramp: 'crimson', seeds: [3],        height: 20, light: 0.5,  fps: 36 },
+  'hit.armor':  { mod: hitSpark, ramp: 'gold',    seeds: [5],        height: 16, light: 0.5,  fps: 36 },
+  'hit.frost':  { mod: hitSpark, ramp: 'frost',   seeds: [6],        height: 14, light: 0.5,  fps: 36 },
+  'hit.ember':  { mod: hitSpark, ramp: 'ember',   seeds: [7],        height: 14, light: 0.5,  fps: 36 },
+  'hit.hurt':   { mod: hitSpark, ramp: 'crimson', seeds: [8],        height: 16, light: 0.45, fps: 36 },
+  'block':      { mod: hitSpark, ramp: 'steel',   seeds: [10],       height: 14, light: 0.4,  fps: 36 },
+  'parry':      { mod: parry,    ramp: 'gold',    seeds: [11, 31],   height: 14, light: 0.6,  fps: 36 },
+  'counter':    { mod: critHit,  ramp: 'gold',    seeds: [13],       height: 16, light: 0.6,  fps: 36 },
+  'slam':       { mod: groundSlam, seeds: [5], anchor: 0, light: 0.6, fps: 24, maxT: 1.2, opts: { palette: RAMPS.ember, stone: '#4a3f69', reach: 90 } },
   // --- enemy deaths: the play point is the floor under the body
-  'death.organic': { mod: deathOrganic, seeds: [21, 22, 23], anchor: 0, light: 0.5, fps: 24 },
-  'death.armored': { mod: deathArmored, seeds: [33, 34],     anchor: 0, light: 0.5, fps: 24 },
-  'death.undead':  { mod: deathUndead,  seeds: [45, 46],     anchor: 0, light: 0.5, fps: 24 },
-  'soul.rise':     { mod: soulRise,     seeds: [8, 9],       anchor: 0, light: 0.6, fps: 20, opts: { height: 56 } },
+  'death.organic': { mod: deathOrganic, seeds: [21, 22, 23], anchor: 0, light: 0.5, fps: 30 },
+  'death.armored': { mod: deathArmored, seeds: [33, 34],     anchor: 0, light: 0.5, fps: 30 },
+  'death.undead':  { mod: deathUndead,  seeds: [45, 46],     anchor: 0, light: 0.5, fps: 30 },
+  'soul.rise':     { mod: soulRise,     seeds: [8, 9],       anchor: 0, light: 0.6, fps: 30, opts: { height: 56 } },
   // --- Oath
-  'oath.burst': { mod: oathBurst, seeds: [61], anchor: 0, light: 0.6, fps: 24 },
-  'oath.fade':  { mod: oathFade,  seeds: [81], anchor: 0, light: 0.5, fps: 20 },
-  'oath.aura':  { mod: oathAura,  seeds: [71], anchor: 0, light: 0.6, fps: 24, loop: true },
+  'oath.burst': { mod: oathBurst, seeds: [61], anchor: 0, light: 0.6, fps: 30 },
+  'oath.fade':  { mod: oathFade,  seeds: [81], anchor: 0, light: 0.5, fps: 30 },
+  'oath.aura':  { mod: oathAura,  seeds: [71], anchor: 0, light: 0.6, fps: 30, loop: true },
   // --- boss
-  'boss.toll':  { mod: bellToll,   seeds: [91],  anchor: 0,  light: 0.6, fps: 20, opts: { height: 20 } },
-  'boss.crack': { mod: phaseCrack, seeds: [101], anchor: 30, light: 0.6, fps: 14, opts: { height: 30 } },
-  'boss.death': { mod: bossDeath,  seeds: [111], anchor: 0,  light: 0.6, fps: 12, opts: { height: 34 } },
+  'boss.toll':  { mod: bellToll,   seeds: [91],  anchor: 0,  light: 0.6, fps: 30, opts: { height: 20 } },
+  'boss.crack': { mod: phaseCrack, seeds: [101], anchor: 30, light: 0.6, fps: 24, opts: { height: 30 } },
+  'boss.death': { mod: bossDeath,  seeds: [111], anchor: 0,  light: 0.6, fps: 20, opts: { height: 34 } },
+  // --- Stage 03: the Hollow King and the Last Sanctuary
+  'crown.burst':  { mod: crownBurst,  ramp: 'ivory', seeds: [121], anchor: 0, light: 0.6, fps: 30 },
+  'seal.shatter': { mod: sealShatter, ramp: 'ivory', seeds: [151], anchor: 0, light: 0.6, fps: 24 },
+  'pillar.light': { mod: pillarLight, ramp: 'ivory', seeds: [131, 132], anchor: 0, light: 0.5, fps: 30 },
+  'king.aura':    { mod: kingAura,    ramp: 'violet', seeds: [141], anchor: 0, light: 0.4, fps: 30, loop: true },
   // --- thrust and spin (the arc recipes are added below); thrust starts at the play point, spin is centred on it
-  'slash.spin.n':    { mod: slashSpin,   seeds: [7], anchor: 0, light: 0.5, fps: 30, maxT: 0.45, opts: { palette: RAMPS.slashFrost, sparks: SPARKS.n, radius: 36, W: 6 } },
-  'slash.spin.o':    { mod: slashSpin,   seeds: [7], anchor: 0, light: 0.5, fps: 30, maxT: 0.45, opts: { palette: RAMPS.slashOath,  sparks: SPARKS.o, radius: 36, W: 6 } },
-  'slash.thrust.n':  { mod: slashThrust, seeds: [5], anchor: 0, light: 0.5, fps: 30, maxT: 0.35, opts: { palette: RAMPS.slashFrost, sparks: SPARKS.n, len: 60, W: 3 } },
-  'slash.thrust.o':  { mod: slashThrust, seeds: [5], anchor: 0, light: 0.5, fps: 30, maxT: 0.35, opts: { palette: RAMPS.slashOath,  sparks: SPARKS.o, len: 60, W: 3 } },
-  'slash.kthrust.k': { mod: slashThrust, seeds: [5], anchor: 0, light: 0.5, fps: 30, maxT: 0.35, opts: { palette: RAMPS.slashGold,  sparks: SPARKS.k, len: 70, W: 4.5 } },
-  'slash.kthrust.o': { mod: slashThrust, seeds: [5], anchor: 0, light: 0.5, fps: 30, maxT: 0.35, opts: { palette: RAMPS.slashOath,  sparks: SPARKS.o, len: 70, W: 4.5 } },
+  'slash.spin.n':    { mod: slashSpin,   seeds: [7], anchor: 0, light: 0.5, fps: 36, maxT: 0.45, opts: { palette: RAMPS.slashFrost, sparks: SPARKS.n, radius: 36, W: 6 } },
+  'slash.spin.o':    { mod: slashSpin,   seeds: [7], anchor: 0, light: 0.5, fps: 36, maxT: 0.45, opts: { palette: RAMPS.slashOath,  sparks: SPARKS.o, radius: 36, W: 6 } },
+  'slash.thrust.n':  { mod: slashThrust, seeds: [5], anchor: 0, light: 0.5, fps: 36, maxT: 0.35, opts: { palette: RAMPS.slashFrost, sparks: SPARKS.n, len: 60, W: 3 } },
+  'slash.thrust.o':  { mod: slashThrust, seeds: [5], anchor: 0, light: 0.5, fps: 36, maxT: 0.35, opts: { palette: RAMPS.slashOath,  sparks: SPARKS.o, len: 60, W: 3 } },
+  'slash.kthrust.k': { mod: slashThrust, seeds: [5], anchor: 0, light: 0.5, fps: 36, maxT: 0.35, opts: { palette: RAMPS.slashGold,  sparks: SPARKS.k, len: 70, W: 4.5 } },
+  'slash.kthrust.o': { mod: slashThrust, seeds: [5], anchor: 0, light: 0.5, fps: 36, maxT: 0.35, opts: { palette: RAMPS.slashOath,  sparks: SPARKS.o, len: 70, W: 4.5 } },
 };
 for (const [name, shape] of Object.entries(ARC)) {
   const variants = name.startsWith('k') ? ['k', 'o'] : ['n', 'o'];
   for (const v of variants) {
-    RECIPES[`slash.${name}.${v}`] = { mod: slashArc, seeds: [3], anchor: 0, light: 0.5, fps: 30, maxT: 0.42, opts: { ...shape, palette: RAMPS[SLASH_RAMP[v]], sparks: SPARKS[v] } };
+    RECIPES[`slash.${name}.${v}`] = { mod: slashArc, seeds: [3], anchor: 0, light: 0.5, fps: 36, maxT: 0.42, opts: { ...shape, palette: RAMPS[SLASH_RAMP[v]], sparks: SPARKS[v] } };
   }
 }
 
@@ -132,7 +143,9 @@ export class PixelFxBank {
       ...(r.height !== undefined ? { height: r.height } : {}),
       ...(r.opts || {}),
     };
-    const baked = bakeEffect(r.mod, o, { fps: r.fps, maxT: r.maxT });
+    let baked;
+    try { baked = bakeEffect(r.mod, o, { fps: r.fps, maxT: r.maxT }); }
+    catch (err) { console.warn('pixelfx bake failed:', name, err); return { name, fps: r.fps || 30, duration: 0.1, loop: false, frames: [{ x: 0, y: 0, w: 0, h: 0, canvas: null }], height: 0, fadeTail: 0 }; }
     this.bakeMs += now() - t0;
     this.bytes += frameBytes(baked);
     const frames = baked.frames.map((f) => {
@@ -144,7 +157,7 @@ export class PixelFxBank {
     // `height` is the anchor FxSystem.play uses: how far above the effect origin the play point sits
     return {
       name, fps: baked.fps, duration: baked.duration, loop: !!baked.loop, frames,
-      height: r.anchor ?? r.height ?? 0, fadeTail: r.maxT && !baked.loop ? 0.3 : 0,
+      height: r.anchor ?? r.height ?? 0, fadeTail: baked.loop ? 0 : (r.maxT ? 0.3 : 0.1),
     };
   }
 
