@@ -7,7 +7,7 @@ const GOLD = '#ffd75a', CRIM = '#d42a3c', PALE = '#cfcbd8', DIM = '#777485', INK
 
 const CONTROLS = [
   ['A / D', 'MOVE'], ['SPACE', 'JUMP'], ['SHIFT', 'DASH'], ['J', 'LIGHT'], ['K', 'HEAVY'],
-  ['L', 'SPECIAL'], ['I', 'BOLT'], ['O', 'PARRY'], ['Q', 'SWAP'], ['ESC', 'PAUSE'],
+  ['L', 'SPECIAL'], ['I', 'BOLT'], ['O', 'PARRY'], ['R', 'FLASK'], ['E', 'TALK'], ['Q', 'SWAP'], ['ESC', 'PAUSE'],
 ];
 
 export class UI {
@@ -22,9 +22,13 @@ export class UI {
   /** The ending: story pages, then scrolling credits, then THE END and a return to the main menu. */
   startEnding() { this.endIdx = 0; this.endPhase = 'pages'; this.go('ending'); }
 
+  endItems() { return [{ label: 'REPLAY THE ENDING', cmd: 'ending' }, { label: 'MAIN MENU', cmd: 'endingDone' }]; }
+
   go(screen) { this.prev = this.screen; this.screen = screen; this.cursor = 0; this.screenT = 0; this.confirmWipe = false; }
 
   /** Freeze the world behind a one-time tutorial panel. The app never updates the world while this screen is up. */
+  /** Freeze the world behind a short NPC conversation: pages of lines, J / Enter advances, ESC closes. */
+  openDialogue(npc) { this.dlg = { npc, page: 0 }; this.go('dialogue'); }
   openTutorial(text) { this.tutorialText = text; this.go('tutorial'); }
   wrap(s, maxW) {
     const out = []; let cur = '';
@@ -39,13 +43,15 @@ export class UI {
   // ------------------------------------------------------------------ menu definitions
   items() {
     const s = this.save, st = s.settings;
-    const slider = (label, key) => ({ label, kind: 'slider', get: () => st[key], set: (v) => { st[key] = clamp(Math.round(v * 10) / 10, 0, 1); this.applySettings(); } });
+    const slider = (label, key) => ({ label, kind: 'slider', get: () => st[key], set: (v) => { st[key] = clamp(Math.round(v * 10) / 10, 0, 1); this.applySettings(); this.save.save(); } });   // saved on every change: closing the tab in Settings keeps it
     switch (this.screen) {
       case 'title': return [
         ...(s.hasRun() ? [{ label: 'CONTINUE', cmd: 'continue' }] : []),
         { label: s.hasRun() ? 'NEW GAME' : 'START GAME', cmd: 'new' },
         ...(s.meta.stage2.unlocked && !s.hasRun() ? [{ label: 'STAGE 02  THE HOLLOW', cmd: 'enterHollow' }] : []),
-        ...(s.meta.stage3.unlocked && !s.hasRun() ? [{ label: 'STAGE 03  THE LAST SANCTUARY', cmd: 'enterSanctuary' }] : []),
+        ...(s.meta.stage4.unlocked && !s.hasRun() ? [{ label: 'STAGE 03  THE ASHEN FOUNDRY', cmd: 'enterFoundry' }] : []),
+        ...(s.meta.stage3.unlocked && !s.hasRun() ? [{ label: 'STAGE 04  THE LAST SANCTUARY', cmd: 'enterSanctuary' }] : []),
+        ...(s.meta.stage3.bossDefeated || s.meta.stage3.ended ? [{ label: s.meta.stage3.ended ? 'REPLAY THE ENDING' : 'WATCH THE ENDING', cmd: 'ending' }] : []),
         { label: 'SETTINGS', goto: 'settings' },
       ];
       case 'pause': return [
@@ -54,14 +60,17 @@ export class UI {
       ];
       case 'settings': return [
         slider('MASTER VOLUME', 'master'), slider('SOUND EFFECTS', 'sfx'), slider('MUSIC', 'music'), slider('SCREEN SHAKE', 'shake'),
+        { label: st.flashes ? 'SCREEN FLASHES: FULL' : 'SCREEN FLASHES: REDUCED', cmd: 'flashes' },
         { label: this.confirmWipe ? 'PRESS AGAIN TO ERASE SAVE' : 'ERASE SAVE DATA', cmd: 'wipe', danger: true },
         { label: 'BACK', cmd: 'back' },
       ];
       case 'dead': return [{ label: 'RETRY FROM CHECKPOINT', cmd: 'retry' }, { label: 'MAIN MENU', cmd: 'menu' }];
-      case 'victory': return this.stageNo === 3
+      case 'victory': return this.stageNo === 4
+        ? [{ label: 'ENTER THE LAST SANCTUARY', cmd: 'enterSanctuary' }, { label: 'REPLAY THE FOUNDRY', cmd: 'enterFoundry' }, { label: 'MAIN MENU', cmd: 'menu' }]
+        : this.stageNo === 3
         ? [{ label: 'SWING THE EIGHTH STROKE', cmd: 'ending' }]
         : this.stageNo === 2
-        ? [{ label: 'ENTER THE LAST SANCTUARY', cmd: 'enterSanctuary' }, { label: 'REPLAY THE HOLLOW', cmd: 'enterHollow' }, { label: 'MAIN MENU', cmd: 'menu' }]
+        ? [{ label: 'ENTER THE ASHEN FOUNDRY', cmd: 'enterFoundry' }, { label: 'REPLAY THE HOLLOW', cmd: 'enterHollow' }, { label: 'MAIN MENU', cmd: 'menu' }]
         : [{ label: 'ENTER THE HOLLOW', cmd: 'enterHollow' }, { label: 'PLAY AGAIN', cmd: 'new' }, { label: 'MAIN MENU', cmd: 'menu' }];
       default: return [];
     }
@@ -79,6 +88,13 @@ export class UI {
     for (let i = this.toasts.length - 1; i >= 0; i--) { this.toasts[i].t += dt; if (this.toasts[i].t > this.toasts[i].life) this.toasts.splice(i, 1); }
     if (this.sub) { this.sub.t += dt; if (this.sub.t > this.sub.life) this.sub = null; }
     if (this.screen === 'play') return null;
+    if (this.screen === 'dialogue') {
+      if (this.screenT < 0.25) return null;
+      const d = this.dlg;
+      if (input.pressed('back') || input.pressed('pause')) return 'closeTutorial';
+      if (input.pressed('confirm')) { if (d.page >= d.npc.pages.length - 1) return 'closeTutorial'; d.page++; this.screenT = 0.25; this.audio.play('tick'); }
+      return null;
+    }
     if (this.screen === 'tutorial') {
       if (this.screenT < 0.4) return null; // no instant dismiss from a button held through the moment it opens
       return input.pressed('confirm') || input.pressed('back') || input.pressed('pause') ? 'closeTutorial' : null;
@@ -94,15 +110,20 @@ export class UI {
     }
     if (this.screen === 'ending') {
       const pages = this.data.text.ending, creds = this.data.text.credits;
-      const credDur = (VIEW_H + creds.length * 14) / 16;
+      const credDur = (VIEW_H + creds.length * 14 + 12) / 16;
       if (this.endPhase === 'pages') {
+        if (this.screenT > 0.8 && input.pressed('back')) { this.endPhase = 'credits'; this.screenT = 0; return null; }   // K skips the story pages
         if (this.screenT > 0.8 && (input.pressed('confirm') || this.screenT > 7.5)) {
           if (this.endIdx >= pages.length - 1) { this.endPhase = 'credits'; this.screenT = 0; } else { this.endIdx++; this.screenT = 0; this.audio.play('tick'); }
         }
       } else if (this.endPhase === 'credits') {
-        if (this.screenT > credDur) { this.endPhase = 'end'; this.screenT = 0; }
-        else if (this.screenT > 1.5 && input.pressed('back')) { this.endPhase = 'end'; this.screenT = 0; }
-      } else if (this.screenT > 2.5 && (input.pressed('confirm') || input.pressed('back'))) { this.audio.play('uiSelect'); return 'endingDone'; }
+        if (this.screenT > credDur || (this.screenT > 1.5 && input.pressed('back'))) { this.endPhase = 'end'; this.screenT = 0; this.cursor = 0; }
+      } else if (this.screenT > 2.5) {   // completion screen: REPLAY THE ENDING / MAIN MENU
+        const items = this.endItems();
+        if (input.pressed('up') || input.pressed('down')) { this.cursor = (this.cursor + 1) % items.length; this.audio.play('uiMove'); }
+        if (input.pressed('confirm')) { this.audio.play('uiSelect'); return items[this.cursor].cmd; }
+        if (input.pressed('back')) { this.audio.play('uiBack'); return 'endingDone'; }
+      }
       return null;
     }
     if (this.screen === 'dead' && this.screenT < 0.9) return null; // no accidental instant retry
@@ -129,6 +150,7 @@ export class UI {
   activate(it) {
     if (it.goto) { this.audio.play('uiSelect'); this.go(it.goto); return null; }
     if (it.cmd === 'back') { this.audio.play('uiBack'); this.save.save(); this.go(this.prev === 'pause' ? 'pause' : 'title'); return null; }
+    if (it.cmd === 'flashes') { this.save.settings.flashes = !this.save.settings.flashes; this.applySettings(); this.save.save(); this.audio.play('uiSelect'); return null; }
     if (it.cmd === 'wipe') {
       if (!this.confirmWipe) { this.confirmWipe = true; this.audio.play('uiDenied'); return null; }
       this.save.wipe(); this.applySettings(); this.confirmWipe = false; this.audio.play('uiSelect'); this.go('title'); return null;
@@ -153,15 +175,18 @@ export class UI {
       case 'oathOn': this.toast('OATHBREAKER', CRIM, 'THE MARK BURNS', 2.2); break;
       case 'fragment': this.subtitle(data.lines || [], 4.6, 'LORE FRAGMENT'); this.toast('FRAGMENT RECOVERED', '#ff5a4a', '', 2); break;
       case 'sigil': this.toast('REGENT\'S SEAL', '#ff5a4a', `MAX HEALTH +${data}.  THE SEAL REMEMBERS YOU.`, 4.5); break;
+      case 'vessel': this.toast('HEALTH VESSEL', '#9ad8ff', 'MAX HEALTH +10, FOR GOOD.', 4); break;
+      case 'emberGet': this.toast("THE SMITH'S EMBER", '#ff9a3a', 'MAX HEALTH +10.  +1 FLASK.  +15% DAMAGE.', 4.5); break;
       case 'crown': this.toast('THE FIRST CROWN', '#fff1c8', `MAX HEALTH +${data}.  THE OATH LOOSENS.`, 4.5); break;
-      case 'bossIntro': if (this.stageNo === 3) { this.subtitle(tx.kingIntro, 4.2, 'THE HOLLOW KING'); break; } this.subtitle(this.stageNo === 2 ? tx.regentIntro : tx.bossIntro, 3.0, this.stageNo === 2 ? 'THE VEILED REGENT' : 'THE BELLKEEPER'); break;
+      case 'bossIntro': if (this.stageNo === 4) { this.subtitle(tx.smithIntro, 4.2, 'THE CROWNSMITH'); break; } if (this.stageNo === 3) { this.subtitle(tx.kingIntro, 4.2, 'THE HOLLOW KING'); break; } this.subtitle(this.stageNo === 2 ? tx.regentIntro : tx.bossIntro, 3.0, this.stageNo === 2 ? 'THE VEILED REGENT' : 'THE BELLKEEPER'); break;
       case 'bossPhase3': this.subtitle(tx.kingPhase3, 3.2, 'THE HOLLOW KING'); this.toast('THE SEAL BURNS', '#9a6aff', 'OATH RINGS: PARRY EVERY THIRD SPARK', 3.4); break;
       case 'bossPhase2':
-        if (this.stageNo === 3) { this.subtitle(tx.kingPhase2, 2.8, 'THE HOLLOW KING'); this.toast('THE CROWN SHATTERS', '#fff1c8', 'HIS CROWN SHARDS CAN BE PARRIED BACK', 3.2); }
+        if (this.stageNo === 4) { this.subtitle(tx.smithPhase2, 2.8, 'THE CROWNSMITH'); this.toast('THE APRON BURNS', '#ff9a3a', 'THE FORGE SPITS EMBERS ON ITS OWN', 3.2); }
+        else if (this.stageNo === 3) { this.subtitle(tx.kingPhase2, 2.8, 'THE HOLLOW KING'); this.toast('THE CROWN SHATTERS', '#fff1c8', 'HIS CROWN SHARDS CAN BE PARRIED BACK', 3.2); }
         else if (this.stageNo === 2) { this.subtitle(tx.regentPhase2, 2.6, 'THE VEILED REGENT'); this.toast('THE VEIL TEARS', '#ff5a4a', 'HIS THORN ORBS CAN BE PARRIED BACK', 3.2); }
         else { this.subtitle(tx.bossPhase2, 2.6, 'THE BELLKEEPER'); this.toast('THE BELL CRACKS', GOLD, 'IT NOW TOLLS ON ITS OWN', 3); }
         break;
-      case 'bossDying': if (this.stageNo === 3) { this.subtitle(tx.kingDeath, 4.2, 'THE HOLLOW KING'); break; } this.subtitle(this.stageNo === 2 ? tx.regentDeath : tx.bossDeath, 3.4, this.stageNo === 2 ? 'THE VEILED REGENT' : 'THE BELLKEEPER'); break;
+      case 'bossDying': if (this.stageNo === 4) { this.subtitle(tx.smithDeath, 4.2, 'THE CROWNSMITH'); break; } if (this.stageNo === 3) { this.subtitle(tx.kingDeath, 4.2, 'THE HOLLOW KING'); break; } this.subtitle(this.stageNo === 2 ? tx.regentDeath : tx.bossDeath, 3.4, this.stageNo === 2 ? 'THE VEILED REGENT' : 'THE BELLKEEPER'); break;
       case 'deathScreen': this.go('dead'); break;
       case 'victory': this.go('victory'); break;
       default: break;
@@ -244,16 +269,16 @@ export class UI {
     return w;
   }
   controlsPanel(ctx, y) {
-    this.panel(ctx, 20, y, VIEW_W - 40, 52, 0.7);
+    this.panel(ctx, 20, y, VIEW_W - 40, 60, 0.7);
     this.text(ctx, 'CONTROLS', VIEW_W / 2, y + 4, DIM, { align: 'center' });
     for (let i = 0; i < CONTROLS.length; i++) {
-      const col = i % 5, row = (i / 5) | 0;
-      const x = 28 + col * 78, yy = y + 16 + row * 16;
+      const col = i % 6, row = (i / 6) | 0;
+      const x = 26 + col * 63, yy = y + 14 + row * 14;
       const w = this.keycap(ctx, CONTROLS[i][0], x, yy);
       this.text(ctx, CONTROLS[i][1], x + w + 3, yy + 2, PALE, { shadow: null });
       void w;
     }
-    this.text(ctx, 'HOLD K TO CHARGE HEAVY   S + SPACE DROPS THROUGH WOOD', VIEW_W / 2, y + 43, DIM, { align: 'center', shadow: null });
+    this.text(ctx, 'HOLD K TO CHARGE HEAVY   S + SPACE DROPS THROUGH WOOD', VIEW_W / 2, y + 47, DIM, { align: 'center', shadow: null });
   }
   menu(ctx, y0, items, spacing = 14) {
     items.forEach((it, i) => {
@@ -261,11 +286,11 @@ export class UI {
       const col = it.danger ? (sel ? CRIM : '#8a2030') : sel ? GOLD : PALE;
       if (it.kind === 'slider') {
         this.text(ctx, it.label, 96, y, sel ? GOLD : PALE);
-        const bx = 236, bw = 90, v = it.get();
+        const bx = 226, bw = 80, v = it.get();
         ctx.fillStyle = INK; ctx.fillRect(bx - 1, y - 1, bw + 2, 9); ctx.fillStyle = '#2a2933'; ctx.fillRect(bx, y, bw, 7);
         ctx.fillStyle = sel ? GOLD : '#a8142a'; ctx.fillRect(bx, y, Math.round(bw * v), 7);
         this.text(ctx, Math.round(v * 100) + '%', bx + bw + 6, y, DIM);
-        if (sel) { this.text(ctx, '<', bx - 10, y, GOLD); this.text(ctx, '>', bx + bw + 38, y, GOLD); }
+        if (sel) { this.text(ctx, '<', bx - 10, y, GOLD); this.text(ctx, '>', bx + bw + 40, y, GOLD); }
       } else this.text(ctx, it.label, VIEW_W / 2, y, col, { align: 'center' });
       if (sel && it.kind !== 'slider') {
         const w = this.font.width(it.label) / 2 + 12, ph = Math.round(Math.sin(this.t * 6));
@@ -288,11 +313,12 @@ export class UI {
         this.big(ctx, 'THE HOLLOW OATH', VIEW_W / 2, 30, 3, '#d42a3c', '#2a0610');
         this.rule(ctx, VIEW_W / 2, 62, 90);
         this.text(ctx, 'A DARK FANTASY ACTION PLATFORMER', VIEW_W / 2, 68, DIM, { align: 'center' });
-        this.text(ctx, this.save.meta.stage3.unlocked ? 'STAGE 01  VILLAGE   STAGE 02  THE HOLLOW   STAGE 03  THE LAST SANCTUARY' : this.save.meta.stage2.unlocked ? 'STAGE 01  THE FORGOTTEN VILLAGE    STAGE 02  THE HOLLOW' : 'STAGE 01  THE FORGOTTEN VILLAGE   DEMO', VIEW_W / 2, 78, '#8a6347', { align: 'center' });
+        this.text(ctx, this.save.meta.stage3.ended ? 'THE OATH IS BROKEN   JOURNEY COMPLETE' : this.save.meta.stage3.unlocked ? 'THE VILLAGE   THE HOLLOW   THE FOUNDRY   THE LAST SANCTUARY' : this.save.meta.stage4.unlocked ? 'THE VILLAGE     THE HOLLOW     THE ASHEN FOUNDRY' : this.save.meta.stage2.unlocked ? 'STAGE 01  THE FORGOTTEN VILLAGE    STAGE 02  THE HOLLOW' : 'STAGE 01  THE FORGOTTEN VILLAGE   DEMO', VIEW_W / 2, 78, '#8a6347', { align: 'center' });
         const items = this.items();
-        this.menu(ctx, 100, items);
+        const sp = items.length >= 6 ? 11 : items.length >= 5 ? 12 : 14, my = items.length >= 6 ? 90 : 98;   // five entries (Stage 02 + 03 + ending unlocked) still clear the controls panel at y 168
+        this.menu(ctx, my, items, sp);
         const m = this.save.meta;
-        if (m.clears) this.text(ctx, `CLEARS ${m.clears}   BEST ${fmtTime(m.bestTime)}${m.relicFound ? '   SIGIL FOUND' : ''}`, VIEW_W / 2, 100 + items.length * 14 + 3, DIM, { align: 'center' });
+        if (m.clears && items.length < 6) this.text(ctx, `CLEARS ${m.clears}   BEST ${fmtTime(m.bestTime)}${m.relicFound ? '   SIGIL FOUND' : ''}`, VIEW_W / 2, 98 + items.length * sp + 2, DIM, { align: 'center' });
         this.controlsPanel(ctx, 168);
         if (!this.save.persistent) this.text(ctx, 'SAVING UNAVAILABLE IN THIS BROWSER', 4, 4, '#8a2030');
         break;
@@ -302,8 +328,19 @@ export class UI {
         this.panel(ctx, 70, 40, VIEW_W - 140, 150);
         this.big(ctx, 'SETTINGS', VIEW_W / 2, 48, 2, GOLD, '#3a2a08');
         this.rule(ctx, VIEW_W / 2, 70, 60);
-        this.menu(ctx, 84, this.items(), 15);
+        this.menu(ctx, 80, this.items(), 13);
         this.text(ctx, 'UP/DOWN SELECT   LEFT/RIGHT ADJUST   K BACK', VIEW_W / 2, 178, DIM, { align: 'center', shadow: null });
+        break;
+      }
+      case 'dialogue': {
+        const d = this.dlg, a = Math.min(1, this.screenT / 0.2), lines = d.npc.pages[d.page], w = 340, h = 22 + lines.length * 11 + 14, x = Math.round((VIEW_W - w) / 2), y = 40;
+        this.dim(ctx, 0.35 * a); ctx.globalAlpha = a;
+        this.panel(ctx, x, y, w, h, 0.94);
+        this.text(ctx, d.npc.name, x + 10, y + 6, GOLD);
+        this.rule(ctx, VIEW_W / 2, y + 17, 150, '#a8761a');
+        lines.forEach((l, i) => this.text(ctx, l, x + 12, y + 23 + i * 11, PALE));
+        this.text(ctx, d.page >= d.npc.pages.length - 1 ? 'J  CLOSE' : 'J  NEXT', x + w - 10, y + h - 10, DIM, { align: 'right' });
+        ctx.globalAlpha = 1;
         break;
       }
       case 'tutorial': {
@@ -342,10 +379,10 @@ export class UI {
       case 'victory': {
         this.dim(ctx, Math.min(0.88, this.screenT * 0.5));
         const t = this.screenT;
-        if (t > 0.4) { ctx.globalAlpha = Math.min(1, (t - 0.4)); this.sigil(ctx, VIEW_W / 2, 9, 5, '#a8761a', 0.4); this.big(ctx, this.stageNo === 3 ? 'THE HOLLOW KING FALLS' : this.stageNo === 2 ? 'THE REGENT FALLS' : 'THE BELLKEEPER FALLS', VIEW_W / 2, 18, 2, this.stageNo === 3 ? '#fff1c8' : this.stageNo === 2 ? '#ff5a4a' : GOLD, this.stageNo === 3 ? '#2a2540' : this.stageNo === 2 ? '#2a0610' : '#3a2a08'); ctx.globalAlpha = 1; }
+        if (t > 0.4) { ctx.globalAlpha = Math.min(1, (t - 0.4)); this.sigil(ctx, VIEW_W / 2, 9, 5, '#a8761a', 0.4); this.big(ctx, this.stageNo === 4 ? 'THE CROWNSMITH FALLS' : this.stageNo === 3 ? 'THE HOLLOW KING FALLS' : this.stageNo === 2 ? 'THE REGENT FALLS' : 'THE BELLKEEPER FALLS', VIEW_W / 2, 18, 2, this.stageNo === 4 ? '#ff9a3a' : this.stageNo === 3 ? '#fff1c8' : this.stageNo === 2 ? '#ff5a4a' : GOLD, this.stageNo === 4 ? '#2a1006' : this.stageNo === 3 ? '#2a2540' : this.stageNo === 2 ? '#2a0610' : '#3a2a08'); ctx.globalAlpha = 1; }
         if (t > 0.7) { ctx.globalAlpha = clamp((t - 0.7) / 0.8, 0, 1); this.rule(ctx, VIEW_W / 2, 38, 130); ctx.globalAlpha = 1; }
-        if (t > 1.0) this.text(ctx, this.stageNo === 3 ? 'STAGE 03 COMPLETE' : this.stageNo === 2 ? 'STAGE 02 COMPLETE' : 'STAGE 01 COMPLETE', VIEW_W / 2, 44, PALE, { align: 'center' });
-        const lines = this.stageNo === 3 ? this.data.text.victory3 : this.stageNo === 2 ? this.data.text.victory2 : this.data.text.victory;
+        if (t > 1.0) this.text(ctx, this.stageNo === 4 ? 'STAGE 03 COMPLETE' : this.stageNo === 3 ? 'STAGE 04 COMPLETE' : this.stageNo === 2 ? 'STAGE 02 COMPLETE' : 'STAGE 01 COMPLETE', VIEW_W / 2, 44, PALE, { align: 'center' });
+        const lines = this.stageNo === 4 ? this.data.text.victory4 : this.stageNo === 3 ? this.data.text.victory3 : this.stageNo === 2 ? this.data.text.victory2 : this.data.text.victory;
         lines.forEach((l, i) => { if (t > 1.4 + i * 0.7) this.text(ctx, l, VIEW_W / 2, 62 + i * 11, i === 0 ? GOLD : PALE, { align: 'center' }); });
         if (t > 3.6) {
           this.panel(ctx, 110, 102, VIEW_W - 220, 56);
@@ -356,7 +393,7 @@ export class UI {
             ? r('LORE FRAGMENTS', `${world.save.fragments.length} / ${world.stage.pickups.filter((q) => q.type === 'fragment').length}`, 141, GOLD)
             : r('HOLLOW SIGIL', world.save.relicFound ? 'FOUND' : 'NOT FOUND', 141, world.save.relicFound ? GOLD : '#8a2030')));
         }
-        if (t > 4.0) { this.menu(ctx, 168, this.items()); this.text(ctx, this.stageNo === 3 ? 'THE LAST SEAL WAITS FOR YOUR AXE' : this.stageNo === 2 ? 'NEXT: STAGE 03  THE LAST SANCTUARY' : 'BELOW THE WELL, THE HOLLOW WAITS', VIEW_W / 2, 229, '#545262', { align: 'center', shadow: null }); }
+        if (t > 4.0) { this.menu(ctx, 168, this.items()); this.text(ctx, this.stageNo === 4 ? 'NEXT: STAGE 04  THE LAST SANCTUARY' : this.stageNo === 3 ? 'THE LAST SEAL WAITS FOR YOUR AXE' : this.stageNo === 2 ? 'NEXT: STAGE 03  THE ASHEN FOUNDRY' : 'BELOW THE WELL, THE HOLLOW WAITS', VIEW_W / 2, 229, '#545262', { align: 'center', shadow: null }); }
         break;
       }
       case 'ending': {
@@ -368,22 +405,23 @@ export class UI {
           this.sigil(ctx, VIEW_W / 2, 34, 9, broken ? '#fff1c8' : '#a8761a', 0.3 + 0.3 * Math.sin(this.t * 2));
           lines.forEach((l, i) => { ctx.globalAlpha = clamp((t - 0.5 - i * 0.7) / 0.8, 0, 1) * Math.min(1, fade + 0.5); this.text(ctx, l, VIEW_W / 2, 74 + i * 14, i === 0 ? GOLD : PALE, { align: 'center' }); });
           ctx.globalAlpha = 1;
-          this.text(ctx, `${this.endIdx + 1} / ${pages.length}    J  CONTINUE`, VIEW_W / 2, 224, '#3a3945', { align: 'center', shadow: null });
+          this.text(ctx, `${this.endIdx + 1} / ${pages.length}    J  CONTINUE   K  SKIP`, VIEW_W / 2, 224, '#3a3945', { align: 'center', shadow: null });
         } else if (this.endPhase === 'credits') {
           creds.forEach((c, i) => {
-            const y = VIEW_H - t * 16 + i * 14;
+            const y = VIEW_H - t * 16 + i * 14 + (i > 0 ? 12 : 0);   // the 2x title needs more air than the small lines
             if (y < -12 || y > VIEW_H + 4) return;
             const head = i === 0;
             if (head) this.big(ctx, c[0], VIEW_W / 2, y, 2, '#d42a3c', '#2a0610');
             else if (c[1]) { this.text(ctx, c[0], VIEW_W / 2 - 6, y, DIM, { align: 'right' }); this.text(ctx, c[1], VIEW_W / 2 + 6, y, PALE); }
             else this.text(ctx, c[0], VIEW_W / 2, y, c[0].startsWith('STAGE') ? '#8a6347' : PALE, { align: 'center' });
           });
+          ctx.fillStyle = '#050407'; ctx.fillRect(VIEW_W - 44, VIEW_H - 16, 44, 16);   // keep the hint legible over scrolling credits
           this.text(ctx, 'K  SKIP', VIEW_W - 6, 228, '#3a3945', { align: 'right', shadow: null });
         } else {
           const a = clamp(t / 1.5, 0, 1);
           ctx.globalAlpha = a; this.sigil(ctx, VIEW_W / 2, 70, 12, '#fff1c8', 0.4); this.big(ctx, 'THE END', VIEW_W / 2, 100, 3, GOLD, '#3a2a08'); this.rule(ctx, VIEW_W / 2, 130, 90);
-          this.text(ctx, 'THE OATH IS BROKEN. THE DEMO IS COMPLETE.', VIEW_W / 2, 142, PALE, { align: 'center' }); ctx.globalAlpha = 1;
-          if (t > 2.5) this.text(ctx, 'J  RETURN TO MAIN MENU', VIEW_W / 2, 200, GOLD, { align: 'center' });
+          this.text(ctx, 'THE OATH IS BROKEN. THE JOURNEY IS COMPLETE.', VIEW_W / 2, 142, PALE, { align: 'center' }); ctx.globalAlpha = 1;
+          if (t > 2.5) this.menu(ctx, 176, this.endItems(), 14);
         }
         break;
       }
@@ -447,18 +485,28 @@ export class UI {
     }
     // weapon slot: framed icon, name, swap key
     const wi = this.bank.frame('icon.' + p.weaponId, 0);
-    const wx = hx + 36, wy = sy - 7;
+    const wx = hx + 44, wy = sy - 1;   // below the oath bar (it used to sit on top of it)
     ctx.fillStyle = INK; ctx.fillRect(wx - 2, wy - 2, 25, 15);
     ctx.fillStyle = '#3a3945'; ctx.fillRect(wx - 2, wy - 2, 25, 1); ctx.fillRect(wx - 2, wy + 12, 25, 1); ctx.fillRect(wx - 2, wy - 2, 1, 15); ctx.fillRect(wx + 22, wy - 2, 1, 15);
     ctx.fillStyle = '#16151c'; ctx.fillRect(wx - 1, wy - 1, 23, 13);
     if (wi) ctx.drawImage(wi, wx + 1, wy + 1);
-    this.text(ctx, p.weaponId === 'kings_ruin' ? 'KINGS RUIN' : 'GRAVEKEEPER', wx + 27, sy - 2, PALE);
-    if (p.weapons.kings_ruin) this.keycap(ctx, 'Q', wx + 27 + 66, sy - 3);
+    this.text(ctx, p.weaponId === 'kings_ruin' ? 'KINGS RUIN' : 'GRAVEKEEPER', wx + 27, sy + 2, PALE);
+    if (p.weapons.kings_ruin) this.keycap(ctx, 'Q', wx + 27 + 74, sy + 1);
     const cd = p.specialCd > 0 ? 1 - p.specialCd / d.special.cooldown : 1;
     this.keycap(ctx, 'L', 8, sy + 10);
     ctx.fillStyle = INK; ctx.fillRect(hx - 1, sy + 12, 42, 5); ctx.fillStyle = '#2a2933'; ctx.fillRect(hx, sy + 13, 40, 3);
     ctx.fillStyle = cd >= 1 ? GOLD : '#8a6347'; ctx.fillRect(hx, sy + 13, Math.round(40 * cd), 3);
     if (cd >= 1) this.diamond(ctx, hx + 44, sy + 14, GOLD);
+    // healing flasks: small red vials, hollow when spent; the R key sits beside them
+    const fm = world.maxFlasks;
+    for (let i = 0; i < fm; i++) {
+      const fx0 = hx + 71 + i * 9, full = i < p.flasks;
+      ctx.fillStyle = INK; ctx.fillRect(fx0 - 1, sy + 10, 8, 10);
+      ctx.fillStyle = full ? '#7a1020' : '#241218'; ctx.fillRect(fx0, sy + 12, 6, 7);
+      if (full) { ctx.fillStyle = '#d42a3c'; ctx.fillRect(fx0 + 1, sy + 13, 4, 5); ctx.fillStyle = '#ff7a6a'; ctx.fillRect(fx0 + 1, sy + 13, 1, 3); }
+      ctx.fillStyle = '#8a8498'; ctx.fillRect(fx0 + 2, sy + 10, 2, 3);
+    }
+    if (p.state === 'drink') { ctx.fillStyle = GOLD; ctx.fillRect(hx + 71, sy + 21, Math.round(8 * fm * clamp(p.drinkT / this.data.player.flask.time, 0, 1)), 1); }
 
     this.drawBossBar(ctx, world, dt);
     this.drawHint(ctx, world);
@@ -484,10 +532,10 @@ export class UI {
     ctx.globalAlpha = this.bossShown;
     const ease = 1 - Math.pow(1 - this.bossIntro, 3);
     ctx.globalAlpha = this.bossShown * clamp(this.bossIntro * 2.2, 0, 1);
-    this.text(ctx, b.def.name, VIEW_W / 2, y - 18, flash > 0.3 ? '#fff1b0' : GOLD, { align: 'center' });
-    { const nw = this.font.width(b.def.name) / 2 + 10; this.diamond(ctx, VIEW_W / 2 - nw, y - 15, '#a8761a'); this.diamond(ctx, VIEW_W / 2 + nw, y - 15, '#a8761a'); }
+    this.text(ctx, b.def.name, VIEW_W / 2, y - 22, flash > 0.3 ? '#fff1b0' : GOLD, { align: 'center' });
+    { const nw = this.font.width(b.def.name) / 2 + 10; this.diamond(ctx, VIEW_W / 2 - nw, y - 19, '#a8761a'); this.diamond(ctx, VIEW_W / 2 + nw, y - 19, '#a8761a'); }
     ctx.globalAlpha = this.bossShown * clamp((this.bossIntro - 0.35) * 2.2, 0, 1);
-    this.text(ctx, b.def.title, VIEW_W / 2, y - 9, '#8a6347', { align: 'center', shadow: null });
+    this.text(ctx, b.def.title, VIEW_W / 2, y - 13, '#8a6347', { align: 'center', shadow: null });
     ctx.globalAlpha = this.bossShown;
     ctx.fillStyle = INK; ctx.fillRect(x - 2, y - 2, w + 4, 9);
     ctx.fillStyle = '#6a5a3a'; ctx.fillRect(x - 2, y - 2, w + 4, 1); ctx.fillRect(x - 2, y + 6, w + 4, 1);                      // brass rails
@@ -533,8 +581,9 @@ export class UI {
     if (!tt) return;
     const k = tt.t / tt.life, a = k < 0.1 ? k / 0.1 : k > 0.8 ? (1 - k) / 0.2 : 1;
     ctx.globalAlpha = clamp(a, 0, 1);
-    this.big(ctx, tt.text, VIEW_W / 2, 74 + (k < 0.1 ? (0.1 - k) * 60 : 0), 2, tt.color, '#1c0a12');
-    if (tt.sub) this.text(ctx, tt.sub, VIEW_W / 2, 96, PALE, { align: 'center' });
+    const ty = 74;   // a boss line is up at y 64: drop the toast below it instead of printing over it
+    this.big(ctx, tt.text, VIEW_W / 2, ty + (k < 0.1 ? (0.1 - k) * 60 : 0), 2, tt.color, '#1c0a12');
+    if (tt.sub) this.text(ctx, tt.sub, VIEW_W / 2, ty + 22, PALE, { align: 'center' });
     ctx.globalAlpha = 1;
   }
 
@@ -543,7 +592,7 @@ export class UI {
     if (!s) return;
     const a = clamp(Math.min(s.t / 0.3, (s.life - s.t) / 0.4), 0, 1);
     ctx.globalAlpha = a;
-    const w = Math.max(...s.lines.map((l) => this.font.width(l))) + 20, x = Math.round((VIEW_W - w) / 2), y = 178;
+    const w = Math.max(...s.lines.map((l) => this.font.width(l))) + 20, x = Math.round((VIEW_W - w) / 2), y = this.bossShown > 0.05 ? 148 : 178;   // with the boss plate up the bottom is taken: speak from above
     this.panel(ctx, x, y, w, 12 + s.lines.length * 10 + (s.who ? 9 : 0), 0.8);
     let yy = y + 5;
     if (s.who) { this.text(ctx, s.who, VIEW_W / 2, yy, '#8a6347', { align: 'center', shadow: null }); yy += 9; }

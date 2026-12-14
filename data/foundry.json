@@ -1,0 +1,223 @@
+{
+  "enemies": {
+    "forgehand": {
+      "reaction": {
+        "knock": 0.5,
+        "hop": 4,
+        "interrupt": 30,
+        "recoil": 0.7,
+        "death": 0.8
+      },
+      "name": "FORGEHAND",
+      "w": 14,
+      "h": 26,
+      "hp": 58,
+      "speed": 40,
+      "sight": 220,
+      "hearing": 90,
+      "noticeTime": 0.5,
+      "poise": 50,
+      "poiseRegen": 10,
+      "staggerTime": 1.6,
+      "hitstun": 0.15,
+      "spacing": [
+        48,
+        68
+      ],
+      "drops": {
+        "soul": 0.8,
+        "heal": 0.35
+      },
+      "attacks": {
+        "thrust": {
+          "windup": 0.55,
+          "active": 0.12,
+          "recover": 0.7,
+          "dmg": 15,
+          "reach": 62,
+          "h": 12,
+          "offY": -2,
+          "lunge": 90,
+          "knock": 170,
+          "parryable": true,
+          "range": 68
+        },
+        "sweep": {
+          "windup": 0.8,
+          "active": 0.16,
+          "recover": 0.8,
+          "dmg": 17,
+          "reach": 54,
+          "h": 16,
+          "offY": 8,
+          "lunge": 20,
+          "knock": 180,
+          "parryable": false,
+          "range": 58
+        }
+      }
+    },
+    "slagbrute": {
+      "reaction": {
+        "knock": 0.2,
+        "hop": 0,
+        "interrupt": 999,
+        "recoil": 0.4,
+        "death": 0.5
+      },
+      "name": "SLAGBRUTE",
+      "w": 16,
+      "h": 32,
+      "hp": 240,
+      "armor": 90,
+      "armorBreakTime": 6,
+      "speed": 30,
+      "sight": 200,
+      "hearing": 80,
+      "noticeTime": 0.3,
+      "trigger": 90,
+      "wake": 0.9,
+      "poise": 90,
+      "poiseRegen": 10,
+      "staggerTime": 2.0,
+      "hitstun": 0,
+      "parryPoise": 70,
+      "spacing": [
+        34,
+        48
+      ],
+      "drops": {
+        "soul": 1.0,
+        "heal": 0.8
+      },
+      "attacks": {
+        "slam": {
+          "windup": 0.85,
+          "active": 0.16,
+          "recover": 0.9,
+          "dmg": 28,
+          "reach": 40,
+          "h": 30,
+          "offY": -4,
+          "lunge": 40,
+          "knock": 240,
+          "parryable": false,
+          "range": 46
+        },
+        "backhand": {
+          "windup": 0.55,
+          "active": 0.12,
+          "recover": 0.65,
+          "dmg": 16,
+          "reach": 44,
+          "h": 18,
+          "offY": -2,
+          "lunge": 60,
+          "knock": 200,
+          "parryable": true,
+          "range": 50
+        }
+      },
+      "elite": true
+    }
+  },
+  "smith": {
+    "name": "THE CROWNSMITH",
+    "title": "WHO CAST THE SEVEN CROWNS",
+    "parryPoise": 36,
+    "w": 26,
+    "h": 58,
+    "hp": 900,
+    "hitMul": 0.85,
+    "poise": 140,
+    "poiseRegen": 11,
+    "staggerTime": 2.6,
+    "phase2At": 0.5,
+    "speed": 38,
+    "speedP2": 58,
+    "tokens": 0,
+    "attacks": {
+      "hammer": {
+        "windup": 0.72,
+        "active": 0.14,
+        "recover": 0.7,
+        "dmg": 26,
+        "reach": 58,
+        "h": 50,
+        "offY": 0,
+        "lunge": 80,
+        "knock": 250,
+        "parryable": true,
+        "range": 60
+      },
+      "rush": {
+        "windup": 0.7,
+        "active": 0.34,
+        "recover": 0.95,
+        "dmg": 22,
+        "reach": 34,
+        "h": 44,
+        "offY": 2,
+        "lunge": 300,
+        "knock": 260,
+        "parryable": false,
+        "range": 150
+      },
+      "quench": {
+        "windup": 0.85,
+        "active": 0.2,
+        "recover": 0.8,
+        "dmg": 16,
+        "waveSpeed": 150,
+        "waveH": 14,
+        "waveCount": 2,
+        "waveCountP2": 3,
+        "parryable": false
+      },
+      "cinder": {
+        "windup": 0.95,
+        "count": 3,
+        "countP2": 5,
+        "delay": 0.95,
+        "delayP2": 0.75,
+        "radius": 18,
+        "dmg": 18,
+        "recover": 0.95,
+        "spread": 52
+      }
+    },
+    "p2": {
+      "tollInterval": 6.5,
+      "tollDmg": 14,
+      "comboChance": 0.6
+    },
+    "reward": "ember",
+    "hpBonus": 10
+  },
+  "text": {
+    "foundryIntro": [
+      "THE ROAD ENDS AT A FURNACE THAT NEVER WENT OUT.",
+      "SOMEONE IS STILL WORKING THE METAL."
+    ],
+    "smithIntro": [
+      "SEVEN CROWNS. SEVEN CHAINS. ONE HAND TO CAST THEM.",
+      "YOU ARE THE EIGHTH THING I MAKE TODAY."
+    ],
+    "smithPhase2": [
+      "THE APRON BURNS. GOOD.",
+      "A SMITH HIDES HIS HEAT UNTIL THE METAL IS READY."
+    ],
+    "smithDeath": [
+      "...EVERY CROWN... CAST WITH MY OWN HAND... FORGIVE..."
+    ],
+    "victory4": [
+      "THE CROWNSMITH IS COLD AT LAST.",
+      "THE FORGES GO DARK, ONE BY ONE.",
+      "THE SANCTUARY GATE STANDS OPEN."
+    ],
+    "emberGet": [
+      "THE SMITH'S EMBER.",
+      "IT BURNS WITHOUT FUEL. +1 FLASK, +15% DAMAGE."
+    ]
+  }
+}

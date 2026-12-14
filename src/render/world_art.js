@@ -555,6 +555,8 @@ export function renderDecor(level, canvas) {
   const anim = [];
   for (const d of level.decor) {
     const X = d.x * TILE;
+    const dy = d.y !== undefined ? d.y * TILE - GROUND : 0, an0 = anim.length;   // optional `y` (floor row) lifts a prop onto another floor, e.g. the catacombs
+    if (dy) { p.g.save(); p.g.translate(0, dy); }
     switch (d.t) {
       case 'house': drawHouse(p, X, d.w, d.v || 0, rng); break;
       case 'tree': drawTree(p, X, d.v || 0, rng); break;
@@ -574,6 +576,7 @@ export function renderDecor(level, canvas) {
       case 'ruin': drawRuinArch(p, X, d.w || 6, rng); break;
       case 'rubble': drawRubble(p, X, d.w || 3, rng); break;
     }
+    if (dy) { p.g.restore(); for (let i = an0; i < anim.length; i++) anim[i].y += dy; }
   }
   return { canvas: c, anim };
 }

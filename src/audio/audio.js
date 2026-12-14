@@ -249,13 +249,28 @@ export class AudioEngine {
           if (s === 12 && hard > 0.9) this.bell(midi(74), 2, 0.04, at, { bus });
         },
       };
-    } else { // boss (Bellkeeper) and regent (Stage 02): same engine, darker key and slower pulse
-      const reg = name === 'regent';
-      const d = drone(midi(reg ? 31 : 33), 0.2); wind(0.04, 1400);
-      const bass = reg ? [31, 31, 34, 31, 29, 31, 34, 36] : [33, 33, 36, 33, 31, 33, 36, 38];
-      const chord = reg ? [[55, 58, 62], [53, 56, 60], [51, 55, 58], [53, 57, 60]] : [[57, 60, 64], [55, 58, 62], [53, 57, 60], [55, 59, 62]];
+    } else if (name === 'foundry') {
+      // The Ashen Foundry: a low furnace roar, slow anvil strikes, hammer-on-iron bells, a hiss of steam.
+      drone(midi(29), 0.2); wind(0.1, 380);
+      const scale = [53, 56, 58, 60, 63, 65];
+      let mi = 1;
       tr = {
-        stepLen: 60 / (reg ? 84 : 92) / 4,
+        stepLen: 60 / 58 / 2,
+        step: (i, at) => {
+          if (i % 16 === 0) { this.osc('sine', midi(24), midi(22), 1.6, 0.3, at, { bus, a: 0.03, lp: 180 }); this.bell(midi(48), 1.1, 0.09, at + 0.02, { bus }); }
+          if (i % 16 === 8) this.bell(midi(55), 0.9, 0.05, at, { bus });
+          if (i % 8 === 4 && R() < 0.5) this.noise(0.5, 'highpass', 3000, 5200, 0.03, at, { bus, a: 0.2 });
+          if (i % 4 === 2 && R() < 0.28) { mi = Math.max(0, Math.min(scale.length - 1, mi + Math.round((R() - 0.5) * 3))); this.bell(midi(scale[mi]), 2.2, 0.04, at, { bus }); }
+          if (i % 32 === 20) this.noise(2.4, 'lowpass', 240, 90, 0.06, at, { bus, a: 0.9 });
+        },
+      };
+    } else { // boss (Bellkeeper), regent (Stage 02) and smith (Foundry): same engine, darker key and slower pulse
+      const reg = name === 'regent', sm = name === 'smith';
+      const d = drone(midi(reg ? 31 : sm ? 28 : 33), 0.2); wind(0.04, 1400);
+      const bass = sm ? [28, 28, 31, 28, 26, 28, 31, 33] : reg ? [31, 31, 34, 31, 29, 31, 34, 36] : [33, 33, 36, 33, 31, 33, 36, 38];
+      const chord = sm ? [[52, 55, 59], [50, 53, 57], [48, 52, 55], [50, 54, 57]] : reg ? [[55, 58, 62], [53, 56, 60], [51, 55, 58], [53, 57, 60]] : [[57, 60, 64], [55, 58, 62], [53, 57, 60], [55, 59, 62]];
+      tr = {
+        stepLen: 60 / (reg ? 84 : sm ? 100 : 92) / 4,
         step: (i, at) => {
           const bar = Math.floor(i / 16), s = i % 16, hard = this.intensity;
           d.f.frequency.setTargetAtTime(240 + hard * 380, c.currentTime, 0.8);
@@ -266,6 +281,7 @@ export class AudioEngine {
           if (s === 0) { const ch = chord[bar % 4]; ch.forEach((n, k) => this.osc('sawtooth', midi(n), midi(n), 1.6, 0.03, at + k * 0.02, { bus, lp: 900, a: 0.3, wet: 0.5 })); }
           if (s === 0 && bar % 2 === 0) this.bell(midi(reg ? 43 : 45), 3.5, 0.08 + hard * 0.04, at, { bus });
           if (s === 8 && hard > 0.5) this.bell(midi(57), 2.4, 0.05, at, { bus });
+          if (sm && (s === 2 || s === 10)) this.bell(midi(60 + (bar % 2) * 7), 0.5, 0.06, at, { bus });   // hammer on iron
         },
       };
     }

@@ -1,0 +1,785 @@
+{
+ "id": "foundry",
+ "no": 4,
+ "name": "THE ASHEN FOUNDRY",
+ "subtitle": "STAGE 03",
+ "art": "foundry",
+ "music": "foundry",
+ "shadeFrom": 4,
+ "width": 262,
+ "height": 40,
+ "playerStart": {
+  "x": 4,
+  "y": 20
+ },
+ "solids": [
+  {
+   "r": [
+    0,
+    0,
+    2,
+    40
+   ],
+   "theme": "basalt"
+  },
+  {
+   "r": [
+    2,
+    20,
+    28,
+    20
+   ],
+   "theme": "sanctum"
+  },
+  {
+   "r": [
+    33,
+    20,
+    20,
+    20
+   ],
+   "theme": "sanctum"
+  },
+  {
+   "r": [
+    53,
+    22,
+    8,
+    18
+   ],
+   "theme": "sanctum"
+  },
+  {
+   "r": [
+    61,
+    24,
+    8,
+    16
+   ],
+   "theme": "sanctum"
+  },
+  {
+   "r": [
+    69,
+    26,
+    8,
+    14
+   ],
+   "theme": "sanctum"
+  },
+  {
+   "r": [
+    77,
+    28,
+    8,
+    12
+   ],
+   "theme": "sanctum"
+  },
+  {
+   "r": [
+    85,
+    30,
+    8,
+    10
+   ],
+   "theme": "sanctum"
+  },
+  {
+   "r": [
+    93,
+    32,
+    31,
+    8
+   ],
+   "theme": "sanctum"
+  },
+  {
+   "r": [
+    124,
+    35,
+    11,
+    5
+   ],
+   "theme": "sanctum"
+  },
+  {
+   "r": [
+    126,
+    32,
+    9,
+    1
+   ],
+   "theme": "sanctum"
+  },
+  {
+   "r": [
+    135,
+    32,
+    88,
+    8
+   ],
+   "theme": "sanctum"
+  },
+  {
+   "r": [
+    101,
+    30,
+    3,
+    2
+   ],
+   "theme": "basalt"
+  },
+  {
+   "r": [
+    119,
+    30,
+    3,
+    2
+   ],
+   "theme": "basalt"
+  },
+  {
+   "r": [
+    147,
+    30,
+    3,
+    2
+   ],
+   "theme": "basalt"
+  },
+  {
+   "r": [
+    184,
+    20,
+    100,
+    20
+   ],
+   "theme": "sanctum"
+  },
+  {
+   "r": [
+    260,
+    0,
+    2,
+    20
+   ],
+   "theme": "basalt"
+  },
+  {
+   "r": [
+    260,
+    20,
+    2,
+    20
+   ],
+   "theme": "basalt"
+  },
+  {
+   "r": [
+    206,
+    15,
+    6,
+    1
+   ],
+   "theme": "basalt"
+  }
+ ],
+ "oneway": [
+  {
+   "r": [
+    58,
+    19,
+    7
+   ],
+   "theme": "wood"
+  },
+  {
+   "r": [
+    164,
+    30,
+    5
+   ],
+   "theme": "wood"
+  },
+  {
+   "r": [
+    170,
+    28,
+    5
+   ],
+   "theme": "wood"
+  },
+  {
+   "r": [
+    164,
+    26,
+    5
+   ],
+   "theme": "wood"
+  },
+  {
+   "r": [
+    170,
+    24,
+    5
+   ],
+   "theme": "wood"
+  },
+  {
+   "r": [
+    164,
+    22,
+    5
+   ],
+   "theme": "wood"
+  },
+  {
+   "r": [
+    170,
+    20,
+    14
+   ],
+   "theme": "wood"
+  },
+  {
+   "r": [
+    205,
+    16,
+    8
+   ],
+   "theme": "wood"
+  }
+ ],
+ "hazards": [
+  {
+   "type": "fire",
+   "r": [
+    30,
+    38,
+    3,
+    2
+   ]
+  },
+  {
+   "type": "fire",
+   "r": [
+    79,
+    38,
+    2,
+    2
+   ]
+  },
+  {
+   "type": "fire",
+   "r": [
+    112,
+    31,
+    3,
+    1
+   ]
+  },
+  {
+   "type": "fire",
+   "r": [
+    128,
+    31,
+    3,
+    1
+   ]
+  },
+  {
+   "type": "spikes",
+   "r": [
+    170,
+    31,
+    6,
+    1
+   ]
+  },
+  {
+   "type": "fire",
+   "r": [
+    214,
+    19,
+    2,
+    1
+   ]
+  }
+ ],
+ "breakables": [
+  {
+   "id": "nook_wall",
+   "r": [
+    126,
+    33,
+    1,
+    2
+   ],
+   "hp": 3,
+   "secret": true
+  }
+ ],
+ "gate": {
+  "id": "bossgate",
+  "r": [
+   231,
+   15,
+   1,
+   5
+  ]
+ },
+ "checkpoints": [
+  {
+   "id": "cp0",
+   "x": 4,
+   "y": 20,
+   "name": "THE SLAG ROAD"
+  },
+  {
+   "id": "cp1",
+   "x": 96,
+   "y": 32,
+   "name": "THE SLAG HALL"
+  },
+  {
+   "id": "cp2",
+   "x": 187,
+   "y": 20,
+   "name": "THE BELLOWS GALLERY"
+  },
+  {
+   "id": "cp3",
+   "x": 226,
+   "y": 20,
+   "name": "THE CROWNSMITH'S DOOR"
+  }
+ ],
+ "pickups": [
+  {
+   "type": "heal",
+   "x": 30,
+   "y": 20
+  },
+  {
+   "type": "heal",
+   "x": 60,
+   "y": 19
+  },
+  {
+   "type": "heal",
+   "x": 102,
+   "y": 32
+  },
+  {
+   "type": "heal",
+   "x": 166,
+   "y": 32
+  },
+  {
+   "type": "heal",
+   "x": 196,
+   "y": 20
+  },
+  {
+   "type": "heal",
+   "x": 133,
+   "y": 35
+  },
+  {
+   "type": "fragment",
+   "id": "s4f1",
+   "x": 129,
+   "y": 35,
+   "lines": [
+    "THE FIRST CROWN WAS CAST HERE, FROM THE KING'S OWN WEDDING RING.",
+    "HE CALLED IT A GIFT TO HIS PEOPLE."
+   ]
+  },
+  {
+   "type": "fragment",
+   "id": "s4f2",
+   "x": 62,
+   "y": 19,
+   "lines": [
+    "A SMITH'S LEDGER: SEVEN CROWNS, SEVEN CHAINS.",
+    "NEXT TO EACH NAME A SECOND ENTRY: 'PAID IN FULL: ONE SOUL.'"
+   ]
+  },
+  {
+   "type": "fragment",
+   "id": "s4f3",
+   "x": 222,
+   "y": 20,
+   "lines": [
+    "THE OATHBREAKER'S AXE WAS QUENCHED IN THIS WATER.",
+    "THE SMITH WEPT WHEN HE TEMPERED IT."
+   ]
+  }
+ ],
+ "enemies": [
+  {
+   "type": "forgehand",
+   "x": 20,
+   "y": 20,
+   "patrol": [
+    12,
+    28
+   ]
+  },
+  {
+   "type": "forgehand",
+   "x": 42,
+   "y": 20,
+   "patrol": [
+    36,
+    50
+   ]
+  },
+  {
+   "type": "archer",
+   "x": 81,
+   "y": 28
+  },
+  {
+   "type": "forgehand",
+   "x": 111,
+   "y": 32,
+   "patrol": [
+    105,
+    117
+   ]
+  },
+  {
+   "type": "slagbrute",
+   "x": 142,
+   "y": 32
+  },
+  {
+   "type": "forgehand",
+   "x": 131,
+   "y": 32,
+   "patrol": [
+    128,
+    134
+   ]
+  },
+  {
+   "type": "forgehand",
+   "x": 198,
+   "y": 20,
+   "patrol": [
+    190,
+    204
+   ]
+  },
+  {
+   "type": "archer",
+   "x": 209,
+   "y": 14
+  },
+  {
+   "type": "forgehand",
+   "x": 218,
+   "y": 20,
+   "patrol": [
+    212,
+    224
+   ]
+  }
+ ],
+ "boss": {
+  "kind": "smith",
+  "x": 254,
+  "y": 20,
+  "arena": [
+   232,
+   260
+  ],
+  "trigger": 235,
+  "checkpoint": "cp3"
+ },
+ "prompts": [
+  {
+   "x": 5,
+   "w": 5,
+   "text": "FORGEHANDS STRIKE FAST.  PARRY THE GOLD FLASH.  DASH THROUGH THE RED."
+  },
+  {
+   "x": 96,
+   "w": 5,
+   "text": "R DRINKS A FLASK. IT TAKES A MOMENT. DO NOT DRINK IN REACH."
+  }
+ ],
+ "lore": [
+  {
+   "x": 6,
+   "w": 4,
+   "text": [
+    "THE ASHEN FOUNDRY.",
+    "WHERE THE KINGDOM MADE ITS CROWNS, ITS CHAINS, AND ITS AXE."
+   ]
+  },
+  {
+   "x": 56,
+   "w": 4,
+   "text": [
+    "THE FURNACES RUN ON SOMETHING THAT WAS ONCE PEOPLE.",
+    "THE SMITH CALLED IT FUEL."
+   ]
+  },
+  {
+   "x": 100,
+   "w": 4,
+   "text": [
+    "CHAINS HANG FROM EVERY BEAM.",
+    "EACH LINK STAMPED WITH A NAME. NONE OF THE NAMES ARE KINGS."
+   ]
+  },
+  {
+   "x": 192,
+   "w": 4,
+   "text": [
+    "A HAMMER SCARRED INTO EVERY DOOR. THE SAME FIST, SEVEN TIMES.",
+    "THE CROWNSMITH IS NOT A GUARD. HE IS THE MAKER. HE WILL NOT LET YOU PASS."
+   ]
+  },
+  {
+   "x": 222,
+   "w": 4,
+   "text": [
+    "A SMITH WORKS HEAT, THEN QUENCH.",
+    "WHEN HIS APRON BURNS, HE STOPS HIDING THE FORGE IN HIS CHEST."
+   ]
+  }
+ ],
+ "decor": [
+  {
+   "t": "brazier",
+   "x": 8,
+   "y": 20
+  },
+  {
+   "t": "brazier",
+   "x": 22,
+   "y": 20
+  },
+  {
+   "t": "brazier",
+   "x": 40,
+   "y": 20
+  },
+  {
+   "t": "column",
+   "x": 14,
+   "y": 20,
+   "h": 9,
+   "v": 1
+  },
+  {
+   "t": "column",
+   "x": 46,
+   "y": 20,
+   "h": 9,
+   "v": 1
+  },
+  {
+   "t": "chains",
+   "x": 24,
+   "y": 2,
+   "len": 9
+  },
+  {
+   "t": "chains",
+   "x": 60,
+   "y": 2,
+   "len": 8
+  },
+  {
+   "t": "banner",
+   "x": 36,
+   "y": 3,
+   "len": 8
+  },
+  {
+   "t": "buttress",
+   "x": 52,
+   "y": 22,
+   "h": 8
+  },
+  {
+   "t": "rubble",
+   "x": 88,
+   "y": 28,
+   "w": 3
+  },
+  {
+   "t": "bones",
+   "x": 74,
+   "y": 28
+  },
+  {
+   "t": "brazier",
+   "x": 98,
+   "y": 32
+  },
+  {
+   "t": "brazier",
+   "x": 114,
+   "y": 32
+  },
+  {
+   "t": "brazier",
+   "x": 146,
+   "y": 32
+  },
+  {
+   "t": "brazier",
+   "x": 168,
+   "y": 32
+  },
+  {
+   "t": "column",
+   "x": 100,
+   "y": 32,
+   "h": 10,
+   "v": 1
+  },
+  {
+   "t": "column",
+   "x": 140,
+   "y": 32,
+   "h": 10,
+   "v": 1
+  },
+  {
+   "t": "chains",
+   "x": 108,
+   "y": 2,
+   "len": 14
+  },
+  {
+   "t": "chains",
+   "x": 132,
+   "y": 2,
+   "len": 16
+  },
+  {
+   "t": "statue",
+   "x": 148,
+   "y": 32,
+   "v": 0
+  },
+  {
+   "t": "lightshaft",
+   "x": 172,
+   "y": 8,
+   "w": 4,
+   "h": 12
+  },
+  {
+   "t": "pedestal",
+   "x": 158,
+   "y": 32,
+   "v": 2
+  },
+  {
+   "t": "brazier",
+   "x": 190,
+   "y": 20
+  },
+  {
+   "t": "brazier",
+   "x": 200,
+   "y": 20
+  },
+  {
+   "t": "brazier",
+   "x": 216,
+   "y": 20
+  },
+  {
+   "t": "column",
+   "x": 194,
+   "y": 20,
+   "h": 9,
+   "v": 1
+  },
+  {
+   "t": "column",
+   "x": 222,
+   "y": 20,
+   "h": 9,
+   "v": 1
+  },
+  {
+   "t": "banner",
+   "x": 204,
+   "y": 3,
+   "len": 9
+  },
+  {
+   "t": "chains",
+   "x": 212,
+   "y": 2,
+   "len": 9
+  },
+  {
+   "t": "bones",
+   "x": 214,
+   "y": 20
+  },
+  {
+   "t": "giantdoor",
+   "x": 233,
+   "y": 20,
+   "w": 4,
+   "h": 9
+  },
+  {
+   "t": "pedestal",
+   "x": 255,
+   "y": 20,
+   "v": 2
+  },
+  {
+   "t": "brazier",
+   "x": 242,
+   "y": 20
+  },
+  {
+   "t": "brazier",
+   "x": 250,
+   "y": 20
+  }
+ ],
+ "npcs": [
+  {
+   "id": "smithboy",
+   "x": 12,
+   "y": 20,
+   "look": "apprentice",
+   "name": "THE APPRENTICE",
+   "pages": [
+    [
+     "MASTER MADE THEM ALL. THE CROWNS. THE CHAINS.",
+     "THE AXE ON YOUR BACK. HE WEPT QUENCHING IT."
+    ],
+    [
+     "HE CANNOT STOP. THE FORGE IS HIS HEART NOW.",
+     "WHEN HIS APRON BURNS, KEEP MOVING. HE GETS ANGRY."
+    ],
+    [
+     "GO DOWN THE SLAG STAIR, THEN CLIMB THE SHAFT.",
+     "THE GALLERY IS BEYOND. HIS DOOR IS BEYOND THAT."
+    ]
+   ],
+   "after": [
+    [
+     "THE HAMMER IS DOWN. I HEARD IT HIT THE FLOOR.",
+     "THE LAST CROWN IS ON THE KING'S HEAD. GO."
+    ]
+   ]
+  }
+ ]
+}

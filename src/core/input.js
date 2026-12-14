@@ -20,6 +20,8 @@ export const DEFAULT_BINDINGS = {
   special: ['KeyL'],
   ranged: ['KeyI'],
   parry: ['KeyO'],
+  heal: ['KeyR'],
+  interact: ['KeyE'],
   swap: ['KeyQ', 'Tab'],
   pause: ['Escape', 'KeyP'],
   confirm: ['Enter', 'Space', 'KeyJ'],

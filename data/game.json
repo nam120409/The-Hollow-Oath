@@ -10,7 +10,7 @@
     "w": 10,
     "h": 24,
     "maxHp": 100,
-    "runSpeed": 98,
+    "runSpeed": 118,
     "accel": 1000,
     "decel": 1300,
     "airAccel": 760,
@@ -20,9 +20,9 @@
     "coyote": 0.1,
     "buffer": 0.12,
     "dash": {
-      "speed": 275,
+      "speed": 300,
       "time": 0.16,
-      "cooldown": 0.45,
+      "cooldown": 0.36,
       "iframes": 0.14,
       "airDashes": 1
     },
@@ -41,7 +41,7 @@
       "block": 0.3,
       "recovery": 0.26,
       "cooldown": 0.34,
-      "blockReduce": 0.65,
+      "blockReduce": 0.5,
       "counterWindow": 0.8,
       "blockRecover": 0.16,
       "successRecover": 0.12,
@@ -86,7 +86,14 @@
     "counter": {
       "dmgMul": 2.0
     },
-    "airAttackBounce": 0
+    "airAttackBounce": 0,
+    "pace": 1.18,
+    "flask": {
+      "base": 2,
+      "heal": 45,
+      "time": 0.55,
+      "walk": 0.35
+    }
   },
   "weapons": {
     "gravekeeper": {

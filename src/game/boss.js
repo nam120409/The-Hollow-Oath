@@ -57,7 +57,7 @@ export class Boss extends Enemy {
     this.state = 'stagger'; this.stateT = 0; this.poise = this.maxPoise; this.poiseBroken = false;
     this.vx = 0;
     this.world.audio.play('bossStagger'); this.world.fx.staggerStars(this);
-    this.world.fx.number(this.cx, this.y - 10, 'STAGGER', '#ffd75a');
+    this.world.fx.number(this.cx, this.y - 22, 'STAGGER', '#ffd75a');
     this.world.camera.addTrauma(0.5);
   }
   onParried() {

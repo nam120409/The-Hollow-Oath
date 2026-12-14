@@ -115,7 +115,7 @@ export class Enemy {
     this.state = 'stagger'; this.stateT = 0; this.poise = this.maxPoise; this.poiseBroken = false;
     this.vx = dirX * Math.min(knock, 160) * 0.5;
     this.world.audio.play('stagger'); this.world.fx.staggerStars(this);
-    this.world.fx.number(this.cx, this.y - 10, 'STAGGER', '#ffd75a');
+    this.world.fx.number(this.cx, this.y - 22, 'STAGGER', '#ffd75a');
   }
   cancelAttack() { this.atk = null; this.tell = null; this.tellOn = false; this.giveToken(); }
   onParried(atk) {

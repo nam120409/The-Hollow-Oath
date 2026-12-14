@@ -8,8 +8,8 @@ import { PixelFxBank } from './pixelfx_bank.js';
 
 const MAX_PARTS = 420;
 // enemy type -> death effect family (organic flesh, armoured plate, undead dust) and which ones release a soul
-const DEATH_KIND = { soldier: 'undead', archer: 'organic', hound: 'organic', priest: 'undead', executioner: 'armored', penitent: 'undead', gargoyle: 'armored', bulwark: 'armored', warden: 'armored', mourner: 'armored', chorister: 'undead' };
-const SOUL = new Set(['soldier', 'archer', 'priest', 'executioner', 'penitent', 'bulwark', 'warden', 'chorister', 'mourner']);
+const DEATH_KIND = { soldier: 'undead', archer: 'organic', hound: 'organic', priest: 'undead', executioner: 'armored', penitent: 'undead', gargoyle: 'armored', bulwark: 'armored', warden: 'armored', mourner: 'armored', chorister: 'undead', forgehand: 'armored', slagbrute: 'armored' };
+const SOUL = new Set(['forgehand', 'slagbrute', 'soldier', 'archer', 'priest', 'executioner', 'penitent', 'bulwark', 'warden', 'chorister', 'mourner']);
 const DEBRIS = { organic: '#5a1018', armored: '#545262', undead: '#8a8794' };
 // legacy call colours (set by the game logic) -> pixelfx recipe
 const HIT_RECIPE = { '#ff5a4a': 'hit.flesh', '#ffd75a': 'hit.armor', '#c4ecff': 'hit.frost', '#ff9a3a': 'hit.ember', '#d42a3c': 'hit.hurt' };
@@ -103,6 +103,7 @@ export class FxSystem {
   }
 
   screenFlash(color, a = 0.3, dur = 0.12) {
+    if (this.reduceFlash) a *= 0.25;
     if (a >= this.flash.a * (1 - this.flash.t / this.flash.dur) || this.flash.a <= 0) this.flash = { color, a, dur, t: 0 };
   }
 

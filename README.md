@@ -54,6 +54,15 @@ Unlocked after the Veiled Regent falls: Stage 02 victory screen -> ENTER THE LAS
 ## Stage 02 - THE HOLLOW (milestone 5, UNTESTED)
 Unlocked after the Bellkeeper falls: victory screen -> ENTER THE HOLLOW, or title menu STAGE 02 when no run is in progress. Three new enemies, the Veiled Regent boss, hidden chambers, lore fragments, Regent's Seal (+30 max HP). Written without running the game: see DEVELOPMENT_LOG.md entry 13.
 
+## Milestone 8 additions (played in Chrome by bot + scripted checks, see DEVELOPMENT_LOG 19)
+- R drinks a healing flask, E talks to NPCs. Stages in play order: Village, Hollow, **Ashen Foundry (new, boss: The Crownsmith)**, Last Sanctuary.
+- Stage 01 now has an underground catacomb branch and a rooftop route; permanent health vessels (+10 HP) hide in secrets.
+- Regenerate stages: `python3 tools/gen_village.py`, `python3 tools/gen_foundry.py`.
+- Placeholders: Foundry art is a recolour of the Sanctuary set; Forgehand and Slagbrute are recoloured bodies; Stage 02/03 layouts unchanged.
+
+## Settings
+Master, effects and music volume, screen shake, SCREEN FLASHES (full or reduced) and erase save.
+
 ## Placeholders and gaps (honest list)
 
 - Still on the old procedural effects: dust puffs, bouncing debris, ring flashes (stage zones, special attacks), muzzle flashes, tell flashes, soul-bolt trails and the screen flashes. The old procedural slash sprites remain only as a fallback.

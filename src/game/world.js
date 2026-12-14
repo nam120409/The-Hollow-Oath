@@ -10,6 +10,8 @@ import { Regent } from './boss_regent.js';
 import { createHollowEnemy, HOLLOW_TYPES } from './enemies_hollow.js';
 import { HollowKing } from './boss_king.js';
 import { createSanctumEnemy, SANCTUM_TYPES } from './enemies_sanctum.js';
+import { createFoundryEnemy, FOUNDRY_TYPES } from './enemies_foundry.js';
+import { Crownsmith } from './boss_smith.js';
 import { Zone } from './projectiles.js';
 
 export const NULL_FX = new Proxy({}, { get: () => () => {} });
@@ -22,6 +24,8 @@ export class World {
     this.save.fragments = this.save.fragments || [];
     this.loreSeen = new Set(this.save.lore || []);
     this.tutSeen = new Set(this.save.tutorial || []); // tutorial panels already shown
+    this.pendingDialogue = null; this.nearNpc = null;
+    this.npcs = (stage.npcs || []).map((n) => ({ ...n, px: n.x * TILE + 8, py: n.y * TILE, t: Math.random() * 6 }));
     this.pendingTutorial = null;                       // set on first entry; app opens the panel and freezes the world
     this.rng = makeRng(seed);
     this.level = buildLevel(stage);
@@ -44,11 +48,11 @@ export class World {
 
   // ------------------------------------------------------------------ setup
   spawnAll() {
-    this.enemies = this.stage.enemies.map((s, i) => (SANCTUM_TYPES.has(s.type) ? createSanctumEnemy(this, s, i) : HOLLOW_TYPES.has(s.type) ? createHollowEnemy(this, s, i) : createEnemy(this, s, i)));
+    this.enemies = this.stage.enemies.map((s, i) => (FOUNDRY_TYPES.has(s.type) ? createFoundryEnemy(this, s, i) : SANCTUM_TYPES.has(s.type) ? createSanctumEnemy(this, s, i) : HOLLOW_TYPES.has(s.type) ? createHollowEnemy(this, s, i) : createEnemy(this, s, i)));
     for (const e of this.enemies) if (this.killedAtCheckpoint.has(e.id)) { e.alive = false; e.state = 'dead'; e.deadT = 99; e.hidden = true; }
     const b = this.stage.boss;
     if (b) {
-      const BossClass = b.kind === 'king' ? HollowKing : b.kind === 'regent' ? Regent : Boss;
+      const BossClass = b.kind === 'smith' ? Crownsmith : b.kind === 'king' ? HollowKing : b.kind === 'regent' ? Regent : Boss;
       this.boss = new BossClass(this, { x: b.x, y: b.y }, [b.arena[0] * TILE, b.arena[1] * TILE]);
       if (this.save.bossDefeated) { /* boss can be fought again in a new run */ }
     }
@@ -57,7 +61,8 @@ export class World {
       taken: false, grounded: true, drop: false,
     }));
     for (const p of this.pickups) if (this.takenPickups.has(p.id) && p.type !== 'relic') p.taken = true;
-    for (const p of this.pickups) if (p.type === 'fragment' && this.save.fragments.includes(p.id)) p.taken = true;   // lore fragments are permanent
+    for (const p of this.pickups) if (p.type === 'fragment' && this.save.fragments.includes(p.id)) p.taken = true;
+    for (const p of this.pickups) if (p.type === 'vessel' && (this.save.vessels || []).includes(p.id)) p.taken = true;   // vessels are permanent   // lore fragments are permanent
   }
 
   emit(name, data) {
@@ -65,6 +70,9 @@ export class World {
     this.eventLog.push({ name, t: this.time });
     if (this.onEvent) this.onEvent(name, data);
   }
+
+  /** Healing flask capacity: 2 at the start, +1 for the Regent's Seal, +1 for the Smith's Ember. */
+  get maxFlasks() { return (this.data.player.flask?.base ?? 2) + (this.save.sigil ? 1 : 0) + (this.save.ember ? 1 : 0); }
 
   hitstop(t) { this.hitstopT = Math.max(this.hitstopT, t); }
 
@@ -93,7 +101,7 @@ export class World {
     cp.lit = true; cp.litT = 0;
     if (cp.index > this.checkpoint) this.checkpoint = cp.index;
     else if (cp.index < this.checkpoint) return;
-    this.player.hp = this.player.maxHp; this.player.soul = this.data.player.soul.max;
+    this.player.hp = this.player.maxHp; this.player.soul = this.data.player.soul.max; this.player.flasks = this.maxFlasks;
     this.killedAtCheckpoint = new Set(this.enemies.filter((e) => !e.alive).map((e) => e.id));
     for (const p of this.pickups) if (p.taken && p.type !== 'relic') this.takenPickups.add(p.id);
     if (newly) {
@@ -167,7 +175,7 @@ export class World {
         this.emit('fragment', p); break;
       case 'sigil': {
         const bonus = this.data.regent.hpBonus;
-        if (!this.save.sigil) { pl.maxHp += bonus; this.save.hpBonus = bonus; }   // the bonus is only ever added once
+        if (!this.save.sigil) { pl.maxHp += bonus; this.save.hpBonus = (this.save.hpBonus || 0) + bonus; }   // the bonus is only ever added once
         this.save.sigil = true; pl.hp = pl.maxHp;
         this.audio.play('relic'); this.fx.sparkBurst(p.x, p.y, 40, '#ff5a4a', 150); this.fx.screenFlash('#ff5a4a', 0.3, 0.3);
         this.emit('sigil', bonus); this.victoryT = 3.2; break;
@@ -178,6 +186,18 @@ export class World {
         this.save.crown = true; pl.hp = pl.maxHp;
         this.audio.play('relic'); this.fx.sparkBurst(p.x, p.y, 40, '#fff1c8', 150); this.fx.screenFlash('#fff1c8', 0.3, 0.3);
         this.emit('crown', bonus); this.victoryT = 3.2; break;
+      }
+      case 'vessel': {   // permanent +10 max health, found off the main path
+        this.save.vessels = this.save.vessels || [];
+        if (!this.save.vessels.includes(p.id)) { this.save.vessels.push(p.id); pl.maxHp += 10; this.save.hpBonus = (this.save.hpBonus || 0) + 10; }
+        pl.hp = pl.maxHp; this.audio.play('relic', { vol: 0.8 }); this.fx.sparkBurst(p.x, p.y, 26, '#9ad8ff', 110); this.fx.screenFlash('#9ad8ff', 0.2, 0.25);
+        this.emit('vessel'); break;
+      }
+      case 'smithEmber': {
+        if (!this.save.ember) { pl.maxHp += 10; this.save.hpBonus = (this.save.hpBonus || 0) + 10; }   // only ever added once
+        this.save.ember = true; pl.hp = pl.maxHp; pl.flasks = this.maxFlasks;
+        this.audio.play('relic'); this.fx.sparkBurst(p.x, p.y, 40, '#ff9a3a', 150); this.fx.screenFlash('#ff9a3a', 0.3, 0.3);
+        this.emit('emberGet'); this.victoryT = 3.2; break;
       }
       case 'weapon':
         pl.weapons[p.weapon] = true; this.save.weapons = { ...(this.save.weapons || {}), [p.weapon]: true };
@@ -280,6 +300,17 @@ export class World {
       this.pendingTutorial = p.text;
       this.emit('tutorial', key);
     });
+    this.nearNpc = null;
+    for (const n of this.npcs) {
+      if (Math.abs(pl.cx - n.px) < 30 && Math.abs(pl.y + pl.h - n.py) < 24) {
+        this.nearNpc = n;
+        if (!this.pendingTutorial && !this.pendingDialogue && pl.grounded && this.input.pressed('interact')) {
+          const after = this.save.bossDefeated && n.after ? n.after : null;
+          this.pendingDialogue = { name: n.name, pages: after || n.pages };
+        }
+      }
+    }
+    if (this.nearNpc && !this.pendingDialogue) this.hint = { kind: 'prompt', text: `E  TALK TO ${this.nearNpc.name}` };
     if (!this.hint) lv.lore.forEach((l, i) => {
       if (this.hint || tx < l.x || tx > l.x + l.w) return;
       this.hint = { kind: 'lore', lines: l.text };
@@ -307,7 +338,7 @@ export class World {
     setGate(this.level, false);
     this.camera.lockMin = null; this.camera.lockMax = null;
     this.save.bossDefeated = true;
-    const bk = this.stage.boss.kind, rt = bk === 'king' ? { type: 'crown' } : bk === 'regent' ? { type: 'sigil' } : { type: 'weapon', weapon: this.data.boss.reward };
+    const bk = this.stage.boss.kind, rt = bk === 'smith' ? { type: 'smithEmber' } : bk === 'king' ? { type: 'crown' } : bk === 'regent' ? { type: 'sigil' } : { type: 'weapon', weapon: this.data.boss.reward };
     this.pickups.push({ id: 'reward', ...rt, x: b.cx - 7, y: b.y + b.h - 22, w: 14, h: 14, vx: 0, vy: 0, t: 0, taken: false, grounded: true, drop: false });
     this.emit('rewardDropped');
   }

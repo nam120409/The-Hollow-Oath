@@ -7,7 +7,7 @@ export const Combat = {
   hitEnemy(world, e, h) {
     if (!e.alive || !e.targetable()) return false;
     const p = world.player, od = world.data.player.oath;
-    let dmg = h.dmg * (p.oathOn ? od.dmgMul : 1);
+    let dmg = h.dmg * (p.oathOn ? od.dmgMul : 1) * (world.save.ember ? 1.15 : 1);   // the Smith's Ember re-forges both weapons
     let poiseDmg = h.poise || 0;
     if (h.counter) { dmg *= world.data.player.counter.dmgMul; poiseDmg += 999; }
     const exposed = e.state === 'stagger' || e.state === 'crash';

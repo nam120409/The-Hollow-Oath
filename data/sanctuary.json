@@ -180,8 +180,8 @@
   "parryPoise": 50,
   "w": 30,
   "h": 66,
-  "hp": 1300,
-  "hitMul": 0.85,
+  "hp": 900,
+  "hitMul": 0.9,
   "poise": 160,
   "poiseRegen": 8,
   "staggerTime": 2.6,
@@ -339,15 +339,15 @@
    ],
    [
     "STORY, DESIGN AND CODE",
-    "THE HOLLOW OATH TEAM"
+    "NNbN"
    ],
    [
     "PIXEL ART AND EFFECTS",
-    "PROCEDURAL, BUILT IN CODE"
+    "NNbN"
    ],
    [
     "MUSIC AND SOUND",
-    "WEB AUDIO, SYNTHESISED LIVE"
+    "NNbN"
    ],
    [
     "",

@@ -172,15 +172,15 @@ export class HollowKing extends Boss {
   endMove(bonus = 0) {
     this.move = null; this.tell = null; this.tellOn = false;
     this.state = 'engage'; this.stateT = 0;
-    this.atkCd = (this.phase === 3 ? 0.25 : this.phase === 2 ? 0.35 : 0.8) + this.world.rng() * 0.4 + bonus;
+    this.atkCd = (this.phase === 3 ? 0.4 : this.phase === 2 ? 0.5 : 0.8) + this.world.rng() * 0.4 + bonus;
   }
 
   endAttack(cd) {
     const name = this.atk?.name, rng = this.world.rng, d = this.def;
     Enemy.prototype.endAttack.call(this, cd);
-    this.atkCd = (this.phase === 3 ? 0.25 : this.phase === 2 ? 0.3 : 0.7) + rng() * 0.4;
-    if (this.phase >= 2 && name === 'cleave' && rng() < (this.phase === 3 ? d.p3.comboChance : d.p2.comboChance)) { this.chain = 'sunder'; this.atkCd = 0.1; }
-    else if (this.phase === 3 && name === 'sunder' && rng() < d.p3.comboChance * 0.7) { this.chain = 'crownfall'; this.atkCd = 0.15; }
+    this.atkCd = (this.phase === 3 ? 0.4 : this.phase === 2 ? 0.45 : 0.7) + rng() * 0.4;
+    if (this.phase >= 2 && name === 'cleave' && rng() < (this.phase === 3 ? d.p3.comboChance : d.p2.comboChance)) { this.chain = 'sunder'; this.atkCd = 0.2; }
+    else if (this.phase === 3 && name === 'sunder' && rng() < d.p3.comboChance * 0.7) { this.chain = 'crownfall'; this.atkCd = 0.3; }
   }
 
   updateMove(dt) {

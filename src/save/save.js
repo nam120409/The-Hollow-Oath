@@ -8,11 +8,14 @@ export const DEFAULTS = () => ({
   run: null, // { stage, checkpoint, killed:[], taken:[], deaths, time } — present while a run is in progress
   meta: {
     bossDefeated: false, weapons: { kings_ruin: false }, relicFound: false, bestTime: null, clears: 0, deaths: 0, kills: 0,
+    vessels: [], // permanent health vessels found (ids)
     tutorial: [], // tutorial panels already read, keys like "1:3" (stage:prompt index)
     // Stage 02 progress (additive: older saves simply get these defaults)
     stage2: { unlocked: false, bossDefeated: false, sigil: false, fragments: [], lore: [], clears: 0, bestTime: null },
     // Stage 03 progress (additive). `ended` = the ending has been seen (game completed).
     stage3: { unlocked: false, bossDefeated: false, crown: false, ended: false, fragments: [], lore: [], clears: 0, bestTime: null },
+    // The Foundry (internal stage 4, played between the Hollow and the Sanctuary). Additive: older saves get these defaults.
+    stage4: { unlocked: false, bossDefeated: false, ember: false, fragments: [], lore: [], clears: 0, bestTime: null },
   },
 });
 
@@ -29,11 +32,13 @@ export function sanitize(raw) {
   d.settings.music = num(s.music, 0, 1, d.settings.music);
   d.settings.shake = num(s.shake, 0, 1, d.settings.shake);
   if (typeof s.flashes === 'boolean') d.settings.flashes = s.flashes;
+  if (typeof s.fullFps === 'boolean') d.settings.fullFps = s.fullFps;
   const m = raw.meta || {};
   d.meta.bossDefeated = m.bossDefeated === true;
   d.meta.weapons = { kings_ruin: !!(m.weapons && m.weapons.kings_ruin) };
   d.meta.relicFound = m.relicFound === true;
   d.meta.tutorial = ids(m.tutorial);
+  d.meta.vessels = ids(m.vessels);
   d.meta.bestTime = typeof m.bestTime === 'number' && m.bestTime > 0 ? m.bestTime : null;
   d.meta.clears = num(m.clears, 0, 9999, 0) | 0; d.meta.deaths = num(m.deaths, 0, 99999, 0) | 0; d.meta.kills = num(m.kills, 0, 99999, 0) | 0;
   const s2 = m.stage2 || {};
@@ -42,16 +47,21 @@ export function sanitize(raw) {
     fragments: ids(s2.fragments), lore: Array.isArray(s2.lore) ? s2.lore.filter((x) => Number.isInteger(x) && x >= 0 && x < 64).slice(0, 64) : [],
     clears: num(s2.clears, 0, 9999, 0) | 0, bestTime: typeof s2.bestTime === 'number' && s2.bestTime > 0 ? s2.bestTime : null,
   };
-  const s3 = m.stage3 || {};
+  const s4 = m.stage4 || {}, s3 = m.stage3 || {};
+  d.meta.stage4 = {
+    unlocked: s4.unlocked === true || d.meta.stage2.bossDefeated || s3.unlocked === true, bossDefeated: s4.bossDefeated === true || s3.unlocked === true, ember: s4.ember === true,
+    fragments: ids(s4.fragments), lore: Array.isArray(s4.lore) ? s4.lore.filter((x) => Number.isInteger(x) && x >= 0 && x < 64).slice(0, 64) : [],
+    clears: num(s4.clears, 0, 9999, 0) | 0, bestTime: typeof s4.bestTime === 'number' && s4.bestTime > 0 ? s4.bestTime : null,
+  };
   d.meta.stage3 = {
-    unlocked: s3.unlocked === true || d.meta.stage2.bossDefeated, bossDefeated: s3.bossDefeated === true, crown: s3.crown === true, ended: s3.ended === true,
+    unlocked: s3.unlocked === true || d.meta.stage4.bossDefeated, bossDefeated: s3.bossDefeated === true || s3.ended === true, crown: s3.crown === true, ended: s3.ended === true,
     fragments: ids(s3.fragments), lore: Array.isArray(s3.lore) ? s3.lore.filter((x) => Number.isInteger(x) && x >= 0 && x < 64).slice(0, 64) : [],
     clears: num(s3.clears, 0, 9999, 0) | 0, bestTime: typeof s3.bestTime === 'number' && s3.bestTime > 0 ? s3.bestTime : null,
   };
   const r = raw.run;
   if (r && typeof r === 'object') {
     d.run = {
-      stage: r.stage === 3 ? 3 : r.stage === 2 ? 2 : 1,
+      stage: r.stage === 4 ? 4 : r.stage === 3 ? 3 : r.stage === 2 ? 2 : 1,
       checkpoint: num(r.checkpoint, 0, 20, 0) | 0,
       killed: Array.isArray(r.killed) ? r.killed.filter((x) => typeof x === 'string').slice(0, 200) : [],
       taken: Array.isArray(r.taken) ? r.taken.filter((x) => typeof x === 'string').slice(0, 200) : [],
@@ -93,7 +103,7 @@ export class SaveStore {
       deaths: world.deaths, time: world.time + (this._timeBase || 0),
     };
     this.data.meta.weapons.kings_ruin = this.data.meta.weapons.kings_ruin || !!world.save.weapons?.kings_ruin;
-    this.mergeStage2(world); this.mergeStage3(world);
+    this.mergeStage2(world); this.mergeStage3(world); this.mergeStage4(world);
     this.save();
   }
   /** Remember which tutorial panels were read, so they never pause the game again. */
@@ -120,23 +130,35 @@ export class SaveStore {
     if (world.save.crown) s3.crown = true;
     if (world.save.bossDefeated) s3.bossDefeated = true;
   }
+  /** Fold Foundry discoveries (fragments, lore, ember, boss) into permanent progress. */
+  mergeStage4(world) {
+    if ((world.stageNo || 1) !== 4) return;
+    const s4 = this.data.meta.stage4;
+    for (const id of world.save.fragments || []) if (!s4.fragments.includes(id)) s4.fragments.push(id);
+    for (const i of world.loreSeen || []) if (!s4.lore.includes(i)) s4.lore.push(i);
+    if (world.save.ember) s4.ember = true;
+    if (world.save.bossDefeated) s4.bossDefeated = true;
+  }
   /** The ending was watched: the game counts as completed. */
-  markEnded() { this.data.meta.stage3.ended = true; this.save(); }
+  markEnded() { const s3 = this.data.meta.stage3; s3.ended = true; s3.bossDefeated = true; s3.unlocked = true; this.save(); }
   /** Fold the in-world flags (relic, weapon) into permanent progress. */
   commitMeta(world) {
     const m = this.data.meta;
     if (world.save.relicFound) m.relicFound = true;
+    for (const id of world.save.vessels || []) if (!m.vessels.includes(id) && m.vessels.length < 32) m.vessels.push(id);
     if (world.save.weapons?.kings_ruin) m.weapons.kings_ruin = true;
     if (world.save.bossDefeated && (world.stageNo || 1) === 1) { m.bossDefeated = true; m.stage2.unlocked = true; }   // beating the Bellkeeper opens the way down
-    if (world.save.bossDefeated && (world.stageNo || 1) === 2) m.stage3.unlocked = true;     // beating the Regent opens the Last Sanctuary
-    this.mergeStage2(world); this.mergeStage3(world);
+    if (world.save.bossDefeated && (world.stageNo || 1) === 2) m.stage4.unlocked = true;     // beating the Regent opens the Foundry
+    if (world.save.bossDefeated && (world.stageNo || 1) === 4) m.stage3.unlocked = true;     // beating the Crownsmith opens the Last Sanctuary
+    this.mergeStage2(world); this.mergeStage3(world); this.mergeStage4(world);
     this.save();
   }
   completeRun(world) {
     const m = this.data.meta;
     this.commitMeta(world);
     m.kills += world.kills; m.deaths += world.deaths;
-    if ((world.stageNo || 1) === 3) { m.stage3.clears++; if (m.stage3.bestTime === null || world.time < m.stage3.bestTime) m.stage3.bestTime = world.time; }
+    if ((world.stageNo || 1) === 4) { m.stage4.clears++; if (m.stage4.bestTime === null || world.time < m.stage4.bestTime) m.stage4.bestTime = world.time; }
+    else if ((world.stageNo || 1) === 3) { m.stage3.clears++; if (m.stage3.bestTime === null || world.time < m.stage3.bestTime) m.stage3.bestTime = world.time; }
     else if ((world.stageNo || 1) === 2) { m.stage2.clears++; if (m.stage2.bestTime === null || world.time < m.stage2.bestTime) m.stage2.bestTime = world.time; }
     else { m.clears++; if (m.bestTime === null || world.time < m.bestTime) m.bestTime = world.time; }
     this.data.run = null;

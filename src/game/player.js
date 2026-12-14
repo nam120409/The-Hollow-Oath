@@ -38,6 +38,7 @@ export class Player {
     this.parry = null; this.parryCd = 0; this.counterT = 0;
     this.castT = 0; this.castFired = false; this.boltCd = 0;
     this.soul = d.soul.max; this.soulFrac = 0;
+    this.flasks = this.world.maxFlasks; this.drinkT = 0;
     this.specialCd = 0; this.swapCd = 0;
     this.hurtT = 0; this.deadT = 0;
     this.oath = 0; this.oathOn = false; this.oathT = 0; this.oathFlash = 0;
@@ -104,6 +105,7 @@ export class Player {
       case 'charge': this.updateCharge(dt); break;
       case 'parry': this.updateParry(dt); break;
       case 'cast': this.updateCast(dt); break;
+      case 'drink': this.updateDrink(dt); break;
       case 'hurt': this.updateHurt(dt); break;
     }
     this.environment(dt);
@@ -170,6 +172,7 @@ export class Player {
     if (ok('special') && this.specialCd <= 0 && inp.consume('special', B.special)) { this.startSpecial(); return true; }
     if (ok('light') && this.attackCd <= 0 && inp.consume('light', B.attack)) { this.startLight(); return true; }
     if (ok('heavy') && this.attackCd <= 0 && inp.consume('heavy', B.attack)) { this.startHeavy(); return true; }
+    if (ok('heal') && this.flasks > 0 && this.hp < this.maxHp && inp.consume('heal', 0.1)) { this.startDrink(); return true; }
     if (ok('ranged') && this.boltCd <= 0 && this.soul >= 1 && inp.consume('ranged', B.ranged)) { this.startCast(); return true; }
     return false;
   }
@@ -274,7 +277,7 @@ export class Player {
   }
 
   beginAttack(kind, def, idx) {
-    const ts = this.timeScale;
+    const ts = this.timeScale * (this.d.pace || 1);   // fast-paced: every swing is a little quicker than the data says
     const counter = kind === 'light' && this.counterT > 0;
     if (counter) this.counterT = 0;
     const snap = counter ? this.d.parry.counterStartMul : 1;   // a counter leaves the blade faster than a normal swing
@@ -532,6 +535,29 @@ export class Player {
   }
 
   // ------------------------------------------------------------------ CAST (ranged)
+  /** Healing flask: a short committed drink (slow walk). Hit during it and the charge is NOT spent. Dash or parry cancels it. */
+  startDrink() {
+    this.atk = null; this.charge = null; this.parry = null;
+    this.setState('drink'); this.drinkT = 0; this.drinkDone = false; this.lastActionT = 0;
+    this.world.audio.play('windup', { vol: 0.25 });
+  }
+  updateDrink(dt) {
+    const w = this.world, inp = w.input, f = this.d.flask, B = this.d.inputBuffer;
+    this.drinkT += dt;
+    const ax = inp.axisX(); if (ax !== 0) this.facing = ax;
+    this.horizontal(dt, ax, this.d.runSpeed * f.walk, this.d.accel, this.d.airAccel, this.d.decel, this.d.airDecel);
+    this.gravityStep(dt); this.moveBody(dt);
+    if (!this.drinkDone && this.drinkT >= f.time) {
+      this.drinkDone = true; this.flasks--;
+      const h = this.heal(f.heal);
+      w.audio.play('heal'); w.fx.sparkBurst(this.cx, this.cy, 14, '#d42a3c', 70); w.fx.number(this.cx, this.y - 8, '+' + Math.round(h), '#ff7a6a');
+      w.emit('flask');
+    }
+    if (this.parryCd <= 0 && inp.consume('parry', B.parry)) return this.startParry();
+    if (this.dashCd <= 0 && (this.grounded || this.airDashes > 0) && inp.consume('dash', B.dash)) return this.startDash(ax);
+    if (this.drinkT >= f.time + 0.12) this.setState('normal');
+  }
+
   startCast() {
     this.atk = null; this.charge = null;
     this.setState('cast'); this.castT = 0; this.castFired = false;
@@ -671,6 +697,7 @@ export class Player {
       case 'charge': name = 'charge'; frame = this.charge && (this.charge.full || this.charge.t > 0.1) ? 1 : 0; t = this.charge ? this.charge.t : 0; break;
       case 'parry': name = this.parry && this.parry.success ? 'parryok' : 'parry'; frame = this.parry ? (this.parry.f < 3 ? 0 : this.parry.f < this.parry.blockF ? 1 : 2) : 0; break;
       case 'cast': name = 'cast'; frame = this.castT < 0.11 ? 0 : this.castT < 0.2 ? 1 : 2; break;
+      case 'drink': name = 'cast'; frame = this.drinkT < 0.4 ? 0 : 1; break;
       case 'hurt': name = 'hurt'; break;
       case 'dead': name = 'dead'; frame = this.deadT < 0.15 ? 0 : this.deadT < 0.4 ? 1 : this.deadT < 0.8 ? 2 : 3; break;
     }
