@@ -178,15 +178,19 @@ export class UI {
       case 'vessel': this.toast('HEALTH VESSEL', '#9ad8ff', 'MAX HEALTH +10, FOR GOOD.', 4); break;
       case 'emberGet': this.toast("THE SMITH'S EMBER", '#ff9a3a', 'MAX HEALTH +10.  +1 FLASK.  +15% DAMAGE.', 4.5); break;
       case 'crown': this.toast('THE FIRST CROWN', '#fff1c8', `MAX HEALTH +${data}.  THE OATH LOOSENS.`, 4.5); break;
+      case 'miniIntro': this.subtitle(tx.miniIntro, 3.4, 'THE CHAINWARDEN'); break;
+      case 'miniEnrage': this.toast('THE CHAINS RATTLE LOOSE', '#ff7a6a', 'FASTER. THE SWEEP CHAINS INTO A SLAM.', 3); break;
+      case 'miniDefeated': this.toast('THE CHAINWARDEN FALLS', '#cfcbd8', 'THE GAOL GATE OPENS', 3); break;
+      case 'linkGet': this.toast("WARDEN'S LINK", '#cfcbd8', '+1 HEALING FLASK, FOR GOOD.', 4.5); break;
       case 'bossIntro': if (this.stageNo === 4) { this.subtitle(tx.smithIntro, 4.2, 'THE CROWNSMITH'); break; } if (this.stageNo === 3) { this.subtitle(tx.kingIntro, 4.2, 'THE HOLLOW KING'); break; } this.subtitle(this.stageNo === 2 ? tx.regentIntro : tx.bossIntro, 3.0, this.stageNo === 2 ? 'THE VEILED REGENT' : 'THE BELLKEEPER'); break;
       case 'bossPhase3': this.subtitle(tx.kingPhase3, 3.2, 'THE HOLLOW KING'); this.toast('THE SEAL BURNS', '#9a6aff', 'OATH RINGS: PARRY EVERY THIRD SPARK', 3.4); break;
       case 'bossPhase2':
         if (this.stageNo === 4) { this.subtitle(tx.smithPhase2, 2.8, 'THE CROWNSMITH'); this.toast('THE APRON BURNS', '#ff9a3a', 'THE FORGE SPITS EMBERS ON ITS OWN', 3.2); }
         else if (this.stageNo === 3) { this.subtitle(tx.kingPhase2, 2.8, 'THE HOLLOW KING'); this.toast('THE CROWN SHATTERS', '#fff1c8', 'HIS CROWN SHARDS CAN BE PARRIED BACK', 3.2); }
-        else if (this.stageNo === 2) { this.subtitle(tx.regentPhase2, 2.6, 'THE VEILED REGENT'); this.toast('THE VEIL TEARS', '#ff5a4a', 'HIS THORN ORBS CAN BE PARRIED BACK', 3.2); }
+        else if (this.stageNo === 2) { this.subtitle(tx.regentPhase2, 2.6, 'THE VEILED REGENT'); this.toast('THE VEIL TEARS', '#ff5a4a', 'HE ANSWERS PASSIVE PLAY AND GREED. ORBS CAN BE PARRIED BACK.', 3.6); }
         else { this.subtitle(tx.bossPhase2, 2.6, 'THE BELLKEEPER'); this.toast('THE BELL CRACKS', GOLD, 'IT NOW TOLLS ON ITS OWN', 3); }
         break;
-      case 'bossDying': if (this.stageNo === 4) { this.subtitle(tx.smithDeath, 4.2, 'THE CROWNSMITH'); break; } if (this.stageNo === 3) { this.subtitle(tx.kingDeath, 4.2, 'THE HOLLOW KING'); break; } this.subtitle(this.stageNo === 2 ? tx.regentDeath : tx.bossDeath, 3.4, this.stageNo === 2 ? 'THE VEILED REGENT' : 'THE BELLKEEPER'); break;
+      case 'bossDying': if (this.stageNo === 4) { this.subtitle(tx.smithDeath, 4.2, 'THE CROWNSMITH'); break; } if (this.stageNo === 3) { this.subtitle(tx.kingDeath, 4.2, 'THE HOLLOW KING'); break; } this.subtitle(this.stageNo === 2 ? tx.regentDeath : tx.bossDeath, this.stageNo === 2 ? 7.0 : 3.4, this.stageNo === 2 ? 'THE VEILED REGENT' : 'THE BELLKEEPER'); break;
       case 'deathScreen': this.go('dead'); break;
       case 'victory': this.go('victory'); break;
       default: break;
@@ -509,10 +513,34 @@ export class UI {
     if (p.state === 'drink') { ctx.fillStyle = GOLD; ctx.fillRect(hx + 71, sy + 21, Math.round(8 * fm * clamp(p.drinkT / this.data.player.flask.time, 0, 1)), 1); }
 
     this.drawBossBar(ctx, world, dt);
+    this.drawMiniBar(ctx, world, dt);
     this.drawHint(ctx, world);
     this.drawToasts(ctx);
     this.drawSubtitle(ctx);
     if (this.debug) this.text(ctx, `FPS ${this.fps.toFixed(0)}  FX ${world.fx.parts?.length ?? 0}  EN ${world.enemies.filter((e) => e.alive).length}  X ${Math.round(p.x)}`, 4, VIEW_H - 10, '#7ec0e8');
+  }
+
+  /** Miniboss bar: slimmer than a boss's, same language (name, health with a pale trail, poise underneath). */
+  drawMiniBar(ctx, world, dt) {
+    const cur = world.enemies.find((e) => e.isMini && e.engaged);
+    if (cur) this.miniRef = cur;
+    const m = cur || this.miniRef;
+    const show = !!cur && m.alive && !(world.boss && (world.bossActive || world.boss.state === 'intro'));
+    this.miniShown = lerp(this.miniShown || 0, show ? 1 : 0, 1 - Math.exp(-6 * dt));
+    if (this.miniShown < 0.02 || !m) return;
+    const w = 176, x = Math.round((VIEW_W - w) / 2), y = Math.round(VIEW_H - 20 + (1 - this.miniShown) * 24);
+    ctx.globalAlpha = this.miniShown;
+    this.text(ctx, m.def.name, VIEW_W / 2, y - 12, m.enraged ? '#ff7a6a' : '#cfcbd8', { align: 'center' });
+    ctx.fillStyle = INK; ctx.fillRect(x - 2, y - 2, w + 4, 8);
+    ctx.fillStyle = '#5a5a6a'; ctx.fillRect(x - 2, y - 2, w + 4, 1); ctx.fillRect(x - 2, y + 5, w + 4, 1);
+    ctx.fillStyle = '#2a060c'; ctx.fillRect(x, y, w, 4);
+    const k = clamp(m.hp / m.maxHp, 0, 1);
+    this.miniGhost = this.miniGhost === undefined || this.miniGhostId !== m.id ? k : (k < this.miniGhost ? Math.max(k, this.miniGhost - dt * 0.3) : k); this.miniGhostId = m.id;
+    ctx.fillStyle = '#e8d0a0'; ctx.fillRect(x, y, Math.round(w * this.miniGhost), 4);
+    ctx.fillStyle = m.enraged ? '#ff5a4a' : '#c8c8d8'; ctx.fillRect(x, y, Math.round(w * k), 4);
+    const pk = clamp(1 - m.poise / m.maxPoise, 0, 1);
+    ctx.fillStyle = INK; ctx.fillRect(x, y + 5, w, 2); ctx.fillStyle = pk > 0.7 ? '#fff1b0' : GOLD; ctx.fillRect(x + 1, y + 5, Math.round((w - 2) * pk), 1);
+    ctx.globalAlpha = 1;
   }
 
   drawBossBar(ctx, world, dt) {

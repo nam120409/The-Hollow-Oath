@@ -105,3 +105,6 @@ src/app.js, src/main.js
 tests/, tools/
 ```
 Game logic never touches the DOM, which is why it can be tested headlessly in Node.
+
+## M9 additions
+Rebuilt Hollow (6 areas), Chainwarden miniboss + Warden's Link, reworked Veiled Regent, 4 secret walls, 2 new vessels. See DEVELOPMENT_LOG.md for what was played vs only code-checked.

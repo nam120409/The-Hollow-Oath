@@ -26,7 +26,7 @@ export class App {
       data: this.data, stage: this.stages[no] || this.stage, input: this.input, audio: this.audio, fx: this.fx,
       save: {
         weapons: { ...meta.weapons }, relicFound: false, bossDefeated: false,
-        fragments: no === 4 ? [...s4.fragments] : no === 3 ? [...s3.fragments] : [...s2.fragments], tutorial: [...(meta.tutorial || [])], lore: no === 4 ? [...s4.lore] : no === 3 ? [...s3.lore] : no === 2 ? [...s2.lore] : [], sigil: s2.sigil, crown: s3.crown, ember: s4.ember, vessels: [...(meta.vessels || [])],
+        fragments: no === 4 ? [...s4.fragments] : no === 3 ? [...s3.fragments] : [...s2.fragments], tutorial: [...(meta.tutorial || [])], lore: no === 4 ? [...s4.lore] : no === 3 ? [...s3.lore] : no === 2 ? [...s2.lore] : [], sigil: s2.sigil, link: s2.link, miniDefeated: s2.miniDefeated, crown: s3.crown, ember: s4.ember, vessels: [...(meta.vessels || [])],
         hpBonus: (s2.sigil ? this.data.regent.hpBonus : 0) + (s3.crown ? this.data.king.hpBonus : 0) + (s4.ember ? 10 : 0) + 10 * (meta.vessels || []).length,
       },
       seed: (Math.random() * 1e9) | 0, startCheckpoint: run ? run.checkpoint : 0,
@@ -46,7 +46,7 @@ export class App {
     const w = this.world;
     switch (name) {
       case 'checkpoint': this.save.checkpointRun(w); break;
-      case 'relic': case 'weapon': case 'fragment': case 'sigil': case 'crown': case 'emberGet': case 'vessel': case 'lore': case 'rewardDropped': this.save.commitMeta(w); break;   // rewardDropped = boss down: saved before the reward is even touched
+      case 'relic': case 'weapon': case 'fragment': case 'sigil': case 'crown': case 'emberGet': case 'linkGet': case 'miniDefeated': case 'vessel': case 'lore': case 'rewardDropped': this.save.commitMeta(w); break;   // rewardDropped = boss down: saved before the reward is even touched
       case 'tutorial': this.save.commitTutorial(w); break;
       case 'deathScreen': this.audio.play('deathSting'); break;
       case 'victory': this.save.completeRun(w); this.audio.play('victory'); break;

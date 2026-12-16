@@ -147,3 +147,26 @@ Method: dev server on :8123, game loaded with ?qa=1. Menus, settings, ending and
 - No weapon upgrade system; no failed-parry penalty beyond the 50% block and the parry cooldown.
 - The bot cannot climb ledge ladders, so the Foundry and catacomb climbs were checked hop by hop, not run end to end.
 - Old runs saved on Stage 01 at checkpoint index 2+ now resume one checkpoint later (the new Ossuary is index 2).
+
+## Milestone 9 - THE HOLLOW: a boss-focused region
+
+### Implemented
+- Stage 02 rebuilt (tools/gen_hollow.py -> data/stage02.json): Shaft, Sunken Nave, Fallen King's Chasm, Crimson Archive, Drowned Vault, Regent's Antechamber. 16 enemies (was far more). Same 6 checkpoint ids/order, so old saves load.
+- Miniboss THE CHAINWARDEN (src/game/miniboss_warden.js, sprites_warden.js): slam (gold/parry), sweep (red), hook (red, miss = tangled punish), enrage at 50%. 560 HP. Reward: Warden's Link (+1 max flask, save.stage2.link). Gate closes island while he lives.
+- Regent reworked (boss_regent.js): greed punish, feint, crossing, tide, 3-beat phase transition, veilTear SFX, reveal dialogue, stagger time 2.8 -> 2.0.
+- Secrets: cell_wall (vessel ves2 + frag6), archive_wall (reading room + hidden Archivist's Shade NPC + frag4), vault_wall (vessel ves2b + frag7), shortcut_wall (Overlook -> Nave roof). Six king statues, bookwalls, desks, lectern, light shafts, flooded-water overlay, colossus + chains.
+- Fix: drawMiniBar crashed every frame after the miniboss bar faded (ui.js).
+
+### Played in Chrome (Playwright real key events, reactive key-script, throwaway profile)
+- Entrance + 7 teleport screenshots, no console errors.
+- Chainwarden: full fight to death, parry/counter/enrage/death/reward/linkGet events fired.
+- Regent: full fight incl. intro, phase 1, transition, phase 2, death, reveal text, sigil. Key-script won 2 of 5 runs; deaths were in phase 2 (orbs/tide).
+- All 4 secret walls break with J. 6 of 7 fragments + both vessels collected (teleported onto them).
+
+### NOT verified / unfinished
+- Full walk-through by human; route to each secret by real jumping (physics tests only, 21-90% random-input rates).
+- frag1 (shaft bottom) not collected in my teleport test: check reachability.
+- Foundry entry after Regent, flask refill at link pickup, save persistence of `link`, old-save loading: code only.
+- Audio never listened to. Miniboss killed fast (about 15 s) by a clean-parry script; balance for humans unknown.
+- Hidden NPC `hidden` flag is just a position. No weapon reward beyond the Warden's Link (flask).
+- sanctuary credits line not renumbered.

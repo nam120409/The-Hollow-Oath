@@ -153,13 +153,63 @@ function throne(p, X, gy, anim) {
   anim.push({ t: 'ember', x: X + 25, y: gy - 90 });
 }
 
+
+/** A broken royal statue: one of the six kings. v: 0 headless, 1 armless, 2 toppled crown, 3 half-sunk, 4 weeping, 5 an empty plinth wrapped in chain. */
+function kingstatue(p, X, gy, v) {
+  p.rect(X - 2, gy - 7, 26, 7, S.lo); p.rect(X - 2, gy - 7, 26, 1, S.hi); p.rect(X + 1, gy - 10, 20, 3, S.base);                    // plinth
+  if (v === 5) { for (let i = 0; i < 7; i++) { p.line(X + 3, gy - 11 - i * 3, X + 19, gy - 8 - i * 3 + (i % 2) * 2, '#7a7788', 1); } p.rect(X + 9, gy - 30, 5, 3, '#545262'); return; }
+  const sink = v === 3 ? 12 : 0, g = gy - 10 + sink;
+  p.rect(X + 4, g - 26, 14, 26, S.base); p.rect(X + 4, g - 26, 14, 2, S.hi); p.rect(X + 15, g - 24, 3, 24, S.lo);                       // robed body
+  p.rect(X + 1, g - 24, 6, 5, S.base); p.rect(X + 15, g - 24, 6, 5, S.base);                                                          // shoulders
+  p.rect(X + 6, g - 12, 10, 2, S.gold); p.px(X + 10, g - 12, '#ffd070');                                                              // a belt of gold, long since pawned
+  if (v !== 0) { p.rect(X + 8, g - 36, 7, 10, S.base); p.rect(X + 7, g - 38, 9, 3, S.gold); p.px(X + 8, g - 40, S.gold); p.px(X + 11, g - 41, S.gold); p.px(X + 14, g - 40, S.gold); }   // head + crown
+  else { p.rect(X + 9, g - 29, 4, 3, S.deep); }                                                                                       // snapped neck
+  if (v === 1) { p.rect(X + 1, g - 22, 4, 9, S.deep); p.rect(X + 17, g - 20, 3, 4, S.deep); }
+  else p.rect(X + 1, g - 19, 3, 14, S.base);
+  if (v === 2) { p.rect(X + 22, gy - 4, 8, 3, S.gold); p.px(X + 24, gy - 6, S.gold); p.px(X + 27, gy - 6, S.gold); }                // the crown, rolled to the floor
+  if (v === 4) for (const ex of [X + 9, X + 13]) { p.rect(ex, g - 33, 1, 20, S.stain); p.px(ex, g - 13, '#a8142a'); }
+  for (let i = 0; i < 4; i++) p.px(X + 5 + ((i * 7) % 12), g - 6 - i * 5, S.deep);                                                    // cracks
+}
+
+/** A wall of archive shelves: dense spines, some burning crimson from inside. w,h in tiles. */
+function bookwall(p, X, gy, w, h, rng) {
+  const W = w * TILE, H = h * TILE, top = gy - H;
+  p.rect(X, top, W, H, '#1c1218'); p.rect(X, top, W, 2, '#54382b'); p.rect(X, top, 2, H, '#54382b'); p.rect(X + W - 2, top, 2, H, '#0e080c');
+  for (let r = 0; r < h * 2; r++) {
+    const y = top + 5 + r * 8; p.rect(X + 2, y + 6, W - 4, 2, '#54382b');
+    let x = X + 4;
+    while (x < X + W - 6) {
+      const bw = 2 + ((rng() * 3) | 0), bh = 4 + ((rng() * 3) | 0);
+      if (rng() < 0.12) { x += bw + 3; continue; }
+      const k = rng(), c = k < 0.18 ? '#a8142a' : k < 0.3 ? '#d42a3c' : ['#4a1a22', '#54382b', '#8a7a5a', '#2e2230', '#3a2a22'][(rng() * 5) | 0];
+      p.rect(x, y + 6 - bh, bw, bh, c); if (k < 0.18) { p.px(x, y + 6 - bh, '#ff7a6a'); }
+      x += bw + 1;
+    }
+  }
+  const g = p.g; g.fillStyle = 'rgba(190,24,48,0.10)'; g.fillRect(X, top, W, H);                                                       // faint red glow over the stacks
+}
+
+function desk(p, X, gy, anim) {
+  p.rect(X, gy - 11, 30, 3, '#54382b'); p.rect(X, gy - 11, 30, 1, '#8a6347'); p.rect(X + 2, gy - 8, 3, 8, '#2a1c22'); p.rect(X + 25, gy - 8, 3, 8, '#2a1c22'); p.rect(X + 4, gy - 8, 22, 1, '#16101a');
+  p.rect(X + 6, gy - 14, 9, 3, '#cfbf9a'); p.rect(X + 6, gy - 14, 9, 1, '#fff1c8'); p.rect(X + 10, gy - 14, 1, 3, '#8a7a5a');         // open book
+  p.rect(X + 20, gy - 16, 3, 5, '#cfbf9a'); p.px(X + 21, gy - 17, '#ffd75a'); anim.push({ t: 'candle', x: X + 21, y: gy - 20 });      // candle
+  p.rect(X + 24, gy - 13, 2, 2, '#7a0e1e');                                                                                           // ink
+}
+function lectern(p, X, gy) {
+  p.rect(X + 4, gy - 3, 10, 3, S.lo); p.rect(X + 8, gy - 16, 3, 13, S.base); p.tri(X + 1, gy - 20, X + 18, gy - 20, X + 9, gy - 15, S.hi); p.rect(X + 2, gy - 21, 15, 2, '#cfbf9a'); p.px(X + 9, gy - 21, '#7a0e1e');
+}
+function lightshaft(p, X, top, w, h) {
+  const g = p.g;
+  for (let i = 0; i < h; i++) { const a = 0.07 * (1 - i / h); g.fillStyle = `rgba(190,60,80,${a})`; g.fillRect(X + i * 0.3, top + i * TILE * 0.5, w * TILE * (0.7 + i / h * 0.6), TILE * 0.5 + 1); }
+}
+
 export function renderHollowDecor(level, canvas) {
   const W = level.width, H = level.height;
   const c = canvas || makeCanvas(W, H);
   const p = new Pix(W, H); p.canvas = c; p.g = c.getContext('2d'); p.g.imageSmoothingEnabled = false; p.g.clearRect(0, 0, W, H);
   const rng = artRng(2024), anim = [];
   // landmark pieces first (they sit furthest back), then ordinary furniture
-  const order = { colossus: 0, giantface: 0, throne: 1, arch: 1, column: 2 };
+  const order = { colossus: 0, giantface: 0, lightshaft: 0, bookwall: 1, throne: 1, arch: 1, column: 2 };
   const list = [...level.decor].sort((a, b) => (order[a.t] ?? 3) - (order[b.t] ?? 3));
   for (const d of list) {
     const X = d.x * TILE, gy = d.y * TILE;
@@ -177,6 +227,11 @@ export function renderHollowDecor(level, canvas) {
       case 'colossus': colossus(p, X, gy, anim); break;
       case 'giantface': giantface(p, X, gy, d.w || 10, anim); break;
       case 'throne': throne(p, X, gy, anim); break;
+      case 'kingstatue': kingstatue(p, X, gy, d.v || 0); break;
+      case 'bookwall': bookwall(p, X, gy, d.w || 5, d.h || 6, rng); break;
+      case 'desk': desk(p, X, gy, anim); break;
+      case 'lectern': lectern(p, X, gy); break;
+      case 'lightshaft': lightshaft(p, X, gy, d.w || 4, d.h || 10); break;
       default: break;
     }
   }
@@ -206,6 +261,15 @@ export function renderHollowForeground(level, canvas) {
         p.tri(x + 2, y - 1, x + 9, y - 1, x + 5, y + 8 + ((rng() * 6) | 0), ink); if (rng() < 0.4) p.px(x + 5, y + 6, '#7a0e1e');
       }
     }
+  }
+  // drowned chambers: a translucent crimson flood over the lower hall, brighter at the surface
+  for (const d of level.decor) {
+    if (d.t !== 'water') continue;
+    const X = d.x * TILE, top = d.y * TILE, Wd = (d.w || 10) * TILE, Hd = (d.h || 4) * TILE, g = p.g;
+    for (let y = 0; y < Hd; y += 2) { g.fillStyle = `rgba(${96 - y * 0.2 | 0},12,34,${0.30 + Math.min(0.28, y / Hd * 0.3)})`; g.fillRect(X, top + y, Wd, 2); }
+    g.fillStyle = 'rgba(255,120,130,0.35)'; g.fillRect(X, top, Wd, 1);
+    const wr = artRng(d.x * 7 + 3);
+    for (let i = 0; i < Wd / 10; i++) { g.fillStyle = 'rgba(255,150,160,0.25)'; g.fillRect(X + ((wr() * Wd) | 0), top + 2 + ((wr() * 5) | 0), 5 + ((wr() * 6) | 0), 1); }
   }
   return c;
 }

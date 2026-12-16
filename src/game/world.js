@@ -1,7 +1,7 @@
 // World: owns all gameplay entities and runs one fixed simulation step per update(dt).
 // Pure logic (no DOM): the same class drives the browser game and the Node bots/tests.
 import { makeRng, rectsOverlap, clamp, TILE } from '../core/util.js';
-import { buildLevel, setGate, breakWall } from './level.js';
+import { buildLevel, setGate, setMiniGate, breakWall } from './level.js';
 import { Camera } from './camera.js';
 import { Player } from './player.js';
 import { createEnemy } from './enemies.js';
@@ -63,6 +63,24 @@ export class World {
     for (const p of this.pickups) if (this.takenPickups.has(p.id) && p.type !== 'relic') p.taken = true;
     for (const p of this.pickups) if (p.type === 'fragment' && this.save.fragments.includes(p.id)) p.taken = true;
     for (const p of this.pickups) if (p.type === 'vessel' && (this.save.vessels || []).includes(p.id)) p.taken = true;   // vessels are permanent   // lore fragments are permanent
+    this.refreshMiniGate();
+  }
+
+  /** The miniboss gate stays shut while the miniboss lives; if it is already dead (and its relic not yet claimed) the relic is placed again. */
+  refreshMiniGate() {
+    const m = this.enemies.find((e) => e.isMini);
+    if (!m || !this.level.miniGate) return;
+    setMiniGate(this.level, m.alive);
+    if (!m.alive && !this.save.link && !this.pickups.some((p) => p.id === 'miniReward')) this.dropMiniReward(m);
+  }
+  dropMiniReward(m) {
+    this.pickups.push({ id: 'miniReward', type: 'wardenLink', x: m.cx - 7, y: m.y + m.h - 22, w: 14, h: 14, vx: 0, vy: 0, t: 0, taken: false, grounded: true, drop: false });
+  }
+  onMiniDefeated(m) {
+    this.save.miniDefeated = true;
+    setMiniGate(this.level, false); this.audio.play('gate');
+    if (!this.save.link) this.dropMiniReward(m);
+    this.emit('miniDefeated');
   }
 
   emit(name, data) {
@@ -72,7 +90,7 @@ export class World {
   }
 
   /** Healing flask capacity: 2 at the start, +1 for the Regent's Seal, +1 for the Smith's Ember. */
-  get maxFlasks() { return (this.data.player.flask?.base ?? 2) + (this.save.sigil ? 1 : 0) + (this.save.ember ? 1 : 0); }
+  get maxFlasks() { return (this.data.player.flask?.base ?? 2) + (this.save.sigil ? 1 : 0) + (this.save.ember ? 1 : 0) + (this.save.link ? 1 : 0); }
 
   hitstop(t) { this.hitstopT = Math.max(this.hitstopT, t); }
 
@@ -125,6 +143,7 @@ export class World {
     for (const p of this.pickups) if (p.drop) p.taken = true;
     this.pickups = this.pickups.filter((p) => !p.drop);
     this.mode = 'play'; this.deadT = 0;
+    this.refreshMiniGate();
     this.placePlayerAtCheckpoint();
     this.player.iframes = 1.0;
     this.emit('respawn');
@@ -192,6 +211,11 @@ export class World {
         if (!this.save.vessels.includes(p.id)) { this.save.vessels.push(p.id); pl.maxHp += 10; this.save.hpBonus = (this.save.hpBonus || 0) + 10; }
         pl.hp = pl.maxHp; this.audio.play('relic', { vol: 0.8 }); this.fx.sparkBurst(p.x, p.y, 26, '#9ad8ff', 110); this.fx.screenFlash('#9ad8ff', 0.2, 0.25);
         this.emit('vessel'); break;
+      }
+      case 'wardenLink': {   // the Chainwarden's relic: +1 healing flask, for good
+        if (!this.save.link) { this.save.link = true; this.fx.sparkBurst(p.x, p.y, 36, '#cfcbd8', 140); }
+        pl.flasks = this.maxFlasks; this.audio.play('relic'); this.fx.screenFlash('#cfcbd8', 0.3, 0.3);
+        this.emit('linkGet'); break;
       }
       case 'smithEmber': {
         if (!this.save.ember) { pl.maxHp += 10; this.save.hpBonus = (this.save.hpBonus || 0) + 10; }   // only ever added once

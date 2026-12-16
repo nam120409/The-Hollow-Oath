@@ -320,7 +320,7 @@ export function regentFrame(b, time) {
     case 'dying': return { key: `${k}.dying`, idx: Math.min(3, Math.floor(b.dyingT / 0.95)) };
     case 'dead': return { key: `${k}.dying`, idx: 3 };
     case 'windup':
-      if (m) { if (m.name === 'veil') return pick('idle', 0); const w = b.def.attacks[m.name].windup * (b.phase === 2 ? 0.9 : 1); return pick('castWind', prog(m.t, w, 3)); }
+      if (m) { if (m.name === 'veil' || (m.name === 'cross' && m.phase !== 'cast')) return pick('idle', 0); const w = b.def.attacks[m.name].windup * (b.phase === 2 ? 0.9 : 1); return pick('castWind', prog(m.t, w, 3)); }
       return pick((atk ? atk.name : 'thrust') + 'Wind', atk ? prog(atk.t, atk.def.windup, 3) : 0);
     case 'attack':
       if (m) return pick('cast', m.t < 0.15 ? 0 : 1);

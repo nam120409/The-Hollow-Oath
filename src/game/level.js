@@ -40,9 +40,10 @@ export function buildLevel(data) {
   const gate = data.gate
     ? { id: data.gate.id, tiles: data.gate.r, closed: false, anim: 0 }
     : null;
+  const miniGate = data.miniGate ? { id: data.miniGate.id, tiles: data.miniGate.r, closed: false, anim: 0 } : null;
   const px = (t) => t * TILE;
   return {
-    data, tm, breakables, gate, secretIdx,
+    data, tm, breakables, gate, miniGate, secretIdx,
     width: data.width * TILE, height: data.height * TILE,
     start: { x: px(data.playerStart.x) + 3, y: px(data.playerStart.y) - 24 },
     checkpoints: data.checkpoints.map((c, i) => ({ ...c, index: i, px: px(c.x) + 8, py: px(c.y), lit: false, litT: 0 })),
@@ -57,6 +58,13 @@ export function setGate(level, closed) {
   if (!level.gate) return;
   const [x, y, w, h] = level.gate.tiles;
   level.gate.closed = closed;
+  for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) level.tm.set(i, j, closed ? TT.GATE : TT.EMPTY, THEME.brick);
+}
+
+export function setMiniGate(level, closed) {
+  const g = level.miniGate; if (!g) return;
+  const [x, y, w, h] = g.tiles;
+  g.closed = closed;
   for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) level.tm.set(i, j, closed ? TT.GATE : TT.EMPTY, THEME.brick);
 }
 

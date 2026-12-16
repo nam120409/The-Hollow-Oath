@@ -7,6 +7,7 @@ import { buildTileset, renderTileLayer, renderDecor, buildParallax, buildFog, bu
 import { Ambient } from './particles.js';
 import { hollowEnemyFrame, regentFrame } from './sprites_hollow.js';
 import { sanctuaryEnemyFrame, kingFrame } from './sprites_sanctuary.js';
+import { wardenFrame } from './sprites_warden.js';
 import { smithFrame, foundryEnemyFrame, recolorDeep } from './sprites_foundry.js';
 import { buildSanctuaryTileset, renderSanctuaryDecor, renderSanctuaryForeground, buildSanctuaryParallax } from './world_art_sanctuary.js';
 import { buildHollowTileset, renderHollowDecor, renderHollowForeground, buildHollowParallax } from './world_art_hollow.js';
@@ -469,6 +470,7 @@ export class Renderer {
 
   // enemy sprite selection ------------------------------------------------------------------
   enemyFrame(e) {
+    if (e.type === 'chainwarden') return wardenFrame(e, this.t);
     if (e.type === 'forgehand' || e.type === 'slagbrute') return foundryEnemyFrame(e, this.t);
     if (SANCTUM_ENEMIES.has(e.type)) return sanctuaryEnemyFrame(e, this.t);
     if (HOLLOW_ENEMIES.has(e.type)) return hollowEnemyFrame(e, this.t);

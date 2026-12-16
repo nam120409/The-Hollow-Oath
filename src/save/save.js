@@ -11,7 +11,7 @@ export const DEFAULTS = () => ({
     vessels: [], // permanent health vessels found (ids)
     tutorial: [], // tutorial panels already read, keys like "1:3" (stage:prompt index)
     // Stage 02 progress (additive: older saves simply get these defaults)
-    stage2: { unlocked: false, bossDefeated: false, sigil: false, fragments: [], lore: [], clears: 0, bestTime: null },
+    stage2: { unlocked: false, bossDefeated: false, sigil: false, link: false, miniDefeated: false, fragments: [], lore: [], clears: 0, bestTime: null },
     // Stage 03 progress (additive). `ended` = the ending has been seen (game completed).
     stage3: { unlocked: false, bossDefeated: false, crown: false, ended: false, fragments: [], lore: [], clears: 0, bestTime: null },
     // The Foundry (internal stage 4, played between the Hollow and the Sanctuary). Additive: older saves get these defaults.
@@ -43,7 +43,7 @@ export function sanitize(raw) {
   d.meta.clears = num(m.clears, 0, 9999, 0) | 0; d.meta.deaths = num(m.deaths, 0, 99999, 0) | 0; d.meta.kills = num(m.kills, 0, 99999, 0) | 0;
   const s2 = m.stage2 || {};
   d.meta.stage2 = {
-    unlocked: s2.unlocked === true || d.meta.bossDefeated, bossDefeated: s2.bossDefeated === true, sigil: s2.sigil === true,
+    unlocked: s2.unlocked === true || d.meta.bossDefeated, bossDefeated: s2.bossDefeated === true, sigil: s2.sigil === true, link: s2.link === true, miniDefeated: s2.miniDefeated === true,
     fragments: ids(s2.fragments), lore: Array.isArray(s2.lore) ? s2.lore.filter((x) => Number.isInteger(x) && x >= 0 && x < 64).slice(0, 64) : [],
     clears: num(s2.clears, 0, 9999, 0) | 0, bestTime: typeof s2.bestTime === 'number' && s2.bestTime > 0 ? s2.bestTime : null,
   };
@@ -119,6 +119,8 @@ export class SaveStore {
     for (const id of world.save.fragments || []) if (!s2.fragments.includes(id)) s2.fragments.push(id);
     for (const i of world.loreSeen || []) if (!s2.lore.includes(i)) s2.lore.push(i);
     if (world.save.sigil) s2.sigil = true;
+    if (world.save.link) s2.link = true;
+    if (world.save.miniDefeated) s2.miniDefeated = true;
     if (world.save.bossDefeated) s2.bossDefeated = true;
   }
   /** Fold Stage 03 discoveries (fragments, lore, crown, boss) into permanent progress. Other stages leave it untouched. */

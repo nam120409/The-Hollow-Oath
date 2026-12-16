@@ -6,7 +6,8 @@ import { approach, sign, clamp, TILE } from '../core/util.js';
 import { Enemy, MeleeEnemy } from './enemies.js';
 import { Zone } from './projectiles.js';
 
-export const HOLLOW_TYPES = new Set(['penitent', 'gargoyle', 'bulwark']);
+import { Chainwarden } from './miniboss_warden.js';
+export const HOLLOW_TYPES = new Set(['penitent', 'gargoyle', 'bulwark', 'chainwarden']);
 
 // ======================================================================= ASHEN PENITENT
 export class Penitent extends MeleeEnemy {
@@ -158,6 +159,7 @@ export function createHollowEnemy(world, spawn, index) {
     case 'penitent': return new Penitent(world, 'penitent', spawn, index);
     case 'gargoyle': return new Gargoyle(world, 'gargoyle', spawn, index);
     case 'bulwark': return new Bulwark(world, 'bulwark', spawn, index);
+    case 'chainwarden': return new Chainwarden(world, 'chainwarden', spawn, index);
     default: throw new Error('Unknown hollow enemy type ' + spawn.type);
   }
 }

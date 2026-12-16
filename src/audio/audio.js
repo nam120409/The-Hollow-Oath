@@ -351,6 +351,7 @@ const SFX = {
   bossSlam: (a, v) => { a.osc('sine', 110, 28, 0.7, 0.55 * v, 0, { wet: 0.4 }); a.noise(0.5, 'lowpass', 1500, 60, 0.4 * v); a.bell(82, 1.8, 0.1 * v); a.noise(0.12, 'highpass', 3500, 1500, 0.12 * v); },
   bossLeap: (a, v) => { a.noise(0.3, 'bandpass', 300, 1200, 0.16 * v, 0, { a: 0.05 }); a.osc('sawtooth', 70, 140, 0.3, 0.08 * v, 0, { lp: 400 }); },
   bossRoar: (a, v) => { a.osc('sawtooth', 62, 48, 2.2, 0.2 * v, 0, { lp: 380, a: 0.4, wet: 0.5 }); a.osc('sawtooth', 65, 50, 2.2, 0.18 * v, 0, { lp: 380, a: 0.4 }); a.noise(2, 'bandpass', 220, 340, 0.12 * v, 0, { a: 0.5, q: 0.5 }); },
+  veilTear: (a, v) => { a.noise(0.9, 'bandpass', 5200, 700, 0.2 * v, 0, { q: 1.2 }); a.noise(0.4, 'highpass', 7000, 2400, 0.16 * v, 0.05); a.osc('sawtooth', 311, 233, 0.9, 0.09 * v, 0, { lp: 1400, wet: 0.5 }); a.osc('sawtooth', 330, 220, 0.9, 0.08 * v, 0.03, { lp: 1400 }); a.bell(147, 3, 0.14 * v, 0.2); },
   bossRecoil: (a, v) => { a.noise(0.25, 'lowpass', 1200, 200, 0.2 * v); a.osc('sawtooth', 120, 60, 0.3, 0.1 * v, 0, { lp: 500 }); a.bell(330, 0.6, 0.08 * v); },
   bossStagger: (a, v) => { a.bell(262, 1.6, 0.16 * v); a.bell(392, 1.2, 0.08 * v); a.osc('sine', 80, 35, 0.6, 0.35 * v); a.noise(0.4, 'lowpass', 1000, 100, 0.2 * v); },
   bossPhase: (a, v) => { a.noise(0.6, 'highpass', 3000, 8000, 0.18 * v); a.bell(196, 4, 0.22 * v); a.bell(185, 4, 0.18 * v, 0.02); a.osc('sawtooth', 50, 30, 1.6, 0.16 * v, 0, { lp: 300, a: 0.1 }); },
