@@ -14,6 +14,14 @@ export const Combat = {
     if (exposed) dmg *= 1.5;
     else if (e.def.hitMul && e.state !== 'recover') dmg *= e.def.hitMul; // the Bellkeeper only truly bleeds when open
 
+    // Greed: three unbroken hits in under 1.6 s and a normal foe (never a boss) stops flinching and answers with a snap attack.
+    let resolved = false;
+    if (!e.isBoss && !exposed && e.def.greedy !== false) {
+      const now = world.time;
+      e.greedN = now - (e.greedT ?? -9) < 1.6 ? (e.greedN || 0) + 1 : 1; e.greedT = now;
+      if (e.greedN >= 3) { e.greedN = 0; e.greedT = -9; resolved = true; }
+    }
+
     let armorHit = false, armorBroke = false;
     if (e.armor > 0) {
       armorHit = true;
@@ -40,6 +48,7 @@ export const Combat = {
     world.camera.kick(h.dirX * (h.shake || 0.1) * 6, 0);
 
     if (e.hp <= 0) { e.die(h); return true; }
+    if (resolved && !armorBroke && !e.poiseBroken && e.resolve) { e.resolve(h); return true; }
     e.onHit(h, { armorHit, armorBroke, exposed });
     return true;
   },
@@ -82,7 +91,8 @@ export const Combat = {
     world.audio.play('block');
     world.camera.addTrauma(0.2);
     world.hitstop(world.data.player.feel.blockHitstop);
-    p.onBlockedHit();
+    const broke = p.addPosture(Math.round(atk.dmg * (world.data.player.posture ? world.data.player.posture.blockMul : 0)));
+    if (!broke) p.onBlockedHit();
     p.vx = -sign(atk.dirX || p.facing) * -60 * (atk.knock ? clamp(atk.knock / 150, 0.5, 1.5) : 1);
     if (atk.proj) atk.proj.destroy(world);
     if (atk.src && atk.src.onBlocked) atk.src.onBlocked(atk);
@@ -95,6 +105,8 @@ export const Combat = {
     let dmg = atk.dmg;
     // In Oathbreaker mode the executioner endures a little more.
     if (p.oathOn) dmg *= 0.85;
+    if (p.vulnT > 0) dmg *= world.data.player.posture ? world.data.player.posture.vulnMul : 1;   // guard broken or just out of a drink: you eat extra
+    if (p.state === 'drink') { dmg *= 1.25; p.vulnT = Math.max(p.vulnT, 0.3); }              // a sip leaves the throat bare
     dmg = Math.max(1, Math.round(dmg));
     p.hp -= dmg;
     p.onDamaged(atk.dirX || -p.facing, atk.knock || 100);

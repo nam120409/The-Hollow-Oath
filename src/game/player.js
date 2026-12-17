@@ -39,6 +39,7 @@ export class Player {
     this.castT = 0; this.castFired = false; this.boltCd = 0;
     this.soul = d.soul.max; this.soulFrac = 0;
     this.flasks = this.world.maxFlasks; this.drinkT = 0;
+    this.posture = 0; this.postureT = 0; this.vulnT = 0;   // Sekiro-style guard meter: blocking fills it, a full meter breaks the guard
     this.specialCd = 0; this.swapCd = 0;
     this.hurtT = 0; this.deadT = 0;
     this.oath = 0; this.oathOn = false; this.oathT = 0; this.oathFlash = 0;
@@ -81,6 +82,7 @@ export class Player {
     this.stateT += dt;
     this.flash = Math.max(0, this.flash - dt);
     this.iframes = Math.max(0, this.iframes - dt);
+    this.tickPosture(dt);
     this.dashInvuln = Math.max(0, this.dashInvuln - dt);
     this.dashCd = Math.max(0, this.dashCd - dt);
     this.attackCd = Math.max(0, this.attackCd - dt);
@@ -525,6 +527,7 @@ export class Player {
     this.counterT = this.d.parry.counterWindow;
     this.parryCd = 0;
     this.addOath(this.d.oath.perParry);
+    this.relievePosture(this.d.posture ? this.d.posture.parryRelief : 0);
     this.iframes = Math.max(this.iframes, 0.25);
   }
   /** A non-perfect block landed: the guard did its job, so it is not punished with the full recovery. */
@@ -535,9 +538,10 @@ export class Player {
   }
 
   // ------------------------------------------------------------------ CAST (ranged)
-  /** Healing flask: a short committed drink (slow walk). Hit during it and the charge is NOT spent. Dash or parry cancels it. */
+  /** Healing flask: a slow, committed drink. The charge is spent on the first sip; being hit mid-drink wastes it. Nothing cancels it. */
   startDrink() {
     this.atk = null; this.charge = null; this.parry = null;
+    this.flasks--;   // Soulslike: the flask is spent the moment you raise it. A hit during the drink wastes it.
     this.setState('drink'); this.drinkT = 0; this.drinkDone = false; this.lastActionT = 0;
     this.world.audio.play('windup', { vol: 0.25 });
   }
@@ -548,14 +552,14 @@ export class Player {
     this.horizontal(dt, ax, this.d.runSpeed * f.walk, this.d.accel, this.d.airAccel, this.d.decel, this.d.airDecel);
     this.gravityStep(dt); this.moveBody(dt);
     if (!this.drinkDone && this.drinkT >= f.time) {
-      this.drinkDone = true; this.flasks--;
+      this.drinkDone = true;
       const h = this.heal(f.heal);
       w.audio.play('heal'); w.fx.sparkBurst(this.cx, this.cy, 14, '#d42a3c', 70); w.fx.number(this.cx, this.y - 8, '+' + Math.round(h), '#ff7a6a');
       w.emit('flask');
     }
-    if (this.parryCd <= 0 && inp.consume('parry', B.parry)) return this.startParry();
-    if (this.dashCd <= 0 && (this.grounded || this.airDashes > 0) && inp.consume('dash', B.dash)) return this.startDash(ax);
-    if (this.drinkT >= f.time + 0.12) this.setState('normal');
+    // committed: no parry or dash out of a drink (it used to cancel for free). The tail is a vulnerable recovery.
+    void B;
+    if (this.drinkT >= f.time + (f.tail ?? 0.2)) this.setState('normal');
   }
 
   startCast() {
@@ -595,6 +599,33 @@ export class Player {
     this.weaponId = other; this.swapCd = this.d.swapCooldown; this.comboIdx = 0;
     this.world.audio.play('swap'); this.world.emit('weaponSwap', other);
     this.world.fx.sparkBurst(this.cx, this.cy - 4, 8, '#ffd75a', 60);
+  }
+
+  // ------------------------------------------------------------------ POSTURE (guard meter)
+  tickPosture(dt) {
+    const k = this.d.posture; if (!k) return;
+    if (this.vulnT > 0) this.vulnT -= dt;
+    if (this.postureT > 0) this.postureT -= dt;
+    else if (this.posture > 0 && this.state !== 'parry') this.posture = Math.max(0, this.posture - k.regen * dt);
+  }
+  /** A non-perfect block lands: the guard fills. Returns true if it broke. */
+  addPosture(n) {
+    const k = this.d.posture; if (!k) return false;
+    this.posture += n; this.postureT = k.regenDelay;
+    if (this.posture < k.max) return false;
+    this.posture = 0; this.guardBreak();
+    return true;
+  }
+  /** Perfect parries bleed posture off: the reward for the risky play. */
+  relievePosture(n) { if (this.d.posture) this.posture = Math.max(0, this.posture - n); }
+  guardBreak() {
+    const k = this.d.posture, w = this.world;
+    this.atk = null; this.parry = null; this.charge = null;
+    this.setState('hurt'); this.hurtT = k.breakStun; this.vulnT = k.breakStun + k.vulnerable;
+    this.vx = -this.facing * 90; this.vy = -60; this.grounded = false;
+    w.audio.play('armorBreak'); w.camera.addTrauma(0.6); w.hitstop(0.1);
+    w.fx.sparkBurst(this.cx, this.cy, 14, '#cfcbd8', 100); w.fx.number(this.cx, this.y - 8, 'GUARD BROKEN', '#ff7a6a');
+    w.emit('guardBroken');
   }
 
   // ------------------------------------------------------------------ HURT / DEATH

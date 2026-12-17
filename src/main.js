@@ -46,7 +46,8 @@ async function boot() {
   ctx.fillStyle = '#050407'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   resize(); window.addEventListener('resize', resize);
 
-  const [data, stage, stage2, stage3, sanct, stage4, foundry] = await Promise.all([loadJSON('data/game.json'), loadJSON('data/stage01.json'), loadJSON('data/stage02.json'), loadJSON('data/stage03.json'), loadJSON('data/sanctuary.json'), loadJSON('data/stage04.json'), loadJSON('data/foundry.json')]);
+  const [data, stage, stage2, stage3, sanct, stage4, foundry, journey] = await Promise.all([loadJSON('data/game.json'), loadJSON('data/stage01.json'), loadJSON('data/stage02.json'), loadJSON('data/stage03.json'), loadJSON('data/sanctuary.json'), loadJSON('data/stage04.json'), loadJSON('data/foundry.json'), loadJSON('data/journey.json')]);
+  data.journey = journey;   // play order, per-region names/boss text keys, portal lore
   Object.assign(data.enemies, sanct.enemies); data.king = sanct.king; Object.assign(data.text, sanct.text);
   Object.assign(data.enemies, foundry.enemies); data.smith = foundry.smith; Object.assign(data.text, foundry.text);   // the Foundry (play-order stage 03, internal stage 4)   // Stage 03 data is merged over the shared data
   const qa = new URLSearchParams(location.search).has('qa');

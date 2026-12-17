@@ -45,7 +45,8 @@ export class App {
     this.ui.onEvent(name, data);
     const w = this.world;
     switch (name) {
-      case 'checkpoint': this.save.checkpointRun(w); break;
+      case 'checkpoint': case 'rest': this.save.checkpointRun(w); break;   // a lit flame or a rest is the save point
+      case 'portalEnter': this.handlePortal(w); break;
       case 'relic': case 'weapon': case 'fragment': case 'sigil': case 'crown': case 'emberGet': case 'linkGet': case 'miniDefeated': case 'vessel': case 'lore': case 'rewardDropped': this.save.commitMeta(w); break;   // rewardDropped = boss down: saved before the reward is even touched
       case 'tutorial': this.save.commitTutorial(w); break;
       case 'deathScreen': this.audio.play('deathSting'); break;
@@ -55,26 +56,35 @@ export class App {
   }
 
   startNew() { this.save.startRun(1); this.makeWorld(null, 1); this.ui.introIdx = 0; this.ui.go('intro'); }
-  /** Stage 01 -> Stage 02: a fresh run in The Hollow. Weapons, the sigil and the Stage 02 discoveries carry over from the save. */
-  enterHollow() {
-    this.save.startRun(2); this.makeWorld(null, 2); this.ui.go('play');
-    this.ui.toast('STAGE 02', '#ff5a4a', 'THE HOLLOW', 3);
-    this.ui.subtitle(this.data.text.hollowIntro, 5.2, 'THE HOLLOW');
+  /** Start a fresh run in a region (internal stage id). Weapons, relics, vessels and discoveries carry over from the save. */
+  enterStage(no) {
+    const R = this.data.journey.regions[no], B = R.boss;
+    this.save.startRun(no); this.makeWorld(null, no); this.ui.go('play');
+    this.ui.toast(R.tag, B.color, R.name, 3);
+    if (R.intro) this.ui.subtitle(this.data.text[R.intro], 5.2, R.name);
   }
-  /** Stage 02 -> Foundry (play-order Stage 03, internal stage 4): a fresh run in The Ashen Foundry. */
-  enterFoundry() {
-    this.save.startRun(4); this.makeWorld(null, 4); this.ui.go('play');
-    this.ui.toast('STAGE 03', '#ff9a3a', 'THE ASHEN FOUNDRY', 3);
-    this.ui.subtitle(this.data.text.foundryIntro, 5.2, 'THE ASHEN FOUNDRY');
-  }
-  /** Foundry -> Last Sanctuary (play-order Stage 04, internal stage 3): a fresh run. Weapons, sigil and earlier discoveries carry over from the save. */
-  enterSanctuary() {
-    this.save.startRun(3); this.makeWorld(null, 3); this.ui.go('play');
-    this.ui.toast('STAGE 04', '#fff1c8', 'THE LAST SANCTUARY', 3);
-    this.ui.subtitle(this.data.text.sanctumIntro, 5.2, 'THE LAST SANCTUARY');
+  enterHollow() { this.enterStage(2); }
+  enterFoundry() { this.enterStage(4); }
+  enterSanctuary() { this.enterStage(3); }
+  /** The player stepped into a portal: bank the region, show the portal's story card, then enter the next region (cmd 'portalDone'). */
+  handlePortal(w) {
+    const J = this.data.journey, no = w.stageNo, pj = J.portals[no];
+    if (!pj) return;
+    const kind = w.portal && w.portal.kind, color = kind === 'drowned' ? '#ff5a4a' : kind === 'slag' ? '#ff9a3a' : kind === 'frost' ? '#9ad8ff' : '#ffd75a';
+    this.save.completeRun(w);
+    this.save.startRun(pj.to);   // Continue resumes at the start of the next region even if the tab closes mid-transition
+    this.nextStage = pj.to;
+    this.audio.play('gate'); this.audio.setDuck(0.5);
+    this.ui.startPortal({ name: pj.name, lore: pj.lore, to: pj.to, toName: J.regions[pj.to].name, color });
   }
   /** The ending is over (or skipped): the game counts as completed, back to a fresh title screen. */
   finishEnding() { this.save.markEnded(); this.toMenu(); }
+  /** Konami code on the title screen: developer mode. Unlocks everything and persists in the save. */
+  devUnlock() {
+    const ids = (no, type) => ((this.stages[no] && this.stages[no].pickups) || []).filter((q) => q.type === type).map((q) => q.id).filter(Boolean);
+    this.save.unlockAll({ vessels: [1, 2, 3, 4].flatMap((n) => ids(n, 'vessel')), frag2: [...ids(1, 'fragment'), ...ids(2, 'fragment')], frag3: ids(3, 'fragment'), frag4: ids(4, 'fragment') });
+    this.audio.play('relic'); this.ui.devFlash = 4;
+  }
   continueRun() { this.makeWorld(this.save.run); this.ui.go('play'); this.ui.toast('CONTINUE', '#cfcbd8', '', 1.4); }
   beginPlay() { this.ui.go('play'); }
   toMenu() { this.makeWorld(null, 1); this.ui.go('title'); }
@@ -84,6 +94,9 @@ export class App {
     if (cmd !== 'menu') this.audio.setDuck(1);
     switch (cmd) {
       case 'new': this.startNew(); break;
+      case 'portalDone': this.audio.setDuck(1); this.enterStage(this.nextStage || 2); break;
+      case 'devUnlock': this.devUnlock(); break;
+      case 'devGod': this.godMode = !this.godMode; this.ui.godMode = this.godMode; this.audio.play('uiSelect'); break;
       case 'enterHollow': this.enterHollow(); break;
       case 'enterFoundry': this.enterFoundry(); break;
       case 'enterSanctuary': this.enterSanctuary(); break;
@@ -145,6 +158,7 @@ export class App {
     let want = this.lastMusic || 'menu';
     if (ui.screen === 'title' || ui.screen === 'intro' || (ui.screen === 'settings' && ui.prev === 'title') || (ui.screen === 'victory' && world.stageNo !== 3)) want = 'menu';
     else if (ui.screen === 'ending') want = 'ending';
+    else if (ui.screen === 'portal') want = 'none';
     else if (ui.screen === 'victory') want = 'none';
     else if (ui.screen === 'play' || ui.screen === 'dead' || ui.screen === 'pause' || ui.screen === 'settings' || ui.screen === 'tutorial') {
       want = home;
@@ -162,9 +176,9 @@ export class App {
   render(alpha, frameDt, fps) {
     const { ctx, ui, world } = this;
     ui.fps += (fps - ui.fps) * 0.1;
-    if (ui.screen === 'intro' || ui.screen === 'ending') { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
+    if (ui.screen === 'intro' || ui.screen === 'ending' || ui.screen === 'portal') { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
     else this.renderer.draw(ctx, world, alpha, frameDt);
-    if (ui.screen !== 'title' && ui.screen !== 'intro' && ui.screen !== 'ending' && !(ui.screen === 'settings' && ui.prev === 'title')) ui.drawHUD(ctx, world, frameDt);
+    if (ui.screen !== 'title' && ui.screen !== 'intro' && ui.screen !== 'ending' && ui.screen !== 'portal' && !(ui.screen === 'settings' && ui.prev === 'title')) ui.drawHUD(ctx, world, frameDt);
     ui.drawScreen(ctx, world);
   }
 

@@ -22,12 +22,12 @@
   "dash": {
    "speed": 300,
    "time": 0.16,
-   "cooldown": 0.36,
-   "iframes": 0.14,
+   "cooldown": 0.5,
+   "iframes": 0.11,
    "airDashes": 1
   },
   "hurtStun": 0.3,
-  "iframes": 0.9,
+  "iframes": 0.6,
   "knockSpeed": 150,
   "inputBuffer": {
    "parry": 0.14,
@@ -39,14 +39,14 @@
   "parry": {
    "perfect": 0.14,
    "block": 0.3,
-   "recovery": 0.26,
-   "cooldown": 0.34,
+   "recovery": 0.4,
+   "cooldown": 0.5,
    "blockReduce": 0.5,
    "counterWindow": 0.8,
    "blockRecover": 0.16,
    "successRecover": 0.12,
-   "whiffDashAt": 0.35,
-   "whiffAttackAt": 0.6,
+   "whiffDashAt": 9,
+   "whiffAttackAt": 9,
    "counterStartMul": 0.6
   },
   "feel": {
@@ -90,9 +90,20 @@
   "pace": 1.18,
   "flask": {
    "base": 2,
-   "heal": 45,
-   "time": 0.55,
-   "walk": 0.35
+   "heal": 40,
+   "time": 0.85,
+   "walk": 0.2,
+   "tail": 0.2
+  },
+  "posture": {
+   "max": 100,
+   "regen": 22,
+   "regenDelay": 1.4,
+   "blockMul": 2.4,
+   "parryRelief": 30,
+   "breakStun": 0.8,
+   "vulnerable": 1.0,
+   "vulnMul": 1.5
   }
  },
  "weapons": {
@@ -103,7 +114,7 @@
     {
      "startup": 0.07,
      "active": 0.07,
-     "recover": 0.17,
+     "recover": 0.196,
      "link": 0.07,
      "dmg": 10,
      "reach": 28,
@@ -119,7 +130,7 @@
     {
      "startup": 0.06,
      "active": 0.07,
-     "recover": 0.17,
+     "recover": 0.196,
      "link": 0.07,
      "dmg": 11,
      "reach": 30,
@@ -135,7 +146,7 @@
     {
      "startup": 0.1,
      "active": 0.09,
-     "recover": 0.3,
+     "recover": 0.345,
      "link": 0.2,
      "dmg": 18,
      "reach": 36,
@@ -156,7 +167,7 @@
     "chargeMax": 0.75,
     "startup": 0.05,
     "active": 0.1,
-    "recover": 0.44,
+    "recover": 0.528,
     "dmgMin": 22,
     "dmgMax": 42,
     "reach": 40,
@@ -218,8 +229,8 @@
    },
    "parry": {
     "perfect": 0.14,
-    "recovery": 0.26,
-    "cooldown": 0.34
+    "recovery": 0.4,
+    "cooldown": 0.5
    },
    "speed": 1.0
   },
@@ -230,7 +241,7 @@
     {
      "startup": 0.2,
      "active": 0.1,
-     "recover": 0.32,
+     "recover": 0.368,
      "link": 0.16,
      "dmg": 24,
      "reach": 36,
@@ -247,7 +258,7 @@
     {
      "startup": 0.26,
      "active": 0.11,
-     "recover": 0.5,
+     "recover": 0.575,
      "link": 0.3,
      "dmg": 34,
      "reach": 42,
@@ -269,7 +280,7 @@
     "chargeMax": 0.9,
     "startup": 0.1,
     "active": 0.12,
-    "recover": 0.6,
+    "recover": 0.72,
     "dmgMin": 45,
     "dmgMax": 78,
     "reach": 44,
@@ -335,8 +346,8 @@
    },
    "parry": {
     "perfect": 0.11,
-    "recovery": 0.4,
-    "cooldown": 0.46
+    "recovery": 0.54,
+    "cooldown": 0.62
    },
    "speed": 0.8
   }
@@ -919,6 +930,7 @@
    "SEVEN KINGS SWORE AN OATH.",
    "EVERY LIVING SOUL BECAME THE SEAL.",
    "THE SEAL NOW CRACKS.",
+   "THE KINGDOMS WERE FOLDED APART, EACH BEHIND ITS OWN DOOR.",
    "YOU WAKE WITH A BLACK MARK ON YOUR HAND.",
    "YOU REMEMBER THE AXE. YOU REMEMBER THE KINGS.",
    "WALK. THE BELL IS ALREADY TOLLING."

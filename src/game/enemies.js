@@ -35,6 +35,7 @@ export class Enemy {
     this.patrolDir = 1; this.pauseT = 0; this.lastAtk = null; this.hidden = false;
     this.anim = { name: 'idle', t: 0 }; this.bob = Math.random() * 6;
     this.shakeT = 0; this.hpGhost = d.hp; this.hpGhostT = 0;
+    this.resolveT = 0; this.greedN = 0; this.greedT = -9;
   }
 
   get cx() { return this.x + this.w / 2; }
@@ -87,9 +88,17 @@ export class Enemy {
     this.poise -= n; this.poiseT = 2.5;
     if (this.poise <= 0) this.poiseBroken = true;
   }
+  /** RESOLVE (anti-greed): the foe shrugs off the third hit of an unbroken string and snaps an attack back. Telegraph still applies. */
+  resolve(h) {
+    this.alert = true; this.alertT = 8; this.resolveT = 0.7; this.atkCd = 0;
+    if (this.state === 'idle' || this.state === 'patrol' || this.state === 'notice') { this.faceTo(this.world.player.cx); this.enterEngage(); }
+    this.vx += h.dirX * h.knock * 0.04;
+    this.world.fx.sparkBurst(this.cx, this.cy - 6, 8, '#ffd75a', 90); this.world.audio.play('tellParry', { vol: 0.5 });
+  }
   onHit(h, info) {
     const r = this.def.reaction || {};
     this.alert = true; this.alertT = 8;
+    if (this.resolveT > 0 && !info.armorBroke && !this.poiseBroken) return;   // mid-resolve: no flinch
     if (this.state === 'idle' || this.state === 'patrol' || this.state === 'notice') { this.faceTo(this.world.player.cx); this.enterEngage(); }
     if (info.armorBroke || this.poiseBroken) { this.poiseBroken = false; return this.stagger(h.dirX, h.knock); }
     // A wind-up can be broken by a hit hard enough for this enemy type (archers and priests are fragile,
@@ -156,7 +165,7 @@ export class Enemy {
     if (this.hidden) return;
     if (!this.alive) { this.deadT += dt; this.vx = approach(this.vx, 0, 400 * dt); this.physics(dt); return; }
     if (this.poiseT > 0) this.poiseT -= dt; else if (this.poise < this.maxPoise) this.poise = Math.min(this.maxPoise, this.poise + (this.def.poiseRegen || 10) * dt);
-    this.atkCd = Math.max(0, this.atkCd - dt);
+    this.atkCd = Math.max(0, this.atkCd - dt); if (this.resolveT > 0) this.resolveT -= dt;
     this.alertT = Math.max(0, this.alertT - dt); if (this.alertT <= 0) this.alert = false;
     this.think(dt);
     this.physics(dt);

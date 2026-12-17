@@ -170,3 +170,20 @@ Method: dev server on :8123, game loaded with ?qa=1. Menus, settings, ending and
 - Audio never listened to. Miniboss killed fast (about 15 s) by a clean-parry script; balance for humans unknown.
 - Hidden NPC `hidden` flag is just a position. No weapon reward beyond the Warden's Link (flask).
 - sanctuary credits line not renumbered.
+
+
+## 20. Milestone 10 - Soulslike overhaul (NO playtest, NO screenshots, NO browser, NO test suites, per the brief)
+Direction change: portal journey + harsher combat. Design doc: docs/OVERHAUL_PLAN.md. Read it for the full list.
+**Checks actually run:** `node --check` on every edited JS file; JSON parse of every edited data file; one Node import smoke that builds a `World` from stage01/02/04/03 with a stub input (all four construct; portal present on 1/2/4, none on 3); one `buildLevel` ASCII skim of the Foundry hall around the new vents. Nothing else. The game was never launched, rendered or played, so every behaviour below is UNVERIFIED.
+- New: `src/render/portal_art.js` (bell / drowned / slag / frost portals), `data/journey.json`, `docs/OVERHAUL_PLAN.md`.
+- `world.js`: portal entity (wakes after boss reward), `enterPortal`, `afterReward`, `rest()` + new `activateCheckpoint` (first light = free rest, E rests and respawns foes), `updateEmitters`, flask capacity change. `combat.js`: posture on block, guard break, drink/vulnerable damage multiplier, greed counter. `player.js`: posture methods, flask spent at first sip and uncancellable, perfect parry relieves posture. `enemies.js`: `resolve()` anti-greed.
+- `app.js`: `enterStage(no)`, `handlePortal`, `portalDone`, portal screen handling; `main.js` loads `journey.json`; `ui.js`: journey-driven boss text, portal screen, posture bar, new toasts, region menu labels; `renderer.js` draws portals.
+- Data: `game.json` (flask, dash, parry, posture, recoveries, hit i-frames, extra intro line), `stage01.json` (portal, 3 new tutorial panels appended at indices 12-14 so saved panel keys stay valid), `stage02.json` / `stage04.json` (portal; Foundry 5 emitters, flask prompt text), `foundry.json` + `src/game/enemies_foundry.js` (new Foundry enemy code, from a helper that was cut off by the usage limit; reviewed only by `node --check` and an import).
+- Save: no structure change. Old saves and old runs load as before; the Foundry level and checkpoint indices are unchanged.
+- Not done: Region 3 (Winter Muster) and its boss, Foundry art/sprite rebuild, placement of the new Foundry enemies, new music, test/bot updates.
+- Risk to look at first when someone plays: rest prompt vs lore sign overlap, `drawPortal` visuals, posture numbers (blockMul 2.4, max 100), flask now 40 hp / 0.85 s, greed counter feel, Slagbrute using Mourner frames, slag patch colour.
+
+### 20b. Developer mode (Konami code) - code-checked only (`node --check`), never run
+- On the title screen: Up Up Down Down Left Right Left Right B A (arrow keys). `Input.matchCodes` reads a short raw-key history, `UI.update` returns `devUnlock`, `App.devUnlock` calls `SaveStore.unlockAll`.
+- Unlocks and saves (`meta.dev`): every region, the ending, King's Ruin, Sigil, Link, Ember, Crown, all vessels and all lore fragments (ids read from the stage data). Title shows DEV MODE, region shortcuts stay visible even with a run in progress, and a DEV GOD MODE toggle (refills health each step). Erase save data turns it off.
+- Layout: title rows shrink when dev mode adds entries (9-10 px spacing). Not looked at.

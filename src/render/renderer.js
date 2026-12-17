@@ -10,6 +10,7 @@ import { sanctuaryEnemyFrame, kingFrame } from './sprites_sanctuary.js';
 import { wardenFrame } from './sprites_warden.js';
 import { smithFrame, foundryEnemyFrame, recolorDeep } from './sprites_foundry.js';
 import { buildSanctuaryTileset, renderSanctuaryDecor, renderSanctuaryForeground, buildSanctuaryParallax } from './world_art_sanctuary.js';
+import { drawPortal } from './portal_art.js';
 import { buildHollowTileset, renderHollowDecor, renderHollowForeground, buildHollowParallax } from './world_art_hollow.js';
 
 const HOLLOW_ENEMIES = new Set(['penitent', 'gargoyle', 'bulwark']);
@@ -132,6 +133,7 @@ export class Renderer {
     this.drawCheckpoints(ctx, world, cx, cy);
     this.drawPickups(ctx, world, cx, cy);
     this.drawNpcs(ctx, world, cx, cy);
+    if (world.portal) drawPortal(ctx, world.portal, world.portal.px - cx, world.portal.py - cy, this.t);   // the exit: dormant until the boss reward is taken
     this.drawZones(ctx, world, cx, cy);
     for (const e of world.enemies) if (!e.hidden) this.drawEnemy(ctx, e, a, cx, cy, world);
     if (world.boss && !world.boss.hidden) this.drawBoss(ctx, world.boss, a, cx, cy);

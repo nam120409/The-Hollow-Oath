@@ -27,6 +27,10 @@ export class World {
     this.pendingDialogue = null; this.nearNpc = null;
     this.npcs = (stage.npcs || []).map((n) => ({ ...n, px: n.x * TILE + 8, py: n.y * TILE, t: Math.random() * 6 }));
     this.pendingTutorial = null;                       // set on first entry; app opens the panel and freezes the world
+    // The exit portal (a door of the Seal) wakes once the region's boss is down and its reward is taken. Entering it ends the region.
+    this.portal = stage.portal ? { ...stage.portal, px: stage.portal.x * TILE + 8, py: stage.portal.y * TILE, open: 0, wake: false, near: false } : null;
+    this.rewardTaken = false; this.restCp = null;
+    this.emitters = (stage.emitters || []).map((e, i) => ({ ...e, id: i, t: e.offset || 0 }));   // periodic telegraphed hazards (vents, icicles, slag drops)
     this.rng = makeRng(seed);
     this.level = buildLevel(stage);
     this.camera = new Camera(this.level.width, this.level.height);
@@ -89,8 +93,8 @@ export class World {
     if (this.onEvent) this.onEvent(name, data);
   }
 
-  /** Healing flask capacity: 2 at the start, +1 for the Regent's Seal, +1 for the Smith's Ember. */
-  get maxFlasks() { return (this.data.player.flask?.base ?? 2) + (this.save.sigil ? 1 : 0) + (this.save.ember ? 1 : 0) + (this.save.link ? 1 : 0); }
+  /** Healing flask capacity: 2 at the start, +1 for the Regent's Seal, +1 for the Chainwarden's Link (max 4). */
+  get maxFlasks() { return (this.data.player.flask?.base ?? 2) + (this.save.sigil ? 1 : 0) + (this.save.link ? 1 : 0); }   // the Ember no longer adds a flask: healing stays scarce
 
   hitstop(t) { this.hitstopT = Math.max(this.hitstopT, t); }
 
@@ -113,19 +117,29 @@ export class World {
     if (first) for (let i = 0; i <= this.checkpoint; i++) this.level.checkpoints[i].lit = true;
   }
 
+  /** Touching a flame sets the respawn point. The FIRST time it is lit it also rests you for free (no enemies return). */
   activateCheckpoint(cp) {
-    if (cp.index <= this.checkpoint && cp.lit && this.checkpoint === cp.index) { /* already current: still heal */ }
+    if (!cp) return;
     const newly = !(cp.lit && this.checkpoint >= cp.index);
     cp.lit = true; cp.litT = 0;
     if (cp.index > this.checkpoint) this.checkpoint = cp.index;
-    else if (cp.index < this.checkpoint) return;
-    this.player.hp = this.player.maxHp; this.player.soul = this.data.player.soul.max; this.player.flasks = this.maxFlasks;
+    if (newly) this.rest(cp, true);
+  }
+
+  /** REST at a lit flame: health, flasks and soul return, and so does every ordinary foe you killed (the dead return).
+   *  `free` = the first lighting: the world is spared. Minibosses and bosses stay dead. Pickups taken stay taken. */
+  rest(cp, free = false) {
+    const pl = this.player;
+    pl.hp = pl.maxHp; pl.soul = this.data.player.soul.max; pl.flasks = this.maxFlasks; pl.posture = 0; pl.vulnT = 0;
+    this.checkpoint = cp.index; cp.lit = true; cp.litT = 0;
+    if (!free) {
+      this.clearHostiles(); this.tokens.used = 0;
+      for (const e of this.enemies) { if (e.isMini && !e.alive) continue; e.resetState(); e.hidden = false; }
+    }
     this.killedAtCheckpoint = new Set(this.enemies.filter((e) => !e.alive).map((e) => e.id));
     for (const p of this.pickups) if (p.taken && p.type !== 'relic') this.takenPickups.add(p.id);
-    if (newly) {
-      this.audio.play('checkpoint'); this.fx.sparkBurst(cp.px, cp.py - 20, 16, '#ffd75a', 70); this.fx.screenFlash('#ffd75a', 0.15, 0.2);
-      this.emit('checkpoint', cp);
-    }
+    this.audio.play('checkpoint'); this.fx.sparkBurst(cp.px, cp.py - 20, free ? 16 : 24, '#ffd75a', 70); this.fx.screenFlash('#ffd75a', 0.15, 0.2);
+    this.emit(free ? 'checkpoint' : 'rest', cp);
   }
 
   respawn() {
@@ -197,14 +211,14 @@ export class World {
         if (!this.save.sigil) { pl.maxHp += bonus; this.save.hpBonus = (this.save.hpBonus || 0) + bonus; }   // the bonus is only ever added once
         this.save.sigil = true; pl.hp = pl.maxHp;
         this.audio.play('relic'); this.fx.sparkBurst(p.x, p.y, 40, '#ff5a4a', 150); this.fx.screenFlash('#ff5a4a', 0.3, 0.3);
-        this.emit('sigil', bonus); this.victoryT = 3.2; break;
+        this.emit('sigil', bonus); this.afterReward(p); break;
       }
       case 'crown': {
         const bonus = this.data.king.hpBonus;
         if (!this.save.crown) { pl.maxHp += bonus; this.save.hpBonus = (this.save.hpBonus || 0) + bonus; }   // only ever added once
         this.save.crown = true; pl.hp = pl.maxHp;
         this.audio.play('relic'); this.fx.sparkBurst(p.x, p.y, 40, '#fff1c8', 150); this.fx.screenFlash('#fff1c8', 0.3, 0.3);
-        this.emit('crown', bonus); this.victoryT = 3.2; break;
+        this.emit('crown', bonus); this.afterReward(p); break;
       }
       case 'vessel': {   // permanent +10 max health, found off the main path
         this.save.vessels = this.save.vessels || [];
@@ -221,15 +235,37 @@ export class World {
         if (!this.save.ember) { pl.maxHp += 10; this.save.hpBonus = (this.save.hpBonus || 0) + 10; }   // only ever added once
         this.save.ember = true; pl.hp = pl.maxHp; pl.flasks = this.maxFlasks;
         this.audio.play('relic'); this.fx.sparkBurst(p.x, p.y, 40, '#ff9a3a', 150); this.fx.screenFlash('#ff9a3a', 0.3, 0.3);
-        this.emit('emberGet'); this.victoryT = 3.2; break;
+        this.emit('emberGet'); this.afterReward(p); break;
       }
       case 'weapon':
         pl.weapons[p.weapon] = true; this.save.weapons = { ...(this.save.weapons || {}), [p.weapon]: true };
         pl.weaponId = p.weapon; this.audio.play('relic'); this.fx.sparkBurst(p.x, p.y, 40, '#ffd75a', 140);
-        this.emit('weapon', p.weapon); this.victoryT = 3.2; break;
+        this.emit('weapon', p.weapon); this.afterReward(p); break;
     }
     p.taken = true;
     this.emit('pickup', p);
+  }
+
+  /** The boss reward was taken. Regions with a portal wake it; the final region goes straight to the victory screen and the ending. */
+  afterReward() {
+    this.rewardTaken = true;
+    if (this.portal) { this.portal.wake = true; this.audio.play('gate'); this.camera.addTrauma(0.3); this.emit('portalWake', this.portal); }
+    else this.victoryT = 3.2;
+  }
+  enterPortal() {
+    if (this.mode !== 'play' || !this.portal) return;
+    this.mode = 'portal'; this.emit('portalEnter', this.portal);
+  }
+  updateEmitters(dt) {
+    const pl = this.player;
+    for (const em of this.emitters) {
+      em.t += dt;
+      if (em.t < em.period) continue;
+      em.t -= em.period;
+      const [x, y, w, h] = em.r;
+      if (Math.abs(pl.cx - (x + w / 2) * TILE) > 16 * TILE) continue;     // only where you can see and hear it
+      this.zones.push(new Zone({ x: x * TILE, y: y * TILE, w: w * TILE, h: h * TILE, delay: Math.max(0.8, em.tell || 0.9), active: em.active || 0.3, dmg: em.dmg || 12, knock: 170, shape: 'pillar', fxColor: em.kind === 'icicle' ? 'ivory' : undefined }));
+    }
   }
 
   // ------------------------------------------------------------------ main step
@@ -240,7 +276,7 @@ export class World {
       this.camera.update(dt, pl);
       return;
     }
-    if (this.mode === 'victory') return;
+    if (this.mode === 'victory' || this.mode === 'portal') return;
     inp.tick(dt);   // input buffer ages in simulated time only: hit-stop keeps presses alive
     this.time += dt;
     if (this.boss && this.boss.active && this.boss.alive) this.fightT += dt;
@@ -266,6 +302,7 @@ export class World {
     }
     this.updatePickups(dt);
     this.updateTriggers(dt);
+    this.updateEmitters(dt);
     this.updateBreakables(dt);
 
     if (!pl.alive) {
@@ -335,11 +372,29 @@ export class World {
       }
     }
     if (this.nearNpc && !this.pendingDialogue) this.hint = { kind: 'prompt', text: `E  TALK TO ${this.nearNpc.name}` };
+    // portal
+    const po = this.portal;
+    if (po) {
+      if (po.wake) po.open = Math.min(1, po.open + dt * 0.5);
+      po.near = po.open >= 1 && Math.abs(pl.cx - po.px) < 26 && Math.abs(pl.y + pl.h - po.py) < 24;
+      if (po.near && !this.nearNpc && !this.pendingTutorial && pl.grounded) {
+        this.hint = { kind: 'prompt', text: `E  ENTER ${po.name || 'THE PORTAL'}` };
+        if (this.input.pressed('interact')) this.enterPortal();
+      }
+    }
     if (!this.hint) lv.lore.forEach((l, i) => {
       if (this.hint || tx < l.x || tx > l.x + l.w) return;
       this.hint = { kind: 'lore', lines: l.text };
       if (!this.loreSeen.has(i)) { this.loreSeen.add(i); this.emit('lore', i); }
     });
+    // rest at a lit flame (not mid boss-fight). The prompt yields to lore signs; the key always works.
+    this.restCp = null;
+    const fighting = !!(this.boss && this.boss.active && this.boss.alive);
+    if (!fighting) for (const cp of lv.checkpoints) if (cp.lit && Math.abs(pl.cx - cp.px) < 22 && Math.abs(pl.y + pl.h - cp.py) < 20) this.restCp = cp;
+    if (this.restCp && !this.nearNpc && !(po && po.near)) {
+      if (!this.hint) this.hint = { kind: 'prompt', text: 'E  REST  (THE DEAD RETURN)' };
+      if (pl.grounded && pl.state === 'normal' && !this.pendingTutorial && this.input.pressed('interact')) this.rest(this.restCp);
+    }
     // boss trigger
     const b = this.boss, bs = this.stage.boss;
     if (b && b.state === 'dormant' && !b.defeated && pl.cx > bs.trigger * TILE && pl.grounded) this.startBossFight();

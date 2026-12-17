@@ -8,6 +8,7 @@ export const DEFAULTS = () => ({
   run: null, // { stage, checkpoint, killed:[], taken:[], deaths, time } — present while a run is in progress
   meta: {
     bossDefeated: false, weapons: { kings_ruin: false }, relicFound: false, bestTime: null, clears: 0, deaths: 0, kills: 0,
+    dev: false, // developer mode, switched on with the Konami code on the title screen
     vessels: [], // permanent health vessels found (ids)
     tutorial: [], // tutorial panels already read, keys like "1:3" (stage:prompt index)
     // Stage 02 progress (additive: older saves simply get these defaults)
@@ -34,6 +35,7 @@ export function sanitize(raw) {
   if (typeof s.flashes === 'boolean') d.settings.flashes = s.flashes;
   if (typeof s.fullFps === 'boolean') d.settings.fullFps = s.fullFps;
   const m = raw.meta || {};
+  d.meta.dev = m.dev === true;
   d.meta.bossDefeated = m.bossDefeated === true;
   d.meta.weapons = { kings_ruin: !!(m.weapons && m.weapons.kings_ruin) };
   d.meta.relicFound = m.relicFound === true;
@@ -140,6 +142,16 @@ export class SaveStore {
     for (const i of world.loreSeen || []) if (!s4.lore.includes(i)) s4.lore.push(i);
     if (world.save.ember) s4.ember = true;
     if (world.save.bossDefeated) s4.bossDefeated = true;
+  }
+  /** DEVELOPER MODE (Konami code): unlock every region, weapon, relic, boss reward, vessel and lore fragment. `found` = { vessels:[], frag2:[], frag3:[], frag4:[] } ids from the stage data. */
+  unlockAll(found = {}) {
+    const m = this.data.meta, add = (arr, ids) => { for (const id of ids || []) if (!arr.includes(id) && arr.length < 64) arr.push(id); };
+    m.dev = true; m.bossDefeated = true; m.relicFound = true; m.weapons.kings_ruin = true;
+    Object.assign(m.stage2, { unlocked: true, bossDefeated: true, sigil: true, link: true, miniDefeated: true });
+    Object.assign(m.stage4, { unlocked: true, bossDefeated: true, ember: true });
+    Object.assign(m.stage3, { unlocked: true, bossDefeated: true, crown: true });
+    add(m.vessels, found.vessels); add(m.stage2.fragments, found.frag2); add(m.stage3.fragments, found.frag3); add(m.stage4.fragments, found.frag4);
+    this.save();
   }
   /** The ending was watched: the game counts as completed. */
   markEnded() { const s3 = this.data.meta.stage3; s3.ended = true; s3.bossDefeated = true; s3.unlocked = true; this.save(); }

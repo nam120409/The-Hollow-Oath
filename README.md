@@ -3,7 +3,8 @@
 An original dark-fantasy 2D pixel-art action platformer that runs in the browser.
 HTML5 Canvas, vanilla ES6 modules, CSS3, Web Audio API, JSON data, LocalStorage. No dependencies, no build step.
 
-You are **The Oathbreaker**. Cross **The Forgotten Village**, parry your way through the Hollow, and face **The Bellkeeper**.
+You are **The Oathbreaker**. Walk a dying world of folded-away kingdoms. Beat each region's guardian, take what it leaves, step through its portal.
+**Milestone 10 (Soulslike overhaul, not playtested):** Village -> Hollow -> Ashen Foundry -> Last Sanctuary, a portal after every boss. E rests at a lit flame (health and flasks return, so do the dead). Blocks fill a posture meter; a full guard breaks. Flasks are spent on the first sip and can be knocked away. Read `docs/OVERHAUL_PLAN.md` for what is and is not built (the Winter Muster region is NOT built).
 
 ## Run it
 
@@ -26,6 +27,7 @@ Desktop browser, keyboard only. Best at 1280x720 or larger; the 426x240 canvas s
 | J | Light attack, 3-hit combo | O | Parry |
 | Q / Tab | Swap weapon (after the boss) | S + SPACE | Drop through wooden platforms |
 | ESC / P | Pause | F3 | Debug overlay |
+| E | Rest at a lit flame / talk / enter a portal | R | Healing flask (spent at once, uncancellable) |
 
 **Telegraphs:** a GOLD flash means the attack can be parried; a RED flash means dodge it.
 A perfect parry is a short window right as the hit lands; early presses only block (reduced damage).

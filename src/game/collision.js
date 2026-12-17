@@ -2,7 +2,7 @@
 import { TILE } from '../core/util.js';
 
 export const TT = { EMPTY: 0, SOLID: 1, ONEWAY: 2, SPIKES: 3, FIRE: 4, BREAKABLE: 5, GATE: 6 };
-export const THEME = { none: 0, earth: 1, stone: 2, ruin: 3, wood: 4, brick: 5, hollow: 6, crypt: 7, sanctum: 8, basalt: 9 };
+export const THEME = { none: 0, earth: 1, stone: 2, ruin: 3, wood: 4, brick: 5, hollow: 6, crypt: 7, sanctum: 8, basalt: 9, rime: 10, frostiron: 11, slag: 12, furnace: 13 };   // 10-11: Winter Muster, 12-13: Ashen Foundry (palettes registered by their art modules)
 
 export class TileMap {
   constructor(w, h) {

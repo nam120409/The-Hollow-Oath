@@ -11,9 +11,9 @@
       "name": "FORGEHAND",
       "w": 14,
       "h": 26,
-      "hp": 58,
+      "hp": 62,
       "speed": 40,
-      "sight": 220,
+      "sight": 230,
       "hearing": 90,
       "noticeTime": 0.5,
       "poise": 50,
@@ -21,39 +21,52 @@
       "staggerTime": 1.6,
       "hitstun": 0.15,
       "spacing": [
-        48,
-        68
+        56,
+        84
       ],
       "drops": {
         "soul": 0.8,
         "heal": 0.35
       },
       "attacks": {
-        "thrust": {
-          "windup": 0.55,
-          "active": 0.12,
-          "recover": 0.7,
-          "dmg": 15,
-          "reach": 62,
-          "h": 12,
-          "offY": -2,
-          "lunge": 90,
-          "knock": 170,
+        "hook": {
+          "windup": 0.8,
+          "active": 0.14,
+          "recover": 0.85,
+          "dmg": 12,
+          "reach": 86,
+          "h": 10,
+          "offY": -4,
+          "lunge": 0,
+          "knock": 190,
           "parryable": true,
-          "range": 68
+          "range": 90
         },
         "sweep": {
-          "windup": 0.8,
+          "windup": 0.85,
           "active": 0.16,
           "recover": 0.8,
-          "dmg": 17,
-          "reach": 54,
-          "h": 16,
+          "dmg": 16,
+          "reach": 50,
+          "h": 14,
           "offY": 8,
-          "lunge": 20,
+          "lunge": 25,
           "knock": 180,
           "parryable": false,
-          "range": 58
+          "range": 54
+        },
+        "clobber": {
+          "windup": 0.5,
+          "active": 0.12,
+          "recover": 0.85,
+          "dmg": 14,
+          "reach": 34,
+          "h": 24,
+          "offY": -2,
+          "lunge": 40,
+          "knock": 160,
+          "parryable": true,
+          "range": 40
         }
       }
     },
@@ -68,7 +81,7 @@
       "name": "SLAGBRUTE",
       "w": 16,
       "h": 32,
-      "hp": 240,
+      "hp": 260,
       "armor": 90,
       "armorBreakTime": 6,
       "speed": 30,
@@ -90,12 +103,16 @@
         "soul": 1.0,
         "heal": 0.8
       },
+      "patch": {
+        "life": 3.2,
+        "dmg": 7
+      },
       "attacks": {
-        "slam": {
-          "windup": 0.85,
+        "smash": {
+          "windup": 1.05,
           "active": 0.16,
-          "recover": 0.9,
-          "dmg": 28,
+          "recover": 1.0,
+          "dmg": 26,
           "reach": 40,
           "h": 30,
           "offY": -4,
@@ -105,9 +122,9 @@
           "range": 46
         },
         "backhand": {
-          "windup": 0.55,
+          "windup": 0.6,
           "active": 0.12,
-          "recover": 0.65,
+          "recover": 0.7,
           "dmg": 16,
           "reach": 44,
           "h": 18,
@@ -119,6 +136,89 @@
         }
       },
       "elite": true
+    },
+    "cinderbearer": {
+      "reaction": {
+        "knock": 1.1,
+        "hop": 0,
+        "interrupt": 12,
+        "recoil": 1.0,
+        "death": 0.8
+      },
+      "name": "CINDERBEARER",
+      "w": 12,
+      "h": 26,
+      "hp": 56,
+      "speed": 34,
+      "sight": 260,
+      "hearing": 80,
+      "noticeTime": 0.5,
+      "poise": 32,
+      "poiseRegen": 10,
+      "staggerTime": 1.4,
+      "hitstun": 0.2,
+      "keep": [
+        110,
+        170
+      ],
+      "retreatRange": 60,
+      "puddle": 2.6,
+      "drops": {
+        "soul": 0.6,
+        "heal": 0.45
+      },
+      "lob": {
+        "windup": 0.95,
+        "recover": 1.0,
+        "dmg": 13,
+        "speed": 150
+      },
+      "shove": {
+        "windup": 0.5,
+        "active": 0.12,
+        "recover": 0.9,
+        "dmg": 10,
+        "reach": 26,
+        "h": 22,
+        "offY": -2,
+        "lunge": 0,
+        "knock": 230,
+        "parryable": true,
+        "range": 34
+      }
+    },
+    "thrall": {
+      "reaction": {
+        "knock": 1.4,
+        "hop": 0,
+        "interrupt": 6,
+        "recoil": 1.2,
+        "death": 1.2
+      },
+      "name": "BELLOWS-THRALL",
+      "w": 14,
+      "h": 24,
+      "hp": 36,
+      "speed": 78,
+      "sight": 240,
+      "hearing": 100,
+      "noticeTime": 0.35,
+      "poise": 20,
+      "poiseRegen": 8,
+      "staggerTime": 1.2,
+      "hitstun": 0.12,
+      "inflateRange": 46,
+      "inflate": 1.05,
+      "radius": 38,
+      "dmg": 20,
+      "patch": {
+        "life": 2.4,
+        "dmg": 6
+      },
+      "drops": {
+        "soul": 0.3,
+        "heal": 0.2
+      }
     }
   },
   "smith": {

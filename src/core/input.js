@@ -37,6 +37,7 @@ export class Input {
     this._released = new Set();
     this._buf = new Map();   // action -> age (s of simulated time) since the press
     this.lastPressedCode = null;
+    this.codeHistory = [];   // last raw key codes, for the Konami code on the title screen
     this.mode = 'keyboard';
     this.locked = false; // true while a cutscene owns the player
     this._codeMap = new Map();
@@ -81,6 +82,15 @@ export class Input {
   consume(action, win = 0.15) { return this.consumeAge(action, win) !== null; }
   clearBuffer(...actions) { if (actions.length) for (const a of actions) this._buf.delete(a); else this._buf.clear(); }
 
+  /** True once when the most recent key codes end with `seq`; the history is cleared on a match. */
+  matchCodes(seq) {
+    const h = this.codeHistory, n = seq.length;
+    if (h.length < n) return false;
+    for (let i = 0; i < n; i++) if (h[h.length - n + i] !== seq[i]) return false;
+    h.length = 0; return true;
+  }
+  clearCodes() { this.codeHistory.length = 0; }
+
   /** Called once after every fixed simulation step. */
   endStep() { this._pressed.clear(); this._released.clear(); }
 
@@ -109,6 +119,7 @@ export class Input {
       if (e.repeat) return;
       const actions = this._codeMap.get(e.code);
       this.lastPressedCode = e.code;
+      this.codeHistory.push(e.code); if (this.codeHistory.length > 12) this.codeHistory.shift();
       if (!actions) return;
       for (const a of actions) if (!this.isDown(a)) this._press(a);
       this.codesDown.add(e.code);

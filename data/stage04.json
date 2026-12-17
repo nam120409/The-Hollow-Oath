@@ -508,7 +508,7 @@
   {
    "x": 96,
    "w": 5,
-   "text": "R DRINKS A FLASK. IT TAKES A MOMENT. DO NOT DRINK IN REACH."
+   "text": "R DRINKS A FLASK. IT IS SPENT AT ONCE AND CANNOT BE CANCELLED. DO NOT DRINK IN REACH."
   }
  ],
  "lore": [
@@ -780,6 +780,79 @@
      "THE LAST CROWN IS ON THE KING'S HEAD. GO."
     ]
    ]
+  }
+ ],
+ "portal": {
+  "x": 256,
+  "y": 20,
+  "kind": "slag",
+  "name": "THE SLAG MOUTH"
+ },
+ "emitters": [
+  {
+   "r": [
+    108,
+    27,
+    2,
+    5
+   ],
+   "period": 5.5,
+   "offset": 0.0,
+   "tell": 1.0,
+   "dmg": 14,
+   "kind": "vent"
+  },
+  {
+   "r": [
+    138,
+    27,
+    2,
+    5
+   ],
+   "period": 5.5,
+   "offset": 1.7,
+   "tell": 1.0,
+   "dmg": 14,
+   "kind": "vent"
+  },
+  {
+   "r": [
+    156,
+    27,
+    2,
+    5
+   ],
+   "period": 5.5,
+   "offset": 3.1,
+   "tell": 1.0,
+   "dmg": 14,
+   "kind": "vent"
+  },
+  {
+   "r": [
+    46,
+    15,
+    2,
+    5
+   ],
+   "period": 5.5,
+   "offset": 2.4,
+   "tell": 1.0,
+   "dmg": 12,
+   "kind": "vent"
+  },
+  {
+   "r": [
+    196,
+    15,
+    2,
+    5
+   ],
+   "period": 5.0,
+   "offset": 0.8,
+   "tell": 1.0,
+   "dmg": 14,
+   "kind": "vent"
   }
  ]
 }

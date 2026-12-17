@@ -1,0 +1,132 @@
+{
+ "order": [
+  1,
+  2,
+  4,
+  3
+ ],
+ "planned": [
+  {
+   "after": 4,
+   "name": "THE WINTER MUSTER",
+   "note": "Region 3 of the brief. NOT BUILT. Portal III currently leads straight to the Last Sanctuary."
+  }
+ ],
+ "regions": {
+  "1": {
+   "key": "village",
+   "name": "THE FORGOTTEN VILLAGE",
+   "tag": "THE START",
+   "boss": {
+    "name": "THE BELLKEEPER",
+    "color": "#ffd75a",
+    "shadow": "#3a2a08",
+    "intro": "bossIntro",
+    "phase2": "bossPhase2",
+    "death": "bossDeath",
+    "deathLife": 3.4,
+    "toast2": [
+     "THE BELL CRACKS",
+     "IT NOW TOLLS ON ITS OWN"
+    ],
+    "felled": "THE BELLKEEPER FALLS"
+   }
+  },
+  "2": {
+   "key": "hollow",
+   "name": "THE HOLLOW",
+   "tag": "REGION 1",
+   "intro": "hollowIntro",
+   "boss": {
+    "name": "THE VEILED REGENT",
+    "color": "#ff5a4a",
+    "shadow": "#2a0610",
+    "intro": "regentIntro",
+    "phase2": "regentPhase2",
+    "death": "regentDeath",
+    "deathLife": 7.0,
+    "toast2": [
+     "THE VEIL TEARS",
+     "HE ANSWERS PASSIVE PLAY AND GREED. ORBS CAN BE PARRIED BACK."
+    ],
+    "felled": "THE REGENT FALLS"
+   }
+  },
+  "4": {
+   "key": "foundry",
+   "name": "THE ASHEN FOUNDRY",
+   "tag": "REGION 2",
+   "intro": "foundryIntro",
+   "boss": {
+    "name": "THE CROWNSMITH",
+    "color": "#ff9a3a",
+    "shadow": "#2a1006",
+    "intro": "smithIntro",
+    "phase2": "smithPhase2",
+    "death": "smithDeath",
+    "deathLife": 4.2,
+    "toast2": [
+     "THE APRON BURNS",
+     "THE FORGE SPITS EMBERS ON ITS OWN"
+    ],
+    "felled": "THE CROWNSMITH FALLS"
+   }
+  },
+  "3": {
+   "key": "sanctuary",
+   "name": "THE LAST SANCTUARY",
+   "tag": "THE FINAL REGION",
+   "intro": "sanctumIntro",
+   "boss": {
+    "name": "THE HOLLOW KING",
+    "color": "#fff1c8",
+    "shadow": "#2a2540",
+    "intro": "kingIntro",
+    "phase2": "kingPhase2",
+    "death": "kingDeath",
+    "deathLife": 4.2,
+    "toast2": [
+     "THE CROWN SHATTERS",
+     "HIS CROWN SHARDS CAN BE PARRIED BACK"
+    ],
+    "felled": "THE HOLLOW KING FALLS"
+   }
+  }
+ },
+ "portals": {
+  "1": {
+   "name": "THE TOLL GATE",
+   "to": 2,
+   "lore": [
+    "THE BELL FALLS SILENT. THE GATE IT GUARDED STANDS OPEN.",
+    "EVERY KINGDOM WAS FOLDED AWAY BEHIND A DOOR LIKE THIS.",
+    "THE SEAL KEEPS THEM APART. NO SOUL EVER FINDS ANOTHER.",
+    "THE BLACK MARK ON YOUR HAND KNOWS THE WAY THROUGH."
+   ]
+  },
+  "2": {
+   "name": "THE DROWNED DOOR",
+   "to": 4,
+   "lore": [
+    "THE DOOR IS A WOUND IN THE STONE. IT BLEEDS UPWARD.",
+    "THE REGENT READ THE NAMES. THE SEAL SWALLOWED THE KINGDOMS.",
+    "BEHIND THE WOUND A FURNACE BURNS THAT NEVER WENT OUT.",
+    "SOMEONE IS STILL WORKING THE METAL."
+   ]
+  },
+  "4": {
+   "name": "THE SLAG MOUTH",
+   "to": 3,
+   "lore": [
+    "THE FURNACE COOLS AT THE RIM. THE CROWNS ARE ALL CAST.",
+    "THE AXE ON YOUR BACK WAS QUENCHED IN THIS WATER.",
+    "IT WAS MADE TO CUT THE ONE THING THE SMITH COULD NOT.",
+    "THE LAST DOOR OPENS ON A HALL BUILT FOR KINGS."
+   ]
+  }
+ },
+ "rules": {
+  "rest": "E at a lit flame: health and flasks return, ordinary foes respawn, bosses and minibosses stay dead.",
+  "firstLight": "Lighting a flame the first time is a free rest: nothing respawns."
+ }
+}
