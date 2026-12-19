@@ -3,14 +3,8 @@
   1,
   2,
   4,
+  5,
   3
- ],
- "planned": [
-  {
-   "after": 4,
-   "name": "THE WINTER MUSTER",
-   "note": "Region 3 of the brief. NOT BUILT. Portal III currently leads straight to the Last Sanctuary."
-  }
  ],
  "regions": {
   "1": {
@@ -72,6 +66,31 @@
     "felled": "THE CROWNSMITH FALLS"
    }
   },
+  "5": {
+   "key": "muster",
+   "name": "THE WINTER MUSTER",
+   "tag": "REGION 3",
+   "intro": "musterIntro",
+   "boss": {
+    "name": "THE STANDING MARSHAL",
+    "color": "#9ad8ff",
+    "shadow": "#0e1a28",
+    "intro": "marshalIntro",
+    "phase2": "marshalPhase2",
+    "phase3": "marshalPhase3",
+    "death": "marshalDeath",
+    "deathLife": 6.0,
+    "toast2": [
+     "THE MARSHAL RAISES HIS BANNER",
+     "ICE WALLS RISE. HIS CHARGE SHATTERS THEM."
+    ],
+    "toast3": [
+     "THE LAST ORDER",
+     "THE COLD SNAPS ON ITS OWN. KEEP MOVING."
+    ],
+    "felled": "THE STANDING MARSHAL FALLS"
+   }
+  },
   "3": {
    "key": "sanctuary",
    "name": "THE LAST SANCTUARY",
@@ -116,12 +135,22 @@
   },
   "4": {
    "name": "THE SLAG MOUTH",
-   "to": 3,
+   "to": 5,
    "lore": [
     "THE FURNACE COOLS AT THE RIM. THE CROWNS ARE ALL CAST.",
     "THE AXE ON YOUR BACK WAS QUENCHED IN THIS WATER.",
-    "IT WAS MADE TO CUT THE ONE THING THE SMITH COULD NOT.",
-    "THE LAST DOOR OPENS ON A HALL BUILT FOR KINGS."
+    "BEYOND THE SLAG, A ROAD OF WHITE. AN ARMY STANDS ON IT.",
+    "IT HAS BEEN STANDING SINCE THE SEAL WAS SET."
+   ]
+  },
+  "5": {
+   "name": "THE STANDING STANDARD",
+   "to": 3,
+   "lore": [
+    "THE STANDARD FALLS. THE ARMY WAS NEVER CONQUERED.",
+    "IT WAS ASKED TO WAIT. THE KING SWORE THE ARMIES IN FIRST.",
+    "SEVEN CROWNS. ONE KING. EVERY SEALED KINGDOM WAS HIS.",
+    "THE LAST DOOR OPENS ON THE ONE WHO GAVE THE ORDER."
    ]
   }
  },

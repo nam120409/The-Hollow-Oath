@@ -40,3 +40,6 @@ Stage ids are unchanged (old saves keep working); play order lives only in `jour
 3. Village has no root-swallowed look; Hollow keeps its M9 art. No new region art was made.
 4. No new music; slag patch zones draw with the default zone colour.
 5. Nothing was played, seen or heard. All balance numbers are guesses. `tests/` and the bots were not updated and will fail on the new rules (flask, parry cancel, checkpoint heal).
+
+## M11 update
+Region 3, THE WINTER MUSTER, is built (code and data only, never run). See DEVELOPMENT_LOG 21. Still open: Foundry art rebuild, Cinderbearer/Thrall placement, sliding-ice physics, any playtest.

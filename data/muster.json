@@ -1,0 +1,322 @@
+{
+ "enemies": {
+  "frostsoldier": {
+   "reaction": {
+    "knock": 0.4,
+    "hop": 2,
+    "interrupt": 26,
+    "recoil": 0.7,
+    "death": 0.6
+   },
+   "name": "FROSTBOUND SOLDIER",
+   "w": 14,
+   "h": 27,
+   "hp": 74,
+   "speed": 21,
+   "sight": 210,
+   "hearing": 80,
+   "noticeTime": 0.8,
+   "poise": 58,
+   "poiseRegen": 9,
+   "staggerTime": 1.7,
+   "hitstun": 0.12,
+   "spacing": [
+    48,
+    72
+   ],
+   "trigger": 74,
+   "wake": 1.05,
+   "drops": {
+    "soul": 0.8,
+    "heal": 0.3
+   },
+   "attacks": {
+    "thrust": {
+     "windup": 0.95,
+     "active": 0.14,
+     "recover": 0.95,
+     "dmg": 14,
+     "reach": 62,
+     "h": 8,
+     "offY": -2,
+     "lunge": 45,
+     "knock": 170,
+     "parryable": true,
+     "range": 66
+    },
+    "overhead": {
+     "windup": 1.1,
+     "active": 0.16,
+     "recover": 1.05,
+     "dmg": 19,
+     "reach": 40,
+     "h": 32,
+     "offY": -6,
+     "lunge": 22,
+     "knock": 190,
+     "parryable": false,
+     "range": 44
+    }
+   }
+  },
+  "icebound": {
+   "reaction": {
+    "knock": 0.2,
+    "hop": 0,
+    "interrupt": 999,
+    "recoil": 0.3,
+    "death": 0.3
+   },
+   "name": "ICEBOUND EXECUTIONER",
+   "w": 18,
+   "h": 35,
+   "hp": 150,
+   "armor": 85,
+   "armorBreakTime": 6,
+   "speed": 19,
+   "sight": 190,
+   "hearing": 80,
+   "noticeTime": 0.8,
+   "poise": 95,
+   "poiseRegen": 9,
+   "staggerTime": 2.4,
+   "hitstun": 0.0,
+   "spacing": [
+    40,
+    62
+   ],
+   "drops": {
+    "soul": 1.0,
+    "heal": 0.9
+   },
+   "frost": {
+    "delay": 0.6,
+    "w": 26,
+    "h": 34,
+    "dist": 60,
+    "dmg": 13
+   },
+   "attacks": {
+    "maul": {
+     "windup": 1.2,
+     "active": 0.16,
+     "recover": 1.75,
+     "dmg": 32,
+     "reach": 52,
+     "h": 42,
+     "offY": -10,
+     "lunge": 24,
+     "knock": 260,
+     "parryable": false,
+     "range": 56
+    },
+    "backhand": {
+     "windup": 0.82,
+     "active": 0.14,
+     "recover": 0.95,
+     "dmg": 20,
+     "reach": 54,
+     "h": 22,
+     "offY": -2,
+     "lunge": 55,
+     "knock": 200,
+     "parryable": true,
+     "range": 58
+    }
+   }
+  },
+  "longbow": {
+   "reaction": {
+    "knock": 1.5,
+    "hop": 70,
+    "interrupt": 8,
+    "recoil": 1.0,
+    "death": 1.2
+   },
+   "name": "WINTER LONGBOW",
+   "w": 11,
+   "h": 26,
+   "hp": 30,
+   "speed": 32,
+   "sight": 280,
+   "hearing": 90,
+   "noticeTime": 0.6,
+   "poise": 22,
+   "poiseRegen": 12,
+   "staggerTime": 1.4,
+   "hitstun": 0.22,
+   "keep": [
+    120,
+    210
+   ],
+   "retreatRange": 62,
+   "cooldown": 2.3,
+   "drops": {
+    "soul": 0.7,
+    "heal": 0.25
+   },
+   "shot": {
+    "draw": 1.0,
+    "recover": 1.2,
+    "dmg": 11,
+    "speed": 235,
+    "parryable": true,
+    "gravity": 0
+   },
+   "rain": {
+    "delay": 1.15,
+    "w": 30,
+    "h": 62,
+    "dmg": 14,
+    "second": 1.4
+   }
+  }
+ },
+ "marshal": {
+  "name": "THE STANDING MARSHAL",
+  "title": "THE LAST COMMANDER OF THE WINTER MUSTER",
+  "parryPoise": 40,
+  "w": 34,
+  "h": 76,
+  "hp": 900,
+  "hitMul": 0.9,
+  "poise": 170,
+  "poiseRegen": 11,
+  "staggerTime": 2.6,
+  "phase2At": 0.66,
+  "phase3At": 0.33,
+  "speed": 34,
+  "speedP2": 50,
+  "speedP3": 62,
+  "tokens": 0,
+  "attacks": {
+   "thrust": {
+    "windup": 0.82,
+    "active": 0.16,
+    "recover": 0.8,
+    "dmg": 24,
+    "reach": 104,
+    "h": 14,
+    "offY": -2,
+    "lunge": 120,
+    "knock": 230,
+    "parryable": true,
+    "range": 108
+   },
+   "sweep": {
+    "windup": 0.98,
+    "active": 0.2,
+    "recover": 0.9,
+    "dmg": 22,
+    "reach": 88,
+    "h": 20,
+    "offY": 24,
+    "lunge": 70,
+    "knock": 230,
+    "parryable": false,
+    "range": 92
+   },
+   "slam": {
+    "windup": 1.05,
+    "active": 0.2,
+    "recover": 1.15,
+    "dmg": 26,
+    "reach": 50,
+    "h": 40,
+    "offY": 8,
+    "lunge": 20,
+    "knock": 260,
+    "parryable": false,
+    "range": 56,
+    "waveSpeed": 165,
+    "waveH": 14,
+    "waveDmg": 15
+   },
+   "ranks": {
+    "windup": 1.0,
+    "recover": 0.95,
+    "count": 4,
+    "countP2": 6,
+    "countP3": 8,
+    "spacing": 46,
+    "first": 58,
+    "delay": 0.72,
+    "step": 0.13,
+    "w": 24,
+    "h": 54,
+    "dmg": 18
+   },
+   "charge": {
+    "windup": 1.1,
+    "speed": 330,
+    "maxDist": 340,
+    "recover": 0.9,
+    "crash": 1.9,
+    "dmg": 30,
+    "reach": 40,
+    "h": 56,
+    "knock": 300
+   },
+   "wall": {
+    "windup": 0.9,
+    "recover": 0.9,
+    "gap": 104,
+    "delay": 0.95,
+    "life": 8.5,
+    "w": 2,
+    "h": 3,
+    "dmg": 14
+   },
+   "volley": {
+    "windup": 0.95,
+    "recover": 1.0,
+    "count": 5,
+    "spread": 0.5,
+    "speed": 170,
+    "dmg": 12,
+    "life": 2.4
+   }
+  },
+  "p2": {
+   "tollInterval": 7.0,
+   "tollDmg": 13,
+   "comboChance": 0.55
+  },
+  "p3": {
+   "tollInterval": 5.2,
+   "comboChance": 0.65
+  },
+  "reward": "standard",
+  "hpBonus": 10
+ },
+ "text": {
+  "musterIntro": [
+   "AN ARMY STANDS IN THE SNOW. IT NEVER LEFT.",
+   "THE COLD DOES NOT KILL HERE. IT ONLY KEEPS."
+  ],
+  "marshalIntro": [
+   "I RECEIVED NO ORDER TO FALL BACK.",
+   "YOU ARE IN MY LINE."
+  ],
+  "marshalPhase2": [
+   "THE LINE ADVANCES.",
+   "HE STEPS OFF HIS POST FOR THE FIRST TIME IN A HUNDRED WINTERS."
+  ],
+  "marshalPhase3": [
+   "THE ORDER IS UNSPOKEN. THE ARMY STILL HEARS IT.",
+   "THE ICE ANSWERS HIM NOW."
+  ],
+  "marshalDeath": [
+   "THE KING SWORE US TO THE SEAL. 'HOLD UNTIL I RETURN.'",
+   "THERE WERE NEVER SEVEN KINGS. ONLY ONE, WEARING SEVEN CROWNS."
+  ],
+  "victory5": [
+   "THE MARSHAL KNEELS AT LAST. THE ARMY EXHALES.",
+   "A DOOR WAKES BESIDE HIS STANDARD."
+  ],
+  "standardGet": [
+   "THE MUSTER STANDARD.",
+   "THE SEVEN SWORN NAMES ARE STITCHED IN IT. YOURS IS THE FIRST."
+  ]
+ }
+}

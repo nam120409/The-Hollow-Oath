@@ -1,0 +1,1298 @@
+{
+ "id": "muster",
+ "no": 5,
+ "name": "THE WINTER MUSTER",
+ "subtitle": "STAGE 04",
+ "art": "muster",
+ "music": "muster",
+ "bossMusic": "marshal",
+ "shadeFrom": 4,
+ "width": 292,
+ "height": 40,
+ "playerStart": {
+  "x": 4,
+  "y": 30
+ },
+ "solids": [
+  {
+   "r": [
+    0,
+    0,
+    2,
+    40
+   ],
+   "theme": "frostiron"
+  },
+  {
+   "r": [
+    2,
+    30,
+    46,
+    10
+   ],
+   "theme": "rime"
+  },
+  {
+   "r": [
+    12,
+    29,
+    3,
+    1
+   ],
+   "theme": "rime"
+  },
+  {
+   "r": [
+    27,
+    29,
+    4,
+    1
+   ],
+   "theme": "rime"
+  },
+  {
+   "r": [
+    40,
+    29,
+    2,
+    1
+   ],
+   "theme": "rime"
+  },
+  {
+   "r": [
+    48,
+    39,
+    3,
+    1
+   ],
+   "theme": "rime"
+  },
+  {
+   "r": [
+    51,
+    30,
+    49,
+    10
+   ],
+   "theme": "rime"
+  },
+  {
+   "r": [
+    58,
+    27,
+    3,
+    3
+   ],
+   "theme": "frostiron"
+  },
+  {
+   "r": [
+    66,
+    28,
+    2,
+    2
+   ],
+   "theme": "frostiron"
+  },
+  {
+   "r": [
+    74,
+    27,
+    2,
+    3
+   ],
+   "theme": "frostiron"
+  },
+  {
+   "r": [
+    80,
+    27,
+    4,
+    3
+   ],
+   "theme": "frostiron"
+  },
+  {
+   "r": [
+    93,
+    28,
+    3,
+    2
+   ],
+   "theme": "frostiron"
+  },
+  {
+   "r": [
+    100,
+    30,
+    26,
+    10
+   ],
+   "theme": "rime"
+  },
+  {
+   "r": [
+    126,
+    34,
+    3,
+    6
+   ],
+   "theme": "rime"
+  },
+  {
+   "r": [
+    129,
+    34,
+    1,
+    6
+   ],
+   "theme": "rime"
+  },
+  {
+   "r": [
+    129,
+    30,
+    1,
+    1
+   ],
+   "theme": "rime"
+  },
+  {
+   "r": [
+    130,
+    30,
+    10,
+    1
+   ],
+   "theme": "rime"
+  },
+  {
+   "r": [
+    130,
+    34,
+    10,
+    6
+   ],
+   "theme": "rime"
+  },
+  {
+   "r": [
+    140,
+    30,
+    11,
+    10
+   ],
+   "theme": "rime"
+  },
+  {
+   "r": [
+    112,
+    28,
+    3,
+    2
+   ],
+   "theme": "frostiron"
+  },
+  {
+   "r": [
+    120,
+    29,
+    4,
+    1
+   ],
+   "theme": "rime"
+  },
+  {
+   "r": [
+    142,
+    28,
+    2,
+    2
+   ],
+   "theme": "frostiron"
+  },
+  {
+   "r": [
+    146,
+    27,
+    2,
+    3
+   ],
+   "theme": "frostiron"
+  },
+  {
+   "r": [
+    151,
+    30,
+    2,
+    10
+   ],
+   "theme": "rime"
+  },
+  {
+   "r": [
+    153,
+    31,
+    3,
+    9
+   ],
+   "theme": "rime"
+  },
+  {
+   "r": [
+    156,
+    32,
+    6,
+    8
+   ],
+   "theme": "rime"
+  },
+  {
+   "r": [
+    176,
+    32,
+    14,
+    8
+   ],
+   "theme": "rime"
+  },
+  {
+   "r": [
+    180,
+    29,
+    2,
+    3
+   ],
+   "theme": "rime"
+  },
+  {
+   "r": [
+    185,
+    30,
+    2,
+    2
+   ],
+   "theme": "rime"
+  },
+  {
+   "r": [
+    190,
+    39,
+    3,
+    1
+   ],
+   "theme": "rime"
+  },
+  {
+   "r": [
+    193,
+    32,
+    12,
+    8
+   ],
+   "theme": "rime"
+  },
+  {
+   "r": [
+    203,
+    31,
+    3,
+    9
+   ],
+   "theme": "rime"
+  },
+  {
+   "r": [
+    206,
+    30,
+    40,
+    10
+   ],
+   "theme": "rime"
+  },
+  {
+   "r": [
+    209,
+    28,
+    3,
+    2
+   ],
+   "theme": "frostiron"
+  },
+  {
+   "r": [
+    212,
+    26,
+    3,
+    4
+   ],
+   "theme": "frostiron"
+  },
+  {
+   "r": [
+    215,
+    24,
+    3,
+    6
+   ],
+   "theme": "frostiron"
+  },
+  {
+   "r": [
+    218,
+    22,
+    15,
+    18
+   ],
+   "theme": "frostiron"
+  },
+  {
+   "r": [
+    221,
+    20,
+    2,
+    2
+   ],
+   "theme": "frostiron"
+  },
+  {
+   "r": [
+    225,
+    20,
+    2,
+    2
+   ],
+   "theme": "frostiron"
+  },
+  {
+   "r": [
+    214,
+    10,
+    22,
+    2
+   ],
+   "theme": "frostiron"
+  },
+  {
+   "r": [
+    214,
+    12,
+    1,
+    4
+   ],
+   "theme": "frostiron"
+  },
+  {
+   "r": [
+    233,
+    24,
+    3,
+    16
+   ],
+   "theme": "frostiron"
+  },
+  {
+   "r": [
+    236,
+    26,
+    3,
+    14
+   ],
+   "theme": "frostiron"
+  },
+  {
+   "r": [
+    239,
+    28,
+    3,
+    12
+   ],
+   "theme": "frostiron"
+  },
+  {
+   "r": [
+    290,
+    0,
+    2,
+    40
+   ],
+   "theme": "frostiron"
+  },
+  {
+   "r": [
+    246,
+    27,
+    2,
+    3
+   ],
+   "theme": "frostiron"
+  },
+  {
+   "r": [
+    252,
+    28,
+    2,
+    2
+   ],
+   "theme": "frostiron"
+  }
+ ],
+ "oneway": [
+  {
+   "r": [
+    84,
+    24,
+    8
+   ],
+   "theme": "wood"
+  },
+  {
+   "r": [
+    126,
+    32,
+    2
+   ],
+   "theme": "wood"
+  },
+  {
+   "r": [
+    162,
+    31,
+    3
+   ],
+   "theme": "wood"
+  },
+  {
+   "r": [
+    167,
+    29,
+    3
+   ],
+   "theme": "wood"
+  },
+  {
+   "r": [
+    172,
+    31,
+    3
+   ],
+   "theme": "wood"
+  },
+  {
+   "r": [
+    178,
+    26,
+    8
+   ],
+   "theme": "wood"
+  },
+  {
+   "r": [
+    164,
+    27,
+    7
+   ],
+   "theme": "wood"
+  },
+  {
+   "r": [
+    223,
+    18,
+    9
+   ],
+   "theme": "wood"
+  }
+ ],
+ "hazards": [
+  {
+   "type": "spikes",
+   "r": [
+    48,
+    38,
+    3,
+    1
+   ]
+  },
+  {
+   "type": "spikes",
+   "r": [
+    162,
+    38,
+    14,
+    1
+   ]
+  },
+  {
+   "type": "spikes",
+   "r": [
+    190,
+    38,
+    3,
+    1
+   ]
+  }
+ ],
+ "breakables": [
+  {
+   "id": "cellar_wall",
+   "r": [
+    129,
+    31,
+    1,
+    3
+   ],
+   "hp": 3,
+   "secret": true
+  }
+ ],
+ "gate": {
+  "id": "bossgate",
+  "r": [
+   263,
+   24,
+   1,
+   6
+  ]
+ },
+ "checkpoints": [
+  {
+   "id": "cp0",
+   "x": 4,
+   "y": 30,
+   "name": "THE WHITE MARCH"
+  },
+  {
+   "id": "cp1",
+   "x": 96,
+   "y": 30,
+   "name": "THE BROKEN BARRICADE"
+  },
+  {
+   "id": "cp2",
+   "x": 106,
+   "y": 30,
+   "name": "THE FROZEN ENCAMPMENT"
+  },
+  {
+   "id": "cp3",
+   "x": 157,
+   "y": 32,
+   "name": "THE SILENT LAKE"
+  },
+  {
+   "id": "cp4",
+   "x": 207,
+   "y": 30,
+   "name": "THE LAST WATCHTOWER"
+  },
+  {
+   "id": "cp5",
+   "x": 257,
+   "y": 30,
+   "name": "THE MARSHAL'S GATE"
+  }
+ ],
+ "pickups": [
+  {
+   "type": "heal",
+   "x": 50,
+   "y": 30
+  },
+  {
+   "type": "heal",
+   "x": 96,
+   "y": 30
+  },
+  {
+   "type": "heal",
+   "x": 134,
+   "y": 34
+  },
+  {
+   "type": "heal",
+   "x": 157,
+   "y": 32
+  },
+  {
+   "type": "heal",
+   "x": 196,
+   "y": 32
+  },
+  {
+   "type": "heal",
+   "x": 225,
+   "y": 22
+  },
+  {
+   "type": "heal",
+   "x": 244,
+   "y": 30
+  },
+  {
+   "type": "heal",
+   "x": 88,
+   "y": 24
+  },
+  {
+   "type": "vessel",
+   "id": "v5a",
+   "x": 135,
+   "y": 34
+  },
+  {
+   "type": "fragment",
+   "id": "s5f1",
+   "x": 61,
+   "y": 27,
+   "lines": [
+    "A MUSTER ROLL, FROZEN OPEN. SEVEN KINGDOMS' BANNERS, ONE HAND.",
+    "EVERY SOLDIER SWORE ON THE SAME NAME. IT WAS NOT A KING'S."
+   ]
+  },
+  {
+   "type": "fragment",
+   "id": "s5f2",
+   "x": 128,
+   "y": 34,
+   "lines": [
+    "THE QUARTERMASTER'S WELL. THE CELLAR OPENS ON THE CRYPT OF THE OATH-ROLL.",
+    "THE SEAL TOOK THE KINGDOMS WHOLE. IT TOOK THE ARMIES AS THEY MARCHED."
+   ]
+  },
+  {
+   "type": "fragment",
+   "id": "s5f3",
+   "x": 167,
+   "y": 27,
+   "lines": [
+    "A SOLDIER'S LETTER, FROZEN TO THE LEDGE.",
+    "THE MARSHAL SAYS HOLD. THE MARSHAL HAS SAID HOLD FOR A HUNDRED WINTERS."
+   ]
+  },
+  {
+   "type": "fragment",
+   "id": "s5f4",
+   "x": 228,
+   "y": 18,
+   "lines": [
+    "THE LAST ORDER, WRITTEN BY THE KING'S OWN HAND: 'STAND UNTIL I RETURN.'",
+    "THE KING NEVER RETURNED. THE ORDER NEVER ENDED."
+   ]
+  }
+ ],
+ "enemies": [
+  {
+   "type": "frostsoldier",
+   "x": 22,
+   "y": 30,
+   "patrol": [
+    16,
+    30
+   ]
+  },
+  {
+   "type": "frostsoldier",
+   "x": 36,
+   "y": 30,
+   "frozen": true
+  },
+  {
+   "type": "frostsoldier",
+   "x": 44,
+   "y": 30,
+   "frozen": true
+  },
+  {
+   "type": "frostsoldier",
+   "x": 63,
+   "y": 30,
+   "patrol": [
+    60,
+    72
+   ]
+  },
+  {
+   "type": "longbow",
+   "x": 88,
+   "y": 24
+  },
+  {
+   "type": "icebound",
+   "x": 91,
+   "y": 30,
+   "patrol": [
+    85,
+    98
+   ]
+  },
+  {
+   "type": "frostsoldier",
+   "x": 114,
+   "y": 30,
+   "frozen": true
+  },
+  {
+   "type": "frostsoldier",
+   "x": 118,
+   "y": 30,
+   "frozen": true
+  },
+  {
+   "type": "longbow",
+   "x": 134,
+   "y": 30
+  },
+  {
+   "type": "icebound",
+   "x": 145,
+   "y": 30,
+   "patrol": [
+    141,
+    149
+   ]
+  },
+  {
+   "type": "frostsoldier",
+   "x": 158,
+   "y": 32,
+   "patrol": [
+    157,
+    160
+   ]
+  },
+  {
+   "type": "longbow",
+   "x": 182,
+   "y": 26
+  },
+  {
+   "type": "frostsoldier",
+   "x": 186,
+   "y": 32,
+   "patrol": [
+    183,
+    188
+   ]
+  },
+  {
+   "type": "frostsoldier",
+   "x": 198,
+   "y": 32,
+   "frozen": true
+  },
+  {
+   "type": "icebound",
+   "x": 226,
+   "y": 22,
+   "patrol": [
+    222,
+    230
+   ]
+  },
+  {
+   "type": "longbow",
+   "x": 231,
+   "y": 22
+  },
+  {
+   "type": "longbow",
+   "x": 230,
+   "y": 18
+  },
+  {
+   "type": "frostsoldier",
+   "x": 243,
+   "y": 30,
+   "patrol": [
+    240,
+    248
+   ]
+  }
+ ],
+ "boss": {
+  "kind": "marshal",
+  "x": 284,
+  "y": 30,
+  "arena": [
+   264,
+   290
+  ],
+  "trigger": 268,
+  "checkpoint": "cp5"
+ },
+ "portal": {
+  "x": 287,
+  "y": 30,
+  "kind": "muster",
+  "name": "THE STANDING STANDARD"
+ },
+ "prompts": [
+  {
+   "x": 4,
+   "w": 5,
+   "text": "THE DEAD HERE STAND UP SLOWLY. WATCH THE GOLD FLASH. PARRY THE THRUST."
+  },
+  {
+   "x": 54,
+   "w": 5,
+   "text": "R DRINKS A FLASK. YOU CANNOT MOVE FAR WHILE YOU DO. BREAK LINE OF SIGHT FIRST."
+  },
+  {
+   "x": 160,
+   "w": 5,
+   "text": "THE ICE LIES ABOUT THE DROP. RED FLASH IS A FALLING ICICLE: LEAVE THE SHADOW."
+  }
+ ],
+ "lore": [
+  {
+   "x": 6,
+   "w": 4,
+   "text": [
+    "THE WINTER MUSTER.",
+    "A WHOLE ARMY MARCHED OUT TO A WAR NO ONE REMEMBERS. THE SNOW CAME FIRST."
+   ]
+  },
+  {
+   "x": 40,
+   "w": 4,
+   "text": [
+    "THE FROZEN RANKS FACE NORTH, SPEARS LEVELLED.",
+    "NORTH IS WHERE THE LAST KINGDOM FELL. THEY ARE STILL WAITING FOR IT TO COME."
+   ]
+  },
+  {
+   "x": 98,
+   "w": 4,
+   "text": [
+    "THE BARRICADE FACES THE WRONG WAY.",
+    "IT WAS BUILT TO KEEP SOMETHING IN."
+   ]
+  },
+  {
+   "x": 108,
+   "w": 4,
+   "text": [
+    "THE MUSTER CAMP. EVERY TENT HAS ITS CHAIR, ITS CUP, ITS UNWRITTEN LETTER.",
+    "A THOUSAND OATHS WERE TAKEN HERE IN ONE NIGHT."
+   ]
+  },
+  {
+   "x": 154,
+   "w": 4,
+   "text": [
+    "THE LAKE FROZE IN A SINGLE BREATH. THE FISH ARE STILL IN IT.",
+    "THE ICE REMEMBERS WHERE THE BRIDGE WAS."
+   ]
+  },
+  {
+   "x": 208,
+   "w": 4,
+   "text": [
+    "THE LAST WATCHTOWER. THE LAMP NEVER LIT.",
+    "THE WATCHMAN FROZE AT THE WINDOW, EYES ON THE ROAD HOME."
+   ]
+  },
+  {
+   "x": 248,
+   "w": 4,
+   "text": [
+    "THE MARSHAL'S GATE. A DOOR BUILT FOR ONE MAN AND ONE ORDER.",
+    "THE COMMANDER NEVER LEFT HIS POST. HE WILL NOT LET YOU PASS."
+   ]
+  }
+ ],
+ "decor": [
+  {
+   "t": "standard",
+   "x": 6,
+   "y": 30,
+   "h": 7,
+   "v": 0
+  },
+  {
+   "t": "standard",
+   "x": 14,
+   "y": 30,
+   "h": 7,
+   "v": 2
+  },
+  {
+   "t": "standard",
+   "x": 24,
+   "y": 30,
+   "h": 7,
+   "v": 0
+  },
+  {
+   "t": "standard",
+   "x": 34,
+   "y": 30,
+   "h": 7,
+   "v": 1
+  },
+  {
+   "t": "standard",
+   "x": 44,
+   "y": 30,
+   "h": 7,
+   "v": 2
+  },
+  {
+   "t": "rank",
+   "x": 18,
+   "y": 30,
+   "n": 4
+  },
+  {
+   "t": "rank",
+   "x": 32,
+   "y": 30,
+   "n": 4
+  },
+  {
+   "t": "rank",
+   "x": 42,
+   "y": 30,
+   "n": 4
+  },
+  {
+   "t": "spear",
+   "x": 10,
+   "y": 30,
+   "h": 11
+  },
+  {
+   "t": "spear",
+   "x": 29,
+   "y": 30,
+   "h": 12
+  },
+  {
+   "t": "rubble",
+   "x": 20,
+   "y": 30,
+   "w": 3
+  },
+  {
+   "t": "drift",
+   "x": 3,
+   "y": 30,
+   "w": 6
+  },
+  {
+   "t": "siege",
+   "x": 55,
+   "y": 30,
+   "v": 0
+  },
+  {
+   "t": "palisade",
+   "x": 58,
+   "y": 27,
+   "w": 3
+  },
+  {
+   "t": "palisade",
+   "x": 74,
+   "y": 27,
+   "w": 2
+  },
+  {
+   "t": "palisade",
+   "x": 80,
+   "y": 27,
+   "w": 4
+  },
+  {
+   "t": "rank",
+   "x": 68,
+   "y": 30,
+   "n": 3
+  },
+  {
+   "t": "standard",
+   "x": 70,
+   "y": 30,
+   "h": 6,
+   "v": 1
+  },
+  {
+   "t": "standard",
+   "x": 95,
+   "y": 30,
+   "h": 8,
+   "v": 0
+  },
+  {
+   "t": "siege",
+   "x": 90,
+   "y": 30,
+   "v": 1
+  },
+  {
+   "t": "ram",
+   "x": 94,
+   "y": 28
+  },
+  {
+   "t": "tent",
+   "x": 104,
+   "y": 30,
+   "v": 0
+  },
+  {
+   "t": "tent",
+   "x": 118,
+   "y": 30,
+   "v": 1
+  },
+  {
+   "t": "tent",
+   "x": 132,
+   "y": 30,
+   "v": 0
+  },
+  {
+   "t": "campfire",
+   "x": 110,
+   "y": 30
+  },
+  {
+   "t": "campfire",
+   "x": 126,
+   "y": 30,
+   "dead": true
+  },
+  {
+   "t": "rank",
+   "x": 113,
+   "y": 30,
+   "n": 3
+  },
+  {
+   "t": "crates",
+   "x": 143,
+   "y": 30
+  },
+  {
+   "t": "crates",
+   "x": 147,
+   "y": 27
+  },
+  {
+   "t": "well",
+   "x": 126,
+   "y": 34
+  },
+  {
+   "t": "standard",
+   "x": 140,
+   "y": 30,
+   "h": 8,
+   "v": 2
+  },
+  {
+   "t": "iceform",
+   "x": 157,
+   "y": 32,
+   "h": 5,
+   "v": 0
+  },
+  {
+   "t": "iceform",
+   "x": 164,
+   "y": 30,
+   "h": 7,
+   "v": 1
+  },
+  {
+   "t": "iceform",
+   "x": 186,
+   "y": 32,
+   "h": 6,
+   "v": 2
+  },
+  {
+   "t": "iceform",
+   "x": 197,
+   "y": 32,
+   "h": 8,
+   "v": 1
+  },
+  {
+   "t": "frozenlake",
+   "x": 156,
+   "y": 32,
+   "w": 50
+  },
+  {
+   "t": "rank",
+   "x": 198,
+   "y": 32,
+   "n": 3
+  },
+  {
+   "t": "tower",
+   "x": 218,
+   "y": 22,
+   "w": 15,
+   "h": 12
+  },
+  {
+   "t": "standard",
+   "x": 211,
+   "y": 28,
+   "h": 5,
+   "v": 1
+  },
+  {
+   "t": "standard",
+   "x": 238,
+   "y": 28,
+   "h": 7,
+   "v": 2
+  },
+  {
+   "t": "rank",
+   "x": 244,
+   "y": 30,
+   "n": 3
+  },
+  {
+   "t": "spear",
+   "x": 252,
+   "y": 30,
+   "h": 13
+  },
+  {
+   "t": "gatehall",
+   "x": 248,
+   "y": 30,
+   "w": 16,
+   "h": 12
+  },
+  {
+   "t": "throne",
+   "x": 276,
+   "y": 30
+  },
+  {
+   "t": "standard",
+   "x": 268,
+   "y": 30,
+   "h": 10,
+   "v": 0
+  },
+  {
+   "t": "standard",
+   "x": 285,
+   "y": 30,
+   "h": 10,
+   "v": 1
+  },
+  {
+   "t": "rank",
+   "x": 266,
+   "y": 30,
+   "n": 2,
+   "big": true
+  }
+ ],
+ "emitters": [
+  {
+   "r": [
+    168,
+    20,
+    2,
+    11
+   ],
+   "period": 6.5,
+   "offset": 0.0,
+   "tell": 1.1,
+   "dmg": 14,
+   "kind": "icicle"
+  },
+  {
+   "r": [
+    181,
+    22,
+    2,
+    10
+   ],
+   "period": 5.5,
+   "offset": 1.7,
+   "tell": 1.0,
+   "dmg": 14,
+   "kind": "icicle"
+  },
+  {
+   "r": [
+    196,
+    22,
+    2,
+    10
+   ],
+   "period": 5.5,
+   "offset": 3.2,
+   "tell": 1.0,
+   "dmg": 14,
+   "kind": "icicle"
+  },
+  {
+   "r": [
+    200,
+    22,
+    2,
+    10
+   ],
+   "period": 7.0,
+   "offset": 0.8,
+   "tell": 1.1,
+   "dmg": 14,
+   "kind": "icicle"
+  },
+  {
+   "r": [
+    226,
+    12,
+    2,
+    10
+   ],
+   "period": 6.0,
+   "offset": 2.0,
+   "tell": 1.1,
+   "dmg": 14,
+   "kind": "icicle"
+  }
+ ],
+ "npcs": [
+  {
+   "id": "musterwatch",
+   "x": 10,
+   "y": 30,
+   "look": "apprentice",
+   "name": "THE LAST SENTRY",
+   "pages": [
+    [
+     "STILL BREATHING. NOT FOR LONG. THE COLD DOES NOT KILL YOU HERE.",
+     "IT ONLY ASKS YOU TO STAND STILL, AND STAND, AND STAND."
+    ],
+    [
+     "WE SWORE TO HOLD. THE MARSHAL TOOK THE OATH FIRST. HE WAS THE FIRST TO FREEZE.",
+     "HE DID NOT FALL. HE IS STILL GIVING THE ORDER."
+    ],
+    [
+     "THE LAKE IS NOT SAFE. THE TOWER IS WORSE.",
+     "AT THE GATE, DO NOT GO IN HUNGRY FOR HIS ATTENTION. HE SEES ONLY A DEFIANCE OF THE ORDER."
+    ]
+   ],
+   "after": [
+    [
+     "THE ORDER IS GONE. I CAN FEEL MY LEGS.",
+     "THE KINGS' ARMIES WERE NEVER DEFEATED. THEY WERE ASKED TO WAIT. GO ON."
+    ]
+   ]
+  }
+ ]
+}
