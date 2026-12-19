@@ -193,6 +193,21 @@ export class AudioEngine {
           if (i % 32 === 24 && !menu) this.noise(1.6, 'lowpass', 300, 120, 0.05, at, { bus, a: 0.5 }); // distant rumble
         },
       };
+    } else if (name === 'muster') {
+      // Winter Muster ambience: a thin, high, frozen drone, hard wind, and a slow funeral drum of an army that never marched home; sparse glassy chimes.
+      drone(midi(36), 0.12); wind(0.13, 1400); wind(0.05, 3200);
+      const scale = [69, 72, 74, 76, 79, 81];
+      let mi = 1;
+      tr = {
+        stepLen: 60 / 44 / 2,
+        step: (i, at) => {
+          if (i % 16 === 0) this.osc('sine', 90, 44, 0.9, 0.3, at, { bus, a: 0.004, lp: 260 });                         // the muster drum
+          if (i % 16 === 8) this.osc('sine', 80, 40, 0.8, 0.18, at, { bus, a: 0.004, lp: 240 });
+          if (i % 32 === 16) this.noise(0.14, 'bandpass', 1200, 700, 0.06, at, { bus, q: 0.9 });                          // a rank of boots
+          if (i % 4 === 2 && R() < 0.3) { mi = Math.max(0, Math.min(scale.length - 1, mi + Math.round((R() - 0.5) * 3))); this.bell(midi(scale[mi]), 3.4, 0.032, at, { bus }); if (R() < 0.3) this.bell(midi(scale[mi] + 7), 3.2, 0.02, at + 0.03, { bus }); }
+          if (i % 32 === 28) this.noise(2.6, 'highpass', 2200, 800, 0.05, at, { bus, a: 1.0 });                           // wind gust
+        },
+      };
     } else if (name === 'hollow') {
       // Stage 02 ambience: a deeper, slower drone, hollow wind, a distant choir-like pad and sparse dripping bells.
       drone(midi(31), 0.18); wind(0.07, 520);
@@ -265,12 +280,12 @@ export class AudioEngine {
         },
       };
     } else { // boss (Bellkeeper), regent (Stage 02) and smith (Foundry): same engine, darker key and slower pulse
-      const reg = name === 'regent', sm = name === 'smith';
-      const d = drone(midi(reg ? 31 : sm ? 28 : 33), 0.2); wind(0.04, 1400);
-      const bass = sm ? [28, 28, 31, 28, 26, 28, 31, 33] : reg ? [31, 31, 34, 31, 29, 31, 34, 36] : [33, 33, 36, 33, 31, 33, 36, 38];
-      const chord = sm ? [[52, 55, 59], [50, 53, 57], [48, 52, 55], [50, 54, 57]] : reg ? [[55, 58, 62], [53, 56, 60], [51, 55, 58], [53, 57, 60]] : [[57, 60, 64], [55, 58, 62], [53, 57, 60], [55, 59, 62]];
+      const reg = name === 'regent', sm = name === 'smith', mar = name === 'marshal';
+      const d = drone(midi(reg ? 31 : sm ? 28 : mar ? 29 : 33), 0.2); wind(mar ? 0.09 : 0.04, 1400);
+      const bass = mar ? [29, 29, 32, 29, 27, 29, 34, 32] : sm ? [28, 28, 31, 28, 26, 28, 31, 33] : reg ? [31, 31, 34, 31, 29, 31, 34, 36] : [33, 33, 36, 33, 31, 33, 36, 38];
+      const chord = mar ? [[53, 56, 60], [51, 55, 58], [49, 53, 56], [51, 56, 58]] : sm ? [[52, 55, 59], [50, 53, 57], [48, 52, 55], [50, 54, 57]] : reg ? [[55, 58, 62], [53, 56, 60], [51, 55, 58], [53, 57, 60]] : [[57, 60, 64], [55, 58, 62], [53, 57, 60], [55, 59, 62]];
       tr = {
-        stepLen: 60 / (reg ? 84 : sm ? 100 : 92) / 4,
+        stepLen: 60 / (reg ? 84 : sm ? 100 : mar ? 88 : 92) / 4,
         step: (i, at) => {
           const bar = Math.floor(i / 16), s = i % 16, hard = this.intensity;
           d.f.frequency.setTargetAtTime(240 + hard * 380, c.currentTime, 0.8);
@@ -281,6 +296,8 @@ export class AudioEngine {
           if (s === 0) { const ch = chord[bar % 4]; ch.forEach((n, k) => this.osc('sawtooth', midi(n), midi(n), 1.6, 0.03, at + k * 0.02, { bus, lp: 900, a: 0.3, wet: 0.5 })); }
           if (s === 0 && bar % 2 === 0) this.bell(midi(reg ? 43 : 45), 3.5, 0.08 + hard * 0.04, at, { bus });
           if (s === 8 && hard > 0.5) this.bell(midi(57), 2.4, 0.05, at, { bus });
+          if (mar && (s === 2 || s === 10) && hard > 0.3) this.bell(midi(72 + (bar % 3) * 5), 1.2, 0.04, at, { bus });   // ice chime
+          if (mar && s === 8) this.osc('sine', 70, 38, 0.6, 0.22, at, { bus, a: 0.004 });   // the drum
           if (sm && (s === 2 || s === 10)) this.bell(midi(60 + (bar % 2) * 7), 0.5, 0.06, at, { bus });   // hammer on iron
         },
       };

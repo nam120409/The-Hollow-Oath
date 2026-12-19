@@ -40,11 +40,29 @@ export function drawPortal(ctx, portal, x, y, t) {
   // light spill on the floor and wall when awake
   if (o > 0.02) {
     const g = ctx.createRadialGradient(cx, y - 24, 4, cx, y - 24, 70);
-    const c = kind === 'drowned' ? '212,42,60' : kind === 'slag' ? '255,150,50' : kind === 'frost' ? '170,210,255' : '255,215,120';
+    const c = kind === 'drowned' ? '212,42,60' : kind === 'slag' ? '255,150,50' : kind === 'frost' || kind === 'muster' ? '170,210,255' : '255,215,120';
     g.addColorStop(0, `rgba(${c},${0.30 * o})`); g.addColorStop(1, `rgba(${c},0)`);
     ctx.fillStyle = g; ctx.fillRect(cx - 80, y - 100, 160, 130);
   }
-  if (kind === 'drowned') {
+  if (kind === 'muster') {
+    // THE STANDING STANDARD: two colossal planted spears hold a taut banner of cold light. Dormant: a grey rag. Awake: it burns pale blue, a door in the cloth.
+    const sp = (sx) => { ctx.fillStyle = INK; ctx.fillRect(sx - 3, top + 6, 6, h - 6); ctx.fillStyle = '#5a4a3e'; ctx.fillRect(sx - 2, top + 8, 4, h - 8); ctx.fillStyle = '#8a745c'; ctx.fillRect(sx - 2, top + 8, 1, h - 8);
+      ctx.fillStyle = INK; ctx.fillRect(sx - 6, top + 4, 12, 4); for (let r = 0; r < 12; r++) { const w = Math.max(1, 6 - (r >> 1)); ctx.fillRect(sx - w - 1, top - r + 4, w * 2 + 2, 1); }
+      ctx.fillStyle = '#a6b8cc'; for (let r = 0; r < 12; r++) { const w = Math.max(0, 5 - (r >> 1)); ctx.fillRect(sx - w, top - r + 4, w * 2, 1); }
+      ctx.fillStyle = '#e8f4ff'; ctx.fillRect(sx - 1, top - 8, 1, 10); };
+    const bw = 30, bx0 = cx - bw / 2, by0 = top + 14, bh = 50;
+    for (let r = 0; r < bh; r++) {
+      const edge = Math.round(Math.sin(r * 0.3 + t * (o > 0.02 ? 5 : 2)) * (1 + 2 * (r / bh)) * (o > 0.02 ? 1 : 0.5)), k = r / bh;
+      const c = o > 0.02 ? mix([34, 40, 56], mix([110, 170, 230], [240, 250, 255], 0.5 + 0.5 * Math.sin(r * 0.35 - t * 3)), o * (0.45 + 0.55 * (1 - k))) : (r % 9 === 8 ? [40, 26, 32] : [64, 46, 56]);
+      ctx.fillStyle = hex(...c); ctx.fillRect(bx0 + edge, by0 + r, bw - (r > bh - 8 ? (r - (bh - 8)) % 4 * 2 : 0), 1);
+      ctx.fillStyle = INK; ctx.fillRect(bx0 + edge - 1, by0 + r, 1, 1);
+    }
+    sp(cx - 22); sp(cx + 22);
+    ctx.fillStyle = INK; ctx.fillRect(cx - 24, by0 - 3, 49, 3); ctx.fillStyle = '#b79a52'; ctx.fillRect(cx - 22, by0 - 2, 45, 1);
+    for (let i = 0; i < 7; i++) { ctx.fillStyle = o > 0.2 ? '#fff1b0' : '#6a5a2a'; ctx.fillRect(cx - 12 + i * 4, by0 + 6, 2, 2 + (i === 3 ? 1 : 0)); }   // the seven crowns
+    if (o > 0.3) { ctx.fillStyle = `rgba(230,246,255,${0.5 * o * pulse})`; ctx.fillRect(cx - 4, by0 + 22, 9, 1); ctx.fillRect(cx - 1, by0 + 18, 3, 9); }
+    for (let i = 0; i < 6; i++) { const e = (t * 0.4 + i * 0.31) % 1; ctx.fillStyle = `rgba(235,245,255,${(1 - e) * 0.8 * Math.max(o, 0.3)})`; ctx.fillRect(cx - 18 + i * 7 + Math.round(Math.sin(t * 2 + i) * 4), Math.round(y - 6 - e * 56), 1, 1); }   // snow lifting off the cloth
+  } else if (kind === 'drowned') {
     // the stone is torn open: a ragged vertical ellipse of upright crimson water
     const ry = 34, rx = 17, cy = top + 38;
     for (let j = -ry; j <= ry; j++) {

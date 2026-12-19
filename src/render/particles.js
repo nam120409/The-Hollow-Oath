@@ -406,6 +406,13 @@ export class Ambient {
       d.y += 210 * d.z * dt; d.x -= 52 * d.z * dt;
       if (d.y > this.h || d.x < -10) { Object.assign(d, this._drop(false)); d.x = this.rng() * (this.w + 60); }
     }
+    if (this.snow) {
+      if (!this.flakes) this.flakes = Array.from({ length: 170 }, () => ({ x: this.rng() * (this.w + 80), y: this.rng() * this.h, z: 0.4 + this.rng() * 0.9, p: this.rng() * 6 }));
+      const wind = 70 + 45 * Math.sin(this.time * 0.35) + 30 * Math.sin(this.time * 1.9);
+      this.wind = wind;
+      for (const f of this.flakes) { f.y += (26 + 26 * f.z) * dt; f.x -= (wind * f.z + Math.sin(this.time * 2 + f.p) * 10) * dt; if (f.y > this.h + 2) { f.y = -3; f.x = this.rng() * (this.w + 80); } if (f.x < -6) f.x += this.w + 80; }
+      this.lightning = 0; return;
+    }
     for (const m of this.motes) {
       m.t += dt; m.x += (m.vx + Math.sin(m.t * 1.7) * 6) * dt; m.y += m.vy * dt;
       if (m.y < -4 || m.x < -4 || m.x > this.w + 4) Object.assign(m, this._mote(false));
@@ -416,6 +423,12 @@ export class Ambient {
     if (this.nextBolt <= 0) { this.lightning = 0.6; this.nextBolt = 9 + this.rng() * 14; this.onBolt?.(); }
   }
   draw(ctx, camX = 0) {
+    if (this.snow && this.flakes) {
+      for (const f of this.flakes) { ctx.fillStyle = f.z > 0.95 ? 'rgba(255,255,255,0.9)' : f.z > 0.6 ? 'rgba(226,238,250,0.7)' : 'rgba(190,210,232,0.5)'; ctx.fillRect(Math.round(f.x), Math.round(f.y), f.z > 1 ? 2 : 1, 1); }
+      ctx.fillStyle = 'rgba(220,234,248,0.10)';
+      for (let i = 0; i < 7; i++) { const y = (i * 53 + this.time * 40) % this.h, x = ((i * 97 - this.time * (260 + i * 30)) % (this.w + 120) + this.w + 120) % (this.w + 120) - 60; ctx.fillRect(Math.round(x), Math.round(y), 30 + i * 6, 1); }   // wind streaks
+      return;
+    }
     ctx.fillStyle = 'rgba(150,170,200,0.45)';
     if (!this.noRain) for (const d of this.rain) {
       const x = Math.round(d.x), y = Math.round(d.y), l = Math.round(d.l * d.z);

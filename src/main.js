@@ -46,10 +46,11 @@ async function boot() {
   ctx.fillStyle = '#050407'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   resize(); window.addEventListener('resize', resize);
 
-  const [data, stage, stage2, stage3, sanct, stage4, foundry, journey] = await Promise.all([loadJSON('data/game.json'), loadJSON('data/stage01.json'), loadJSON('data/stage02.json'), loadJSON('data/stage03.json'), loadJSON('data/sanctuary.json'), loadJSON('data/stage04.json'), loadJSON('data/foundry.json'), loadJSON('data/journey.json')]);
+  const [data, stage, stage2, stage3, sanct, stage4, foundry, stage5, muster, journey] = await Promise.all([loadJSON('data/game.json'), loadJSON('data/stage01.json'), loadJSON('data/stage02.json'), loadJSON('data/stage03.json'), loadJSON('data/sanctuary.json'), loadJSON('data/stage04.json'), loadJSON('data/foundry.json'), loadJSON('data/stage05.json'), loadJSON('data/muster.json'), loadJSON('data/journey.json')]);
   data.journey = journey;   // play order, per-region names/boss text keys, portal lore
   Object.assign(data.enemies, sanct.enemies); data.king = sanct.king; Object.assign(data.text, sanct.text);
-  Object.assign(data.enemies, foundry.enemies); data.smith = foundry.smith; Object.assign(data.text, foundry.text);   // the Foundry (play-order stage 03, internal stage 4)   // Stage 03 data is merged over the shared data
+  Object.assign(data.enemies, foundry.enemies); data.smith = foundry.smith; Object.assign(data.text, foundry.text);
+  Object.assign(data.enemies, muster.enemies); data.marshal = muster.marshal; Object.assign(data.text, muster.text);   // the Winter Muster (play-order stage 04, internal stage 5)   // the Foundry (play-order stage 03, internal stage 4)   // Stage 03 data is merged over the shared data
   const qa = new URLSearchParams(location.search).has('qa');
   const input = new Input(); input.attach(window);
   const audio = new AudioEngine();
@@ -61,7 +62,7 @@ async function boot() {
   const renderer = new Renderer(bank, fx);
   const save = new SaveStore();
   const ui = new UI({ font: fx.font, bank, save, audio, data });
-  const app = new App({ data, stage, stages: { 1: stage, 2: stage2, 3: stage3, 4: stage4 }, input, audio, fx, renderer, ui, save, ctx, qa });
+  const app = new App({ data, stage, stages: { 1: stage, 2: stage2, 3: stage3, 4: stage4, 5: stage5 }, input, audio, fx, renderer, ui, save, ctx, qa });
   window.addEventListener('keydown', (e) => { if (e.code === 'F3') { ui.debug = !ui.debug; e.preventDefault(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden && ui.screen === 'play' && app.world.mode === 'play') ui.go('pause'); });
   canvas.focus();

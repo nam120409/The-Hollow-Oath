@@ -12,6 +12,8 @@ import { HollowKing } from './boss_king.js';
 import { createSanctumEnemy, SANCTUM_TYPES } from './enemies_sanctum.js';
 import { createFoundryEnemy, FOUNDRY_TYPES } from './enemies_foundry.js';
 import { Crownsmith } from './boss_smith.js';
+import { createMusterEnemy, MUSTER_TYPES } from './enemies_muster.js';
+import { Marshal } from './boss_marshal.js';
 import { Zone } from './projectiles.js';
 
 export const NULL_FX = new Proxy({}, { get: () => () => {} });
@@ -52,11 +54,11 @@ export class World {
 
   // ------------------------------------------------------------------ setup
   spawnAll() {
-    this.enemies = this.stage.enemies.map((s, i) => (FOUNDRY_TYPES.has(s.type) ? createFoundryEnemy(this, s, i) : SANCTUM_TYPES.has(s.type) ? createSanctumEnemy(this, s, i) : HOLLOW_TYPES.has(s.type) ? createHollowEnemy(this, s, i) : createEnemy(this, s, i)));
+    this.enemies = this.stage.enemies.map((s, i) => (MUSTER_TYPES.has(s.type) ? createMusterEnemy(this, s, i) : FOUNDRY_TYPES.has(s.type) ? createFoundryEnemy(this, s, i) : SANCTUM_TYPES.has(s.type) ? createSanctumEnemy(this, s, i) : HOLLOW_TYPES.has(s.type) ? createHollowEnemy(this, s, i) : createEnemy(this, s, i)));
     for (const e of this.enemies) if (this.killedAtCheckpoint.has(e.id)) { e.alive = false; e.state = 'dead'; e.deadT = 99; e.hidden = true; }
     const b = this.stage.boss;
     if (b) {
-      const BossClass = b.kind === 'smith' ? Crownsmith : b.kind === 'king' ? HollowKing : b.kind === 'regent' ? Regent : Boss;
+      const BossClass = b.kind === 'marshal' ? Marshal : b.kind === 'smith' ? Crownsmith : b.kind === 'king' ? HollowKing : b.kind === 'regent' ? Regent : Boss;
       this.boss = new BossClass(this, { x: b.x, y: b.y }, [b.arena[0] * TILE, b.arena[1] * TILE]);
       if (this.save.bossDefeated) { /* boss can be fought again in a new run */ }
     }
@@ -230,6 +232,12 @@ export class World {
         if (!this.save.link) { this.save.link = true; this.fx.sparkBurst(p.x, p.y, 36, '#cfcbd8', 140); }
         pl.flasks = this.maxFlasks; this.audio.play('relic'); this.fx.screenFlash('#cfcbd8', 0.3, 0.3);
         this.emit('linkGet'); break;
+      }
+      case 'standard': {   // the Marshal's Standard: +10 max health once, a full heal and full flasks
+        if (!this.save.standard) { pl.maxHp += this.data.marshal.hpBonus; this.save.hpBonus = (this.save.hpBonus || 0) + this.data.marshal.hpBonus; }   // only ever added once
+        this.save.standard = true; pl.hp = pl.maxHp; pl.flasks = this.maxFlasks;
+        this.audio.play('relic'); this.fx.sparkBurst(p.x, p.y, 40, '#9ad8ff', 150); this.fx.screenFlash('#cfe8ff', 0.3, 0.3);
+        this.emit('standardGet'); this.afterReward(p); break;
       }
       case 'smithEmber': {
         if (!this.save.ember) { pl.maxHp += 10; this.save.hpBonus = (this.save.hpBonus || 0) + 10; }   // only ever added once
@@ -417,7 +425,7 @@ export class World {
     setGate(this.level, false);
     this.camera.lockMin = null; this.camera.lockMax = null;
     this.save.bossDefeated = true;
-    const bk = this.stage.boss.kind, rt = bk === 'smith' ? { type: 'smithEmber' } : bk === 'king' ? { type: 'crown' } : bk === 'regent' ? { type: 'sigil' } : { type: 'weapon', weapon: this.data.boss.reward };
+    const bk = this.stage.boss.kind, rt = bk === 'marshal' ? { type: 'standard' } : bk === 'smith' ? { type: 'smithEmber' } : bk === 'king' ? { type: 'crown' } : bk === 'regent' ? { type: 'sigil' } : { type: 'weapon', weapon: this.data.boss.reward };
     this.pickups.push({ id: 'reward', ...rt, x: b.cx - 7, y: b.y + b.h - 22, w: 14, h: 14, vx: 0, vy: 0, t: 0, taken: false, grounded: true, drop: false });
     this.emit('rewardDropped');
   }

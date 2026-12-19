@@ -18,7 +18,7 @@ export class App {
 
   // ------------------------------------------------------------------ world lifecycle
   makeWorld(run, stageNo) {
-    const meta = this.save.meta, s2 = meta.stage2, s3 = meta.stage3, s4 = meta.stage4;
+    const meta = this.save.meta, s2 = meta.stage2, s3 = meta.stage3, s4 = meta.stage4, s5 = meta.stage5;
     const no = stageNo || (run && run.stage) || 1;
     this.fx.reset();
     this.ui.stageNo = no;
@@ -26,8 +26,8 @@ export class App {
       data: this.data, stage: this.stages[no] || this.stage, input: this.input, audio: this.audio, fx: this.fx,
       save: {
         weapons: { ...meta.weapons }, relicFound: false, bossDefeated: false,
-        fragments: no === 4 ? [...s4.fragments] : no === 3 ? [...s3.fragments] : [...s2.fragments], tutorial: [...(meta.tutorial || [])], lore: no === 4 ? [...s4.lore] : no === 3 ? [...s3.lore] : no === 2 ? [...s2.lore] : [], sigil: s2.sigil, link: s2.link, miniDefeated: s2.miniDefeated, crown: s3.crown, ember: s4.ember, vessels: [...(meta.vessels || [])],
-        hpBonus: (s2.sigil ? this.data.regent.hpBonus : 0) + (s3.crown ? this.data.king.hpBonus : 0) + (s4.ember ? 10 : 0) + 10 * (meta.vessels || []).length,
+        fragments: no === 5 ? [...s5.fragments] : no === 4 ? [...s4.fragments] : no === 3 ? [...s3.fragments] : [...s2.fragments], tutorial: [...(meta.tutorial || [])], lore: no === 5 ? [...s5.lore] : no === 4 ? [...s4.lore] : no === 3 ? [...s3.lore] : no === 2 ? [...s2.lore] : [], sigil: s2.sigil, link: s2.link, miniDefeated: s2.miniDefeated, crown: s3.crown, ember: s4.ember, standard: s5.standard, vessels: [...(meta.vessels || [])],
+        hpBonus: (s2.sigil ? this.data.regent.hpBonus : 0) + (s3.crown ? this.data.king.hpBonus : 0) + (s4.ember ? 10 : 0) + (s5.standard ? this.data.marshal.hpBonus : 0) + 10 * (meta.vessels || []).length,
       },
       seed: (Math.random() * 1e9) | 0, startCheckpoint: run ? run.checkpoint : 0,
       progress: run ? { killed: run.killed, taken: run.taken } : null,
@@ -47,7 +47,7 @@ export class App {
     switch (name) {
       case 'checkpoint': case 'rest': this.save.checkpointRun(w); break;   // a lit flame or a rest is the save point
       case 'portalEnter': this.handlePortal(w); break;
-      case 'relic': case 'weapon': case 'fragment': case 'sigil': case 'crown': case 'emberGet': case 'linkGet': case 'miniDefeated': case 'vessel': case 'lore': case 'rewardDropped': this.save.commitMeta(w); break;   // rewardDropped = boss down: saved before the reward is even touched
+      case 'relic': case 'weapon': case 'fragment': case 'sigil': case 'crown': case 'emberGet': case 'standardGet': case 'linkGet': case 'miniDefeated': case 'vessel': case 'lore': case 'rewardDropped': this.save.commitMeta(w); break;   // rewardDropped = boss down: saved before the reward is even touched
       case 'tutorial': this.save.commitTutorial(w); break;
       case 'deathScreen': this.audio.play('deathSting'); break;
       case 'victory': this.save.completeRun(w); this.audio.play('victory'); break;
@@ -65,12 +65,13 @@ export class App {
   }
   enterHollow() { this.enterStage(2); }
   enterFoundry() { this.enterStage(4); }
+  enterMuster() { this.enterStage(5); }
   enterSanctuary() { this.enterStage(3); }
   /** The player stepped into a portal: bank the region, show the portal's story card, then enter the next region (cmd 'portalDone'). */
   handlePortal(w) {
     const J = this.data.journey, no = w.stageNo, pj = J.portals[no];
     if (!pj) return;
-    const kind = w.portal && w.portal.kind, color = kind === 'drowned' ? '#ff5a4a' : kind === 'slag' ? '#ff9a3a' : kind === 'frost' ? '#9ad8ff' : '#ffd75a';
+    const kind = w.portal && w.portal.kind, color = kind === 'drowned' ? '#ff5a4a' : kind === 'slag' ? '#ff9a3a' : kind === 'frost' || kind === 'muster' ? '#9ad8ff' : '#ffd75a';
     this.save.completeRun(w);
     this.save.startRun(pj.to);   // Continue resumes at the start of the next region even if the tab closes mid-transition
     this.nextStage = pj.to;
@@ -82,7 +83,7 @@ export class App {
   /** Konami code on the title screen: developer mode. Unlocks everything and persists in the save. */
   devUnlock() {
     const ids = (no, type) => ((this.stages[no] && this.stages[no].pickups) || []).filter((q) => q.type === type).map((q) => q.id).filter(Boolean);
-    this.save.unlockAll({ vessels: [1, 2, 3, 4].flatMap((n) => ids(n, 'vessel')), frag2: [...ids(1, 'fragment'), ...ids(2, 'fragment')], frag3: ids(3, 'fragment'), frag4: ids(4, 'fragment') });
+    this.save.unlockAll({ vessels: [1, 2, 3, 4, 5].flatMap((n) => ids(n, 'vessel')), frag2: [...ids(1, 'fragment'), ...ids(2, 'fragment')], frag3: ids(3, 'fragment'), frag4: ids(4, 'fragment'), frag5: ids(5, 'fragment') });
     this.audio.play('relic'); this.ui.devFlash = 4;
   }
   continueRun() { this.makeWorld(this.save.run); this.ui.go('play'); this.ui.toast('CONTINUE', '#cfcbd8', '', 1.4); }
@@ -99,6 +100,7 @@ export class App {
       case 'devGod': this.godMode = !this.godMode; this.ui.godMode = this.godMode; this.audio.play('uiSelect'); break;
       case 'enterHollow': this.enterHollow(); break;
       case 'enterFoundry': this.enterFoundry(); break;
+      case 'enterMuster': this.enterMuster(); break;
       case 'enterSanctuary': this.enterSanctuary(); break;
       case 'ending': this.audio.setDuck(1); this.ui.startEnding(); break;   // from victory, the title menu or the completion screen
       case 'endingDone': this.finishEnding(); break;
@@ -154,7 +156,7 @@ export class App {
 
   syncMusic(world) {
     const ui = this.ui, b = world.boss;
-    const home = world.stage.music || 'village', bk = world.stage.boss && world.stage.boss.kind, regent = bk === 'regent', king = bk === 'king', smith = bk === 'smith';
+    const home = world.stage.music || 'village', bk = world.stage.boss && world.stage.boss.kind, regent = bk === 'regent', king = bk === 'king', smith = bk === 'smith', bm = world.stage.bossMusic || (bk === 'marshal' ? 'marshal' : null);
     let want = this.lastMusic || 'menu';
     if (ui.screen === 'title' || ui.screen === 'intro' || (ui.screen === 'settings' && ui.prev === 'title') || (ui.screen === 'victory' && world.stageNo !== 3)) want = 'menu';
     else if (ui.screen === 'ending') want = 'ending';
@@ -164,8 +166,8 @@ export class App {
       want = home;
       if (b) {
         if (b.state === 'intro' || b.state === 'dying' || b.state === 'dead') want = 'none';
-        else if (b.active && b.alive) { want = king ? 'king' : regent ? 'regent' : smith ? 'smith' : 'boss'; this.audio.setIntensity(b.phase >= 3 ? 1 : b.phase === 2 ? 0.7 : 0.15 + 0.5 * (1 - b.hp / b.maxHp)); }
-        else if (b.state === 'phase') want = king ? 'king' : regent ? 'regent' : smith ? 'smith' : 'boss';
+        else if (b.active && b.alive) { want = bm || (king ? 'king' : regent ? 'regent' : smith ? 'smith' : 'boss'); this.audio.setIntensity(b.phase >= 3 ? 1 : b.phase === 2 ? 0.7 : 0.15 + 0.5 * (1 - b.hp / b.maxHp)); }
+        else if (b.state === 'phase') want = bm || (king ? 'king' : regent ? 'regent' : smith ? 'smith' : 'boss');
       }
       if (b && b.defeated) want = home;
     }

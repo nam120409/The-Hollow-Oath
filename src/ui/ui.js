@@ -56,6 +56,7 @@ export class UI {
         { label: s.hasRun() ? 'NEW GAME' : 'START GAME', cmd: 'new' },
         ...(s.meta.stage2.unlocked && (!s.hasRun() || s.meta.dev) ? [{ label: 'REGION 1  THE HOLLOW', cmd: 'enterHollow' }] : []),
         ...(s.meta.stage4.unlocked && (!s.hasRun() || s.meta.dev) ? [{ label: 'REGION 2  THE ASHEN FOUNDRY', cmd: 'enterFoundry' }] : []),
+        ...(s.meta.stage5.unlocked && (!s.hasRun() || s.meta.dev) ? [{ label: 'REGION 3  THE WINTER MUSTER', cmd: 'enterMuster' }] : []),
         ...(s.meta.stage3.unlocked && (!s.hasRun() || s.meta.dev) ? [{ label: 'FINAL  THE LAST SANCTUARY', cmd: 'enterSanctuary' }] : []),
         ...(s.meta.stage3.bossDefeated || s.meta.stage3.ended ? [{ label: s.meta.stage3.ended ? 'REPLAY THE ENDING' : 'WATCH THE ENDING', cmd: 'ending' }] : []),
         ...(s.meta.dev ? [{ label: this.godMode ? 'DEV  GOD MODE: ON' : 'DEV  GOD MODE: OFF', cmd: 'devGod' }] : []),
@@ -72,8 +73,10 @@ export class UI {
         { label: 'BACK', cmd: 'back' },
       ];
       case 'dead': return [{ label: 'RETRY FROM CHECKPOINT', cmd: 'retry' }, { label: 'MAIN MENU', cmd: 'menu' }];
-      case 'victory': return this.stageNo === 4
-        ? [{ label: 'ENTER THE LAST SANCTUARY', cmd: 'enterSanctuary' }, { label: 'REPLAY THE FOUNDRY', cmd: 'enterFoundry' }, { label: 'MAIN MENU', cmd: 'menu' }]
+      case 'victory': return this.stageNo === 5
+        ? [{ label: 'ENTER THE LAST SANCTUARY', cmd: 'enterSanctuary' }, { label: 'REPLAY THE WINTER MUSTER', cmd: 'enterMuster' }, { label: 'MAIN MENU', cmd: 'menu' }]
+        : this.stageNo === 4
+        ? [{ label: 'ENTER THE WINTER MUSTER', cmd: 'enterMuster' }, { label: 'REPLAY THE FOUNDRY', cmd: 'enterFoundry' }, { label: 'MAIN MENU', cmd: 'menu' }]
         : this.stageNo === 3
         ? [{ label: 'SWING THE EIGHTH STROKE', cmd: 'ending' }]
         : this.stageNo === 2
@@ -196,6 +199,7 @@ export class UI {
       case 'fragment': this.subtitle(data.lines || [], 4.6, 'LORE FRAGMENT'); this.toast('FRAGMENT RECOVERED', '#ff5a4a', '', 2); break;
       case 'sigil': this.toast('REGENT\'S SEAL', '#ff5a4a', `MAX HEALTH +${data}.  THE SEAL REMEMBERS YOU.`, 4.5); break;
       case 'vessel': this.toast('HEALTH VESSEL', '#9ad8ff', 'MAX HEALTH +10, FOR GOOD.', 4); break;
+      case 'standardGet': this.toast('THE MARSHAL\'S STANDARD', '#9ad8ff', 'MAX HEALTH +10.  THE ARMY STANDS DOWN.', 4.5); break;
       case 'emberGet': this.toast("THE SMITH'S EMBER", '#ff9a3a', 'MAX HEALTH +10.  +15% DAMAGE.', 4.5); break;
       case 'crown': this.toast('THE FIRST CROWN', '#fff1c8', `MAX HEALTH +${data}.  THE OATH LOOSENS.`, 4.5); break;
       case 'miniIntro': this.subtitle(tx.miniIntro, 3.4, 'THE CHAINWARDEN'); break;
@@ -203,7 +207,7 @@ export class UI {
       case 'miniDefeated': this.toast('THE CHAINWARDEN FALLS', '#cfcbd8', 'THE GAOL GATE OPENS', 3); break;
       case 'linkGet': this.toast("WARDEN'S LINK", '#cfcbd8', '+1 HEALING FLASK, FOR GOOD.', 4.5); break;
       case 'bossIntro': { const R = this.region().boss; this.subtitle(tx[R.intro], R.introLife || 4.2, R.name); break; }
-      case 'bossPhase3': this.subtitle(tx.kingPhase3, 3.2, 'THE HOLLOW KING'); this.toast('THE SEAL BURNS', '#9a6aff', 'OATH RINGS: PARRY EVERY THIRD SPARK', 3.4); break;
+      case 'bossPhase3': { const R = this.region().boss; if (R && R.phase3) { this.subtitle(tx[R.phase3], 3.0, R.name); this.toast(R.toast3[0], R.color, R.toast3[1], 3.4); } else { this.subtitle(tx.kingPhase3, 3.2, 'THE HOLLOW KING'); this.toast('THE SEAL BURNS', '#9a6aff', 'OATH RINGS: PARRY EVERY THIRD SPARK', 3.4); } break; }
       case 'bossPhase2': { const R = this.region().boss; this.subtitle(tx[R.phase2], 2.8, R.name); this.toast(R.toast2[0], R.color, R.toast2[1], 3.4); break; }
       case 'bossDying': { const R = this.region().boss; this.subtitle(tx[R.death], R.deathLife || 4.2, R.name); break; }
       case 'deathScreen': this.go('dead'); break;
@@ -332,7 +336,7 @@ export class UI {
         this.big(ctx, 'THE HOLLOW OATH', VIEW_W / 2, 30, 3, '#d42a3c', '#2a0610');
         this.rule(ctx, VIEW_W / 2, 62, 90);
         this.text(ctx, 'A DARK FANTASY ACTION PLATFORMER', VIEW_W / 2, 68, DIM, { align: 'center' });
-        this.text(ctx, this.save.meta.stage3.ended ? 'THE OATH IS BROKEN   JOURNEY COMPLETE' : this.save.meta.stage3.unlocked ? 'THE VILLAGE   THE HOLLOW   THE FOUNDRY   THE LAST SANCTUARY' : this.save.meta.stage4.unlocked ? 'THE VILLAGE     THE HOLLOW     THE ASHEN FOUNDRY' : this.save.meta.stage2.unlocked ? 'STAGE 01  THE FORGOTTEN VILLAGE    STAGE 02  THE HOLLOW' : 'STAGE 01  THE FORGOTTEN VILLAGE   DEMO', VIEW_W / 2, 78, '#8a6347', { align: 'center' });
+        this.text(ctx, this.save.meta.stage3.ended ? 'THE OATH IS BROKEN   JOURNEY COMPLETE' : this.save.meta.stage3.unlocked ? 'VILLAGE  HOLLOW  FOUNDRY  MUSTER  SANCTUARY' : this.save.meta.stage5.unlocked ? 'THE VILLAGE   THE HOLLOW   THE FOUNDRY   THE WINTER MUSTER' : this.save.meta.stage4.unlocked ? 'THE VILLAGE     THE HOLLOW     THE ASHEN FOUNDRY' : this.save.meta.stage2.unlocked ? 'STAGE 01  THE FORGOTTEN VILLAGE    STAGE 02  THE HOLLOW' : 'STAGE 01  THE FORGOTTEN VILLAGE   DEMO', VIEW_W / 2, 78, '#8a6347', { align: 'center' });
         const items = this.items();
         const sp = items.length >= 8 ? 9 : items.length >= 7 ? 10 : items.length >= 6 ? 11 : items.length >= 5 ? 12 : 14, my = items.length >= 7 ? 86 : items.length >= 6 ? 90 : 98;   // dev mode adds up to three more rows   // five entries (Stage 02 + 03 + ending unlocked) still clear the controls panel at y 168
         this.menu(ctx, my, items, sp);
@@ -413,7 +417,7 @@ export class UI {
             ? r('LORE FRAGMENTS', `${world.save.fragments.length} / ${world.stage.pickups.filter((q) => q.type === 'fragment').length}`, 141, GOLD)
             : r('HOLLOW SIGIL', world.save.relicFound ? 'FOUND' : 'NOT FOUND', 141, world.save.relicFound ? GOLD : '#8a2030')));
         }
-        if (t > 4.0) { this.menu(ctx, 168, this.items()); this.text(ctx, this.stageNo === 4 ? 'NEXT: STAGE 04  THE LAST SANCTUARY' : this.stageNo === 3 ? 'THE LAST SEAL WAITS FOR YOUR AXE' : this.stageNo === 2 ? 'NEXT: STAGE 03  THE ASHEN FOUNDRY' : 'BELOW THE WELL, THE HOLLOW WAITS', VIEW_W / 2, 229, '#545262', { align: 'center', shadow: null }); }
+        if (t > 4.0) { this.menu(ctx, 168, this.items()); this.text(ctx, this.stageNo === 5 ? 'NEXT: THE LAST SANCTUARY' : this.stageNo === 4 ? 'NEXT: THE WINTER MUSTER' : this.stageNo === 3 ? 'THE LAST SEAL WAITS FOR YOUR AXE' : this.stageNo === 2 ? 'NEXT: STAGE 03  THE ASHEN FOUNDRY' : 'BELOW THE WELL, THE HOLLOW WAITS', VIEW_W / 2, 229, '#545262', { align: 'center', shadow: null }); }
         break;
       }
       case 'portal': {

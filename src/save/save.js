@@ -17,6 +17,8 @@ export const DEFAULTS = () => ({
     stage3: { unlocked: false, bossDefeated: false, crown: false, ended: false, fragments: [], lore: [], clears: 0, bestTime: null },
     // The Foundry (internal stage 4, played between the Hollow and the Sanctuary). Additive: older saves get these defaults.
     stage4: { unlocked: false, bossDefeated: false, ember: false, fragments: [], lore: [], clears: 0, bestTime: null },
+    // The Winter Muster (internal stage 5, between the Foundry and the Last Sanctuary). Additive: older saves get these defaults. `standard` = the Marshal's reward was taken.
+    stage5: { unlocked: false, bossDefeated: false, standard: false, fragments: [], lore: [], clears: 0, bestTime: null },
   },
 });
 
@@ -55,15 +57,22 @@ export function sanitize(raw) {
     fragments: ids(s4.fragments), lore: Array.isArray(s4.lore) ? s4.lore.filter((x) => Number.isInteger(x) && x >= 0 && x < 64).slice(0, 64) : [],
     clears: num(s4.clears, 0, 9999, 0) | 0, bestTime: typeof s4.bestTime === 'number' && s4.bestTime > 0 ? s4.bestTime : null,
   };
+  const s5 = m.stage5 || {};
+  d.meta.stage5 = {
+    // saves from before the Muster existed: a beaten Foundry or an opened Sanctuary means the Muster was never required, but it stays open to visit
+    unlocked: s5.unlocked === true || d.meta.stage4.bossDefeated || s3.unlocked === true, bossDefeated: s5.bossDefeated === true, standard: s5.standard === true,
+    fragments: ids(s5.fragments), lore: Array.isArray(s5.lore) ? s5.lore.filter((x) => Number.isInteger(x) && x >= 0 && x < 64).slice(0, 64) : [],
+    clears: num(s5.clears, 0, 9999, 0) | 0, bestTime: typeof s5.bestTime === 'number' && s5.bestTime > 0 ? s5.bestTime : null,
+  };
   d.meta.stage3 = {
-    unlocked: s3.unlocked === true || d.meta.stage4.bossDefeated, bossDefeated: s3.bossDefeated === true || s3.ended === true, crown: s3.crown === true, ended: s3.ended === true,
+    unlocked: s3.unlocked === true || d.meta.stage5.bossDefeated, bossDefeated: s3.bossDefeated === true || s3.ended === true, crown: s3.crown === true, ended: s3.ended === true,
     fragments: ids(s3.fragments), lore: Array.isArray(s3.lore) ? s3.lore.filter((x) => Number.isInteger(x) && x >= 0 && x < 64).slice(0, 64) : [],
     clears: num(s3.clears, 0, 9999, 0) | 0, bestTime: typeof s3.bestTime === 'number' && s3.bestTime > 0 ? s3.bestTime : null,
   };
   const r = raw.run;
   if (r && typeof r === 'object') {
     d.run = {
-      stage: r.stage === 4 ? 4 : r.stage === 3 ? 3 : r.stage === 2 ? 2 : 1,
+      stage: r.stage === 5 ? 5 : r.stage === 4 ? 4 : r.stage === 3 ? 3 : r.stage === 2 ? 2 : 1,
       checkpoint: num(r.checkpoint, 0, 20, 0) | 0,
       killed: Array.isArray(r.killed) ? r.killed.filter((x) => typeof x === 'string').slice(0, 200) : [],
       taken: Array.isArray(r.taken) ? r.taken.filter((x) => typeof x === 'string').slice(0, 200) : [],
@@ -105,7 +114,7 @@ export class SaveStore {
       deaths: world.deaths, time: world.time + (this._timeBase || 0),
     };
     this.data.meta.weapons.kings_ruin = this.data.meta.weapons.kings_ruin || !!world.save.weapons?.kings_ruin;
-    this.mergeStage2(world); this.mergeStage3(world); this.mergeStage4(world);
+    this.mergeStage2(world); this.mergeStage3(world); this.mergeStage4(world); this.mergeStage5(world);
     this.save();
   }
   /** Remember which tutorial panels were read, so they never pause the game again. */
@@ -143,14 +152,24 @@ export class SaveStore {
     if (world.save.ember) s4.ember = true;
     if (world.save.bossDefeated) s4.bossDefeated = true;
   }
-  /** DEVELOPER MODE (Konami code): unlock every region, weapon, relic, boss reward, vessel and lore fragment. `found` = { vessels:[], frag2:[], frag3:[], frag4:[] } ids from the stage data. */
+  /** Fold Winter Muster discoveries (fragments, lore, the Standard, boss) into permanent progress. */
+  mergeStage5(world) {
+    if ((world.stageNo || 1) !== 5) return;
+    const s5 = this.data.meta.stage5;
+    for (const id of world.save.fragments || []) if (!s5.fragments.includes(id)) s5.fragments.push(id);
+    for (const i of world.loreSeen || []) if (!s5.lore.includes(i)) s5.lore.push(i);
+    if (world.save.standard) s5.standard = true;
+    if (world.save.bossDefeated) s5.bossDefeated = true;
+  }
+  /** DEVELOPER MODE (Konami code): unlock every region, weapon, relic, boss reward, vessel and lore fragment. `found` = { vessels:[], frag2:[], frag3:[], frag4:[], frag5:[] } ids from the stage data. */
   unlockAll(found = {}) {
     const m = this.data.meta, add = (arr, ids) => { for (const id of ids || []) if (!arr.includes(id) && arr.length < 64) arr.push(id); };
     m.dev = true; m.bossDefeated = true; m.relicFound = true; m.weapons.kings_ruin = true;
     Object.assign(m.stage2, { unlocked: true, bossDefeated: true, sigil: true, link: true, miniDefeated: true });
     Object.assign(m.stage4, { unlocked: true, bossDefeated: true, ember: true });
+    Object.assign(m.stage5, { unlocked: true, bossDefeated: true, standard: true });
     Object.assign(m.stage3, { unlocked: true, bossDefeated: true, crown: true });
-    add(m.vessels, found.vessels); add(m.stage2.fragments, found.frag2); add(m.stage3.fragments, found.frag3); add(m.stage4.fragments, found.frag4);
+    add(m.vessels, found.vessels); add(m.stage2.fragments, found.frag2); add(m.stage3.fragments, found.frag3); add(m.stage4.fragments, found.frag4); add(m.stage5.fragments, found.frag5);
     this.save();
   }
   /** The ending was watched: the game counts as completed. */
@@ -163,7 +182,8 @@ export class SaveStore {
     if (world.save.weapons?.kings_ruin) m.weapons.kings_ruin = true;
     if (world.save.bossDefeated && (world.stageNo || 1) === 1) { m.bossDefeated = true; m.stage2.unlocked = true; }   // beating the Bellkeeper opens the way down
     if (world.save.bossDefeated && (world.stageNo || 1) === 2) m.stage4.unlocked = true;     // beating the Regent opens the Foundry
-    if (world.save.bossDefeated && (world.stageNo || 1) === 4) m.stage3.unlocked = true;     // beating the Crownsmith opens the Last Sanctuary
+    if (world.save.bossDefeated && (world.stageNo || 1) === 4) m.stage5.unlocked = true;     // beating the Crownsmith opens the Winter Muster
+    if (world.save.bossDefeated && (world.stageNo || 1) === 5) m.stage3.unlocked = true;     // beating the Standing Marshal opens the Last Sanctuary
     this.mergeStage2(world); this.mergeStage3(world); this.mergeStage4(world);
     this.save();
   }
@@ -171,7 +191,8 @@ export class SaveStore {
     const m = this.data.meta;
     this.commitMeta(world);
     m.kills += world.kills; m.deaths += world.deaths;
-    if ((world.stageNo || 1) === 4) { m.stage4.clears++; if (m.stage4.bestTime === null || world.time < m.stage4.bestTime) m.stage4.bestTime = world.time; }
+    if ((world.stageNo || 1) === 5) { m.stage5.clears++; if (m.stage5.bestTime === null || world.time < m.stage5.bestTime) m.stage5.bestTime = world.time; }
+    else if ((world.stageNo || 1) === 4) { m.stage4.clears++; if (m.stage4.bestTime === null || world.time < m.stage4.bestTime) m.stage4.bestTime = world.time; }
     else if ((world.stageNo || 1) === 3) { m.stage3.clears++; if (m.stage3.bestTime === null || world.time < m.stage3.bestTime) m.stage3.bestTime = world.time; }
     else if ((world.stageNo || 1) === 2) { m.stage2.clears++; if (m.stage2.bestTime === null || world.time < m.stage2.bestTime) m.stage2.bestTime = world.time; }
     else { m.clears++; if (m.bestTime === null || world.time < m.bestTime) m.bestTime = world.time; }
